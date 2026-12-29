@@ -17,12 +17,10 @@ from ux_compose import (
     App,
     Component,
     MorphState,
-    RefState,
     ValidationError,
     action,
     bind,
     button,
-    control,
     div,
     input_,
     p,
@@ -66,9 +64,12 @@ PANELS = {
     Card: (None, set()),
 }
 each_panel = pytest.mark.parametrize("panel", PANELS, ids=lambda panel: panel.__name__)
+by_method = pytest.mark.parametrize("panel", set(PANELS) - {Dialog}, ids=lambda panel: panel.__name__)
 
 
 def _with(panel, content):
+    if panel is Dialog:
+        return type("Mine", (panel,), {"id": "mine"})(body=content(None), confirm_label="")
     return type("Mine", (panel,), {"id": "mine", "content": content})
 
 
@@ -137,7 +138,7 @@ def test_a_refused_form_leaves_the_panel_open_with_its_message(panel):
     assert 'name="who"' in visit(asgi, cookie)[1]
 
 
-@each_panel
+@by_method
 def test_none_is_the_text_as_before(panel):
     _, asgi, _ = boot(type("Mine", (panel,), {"id": "mine"}))
     _, before = _opened(asgi, panel)
@@ -165,7 +166,10 @@ class AskName(Dialog):
 
     id = "mine"
 
-    def content(self):
+    def __init__(self):
+        super().__init__(body=self.form, confirm_label="")
+
+    def form(self, target):
         return post_form(input_(name="who"), button("Save", type="submit", **bind(self.save)))
 
     @action(caps=())
@@ -198,11 +202,9 @@ class Gate(Login):
 
 class SignIn(Dialog):
     id = "sign_in"
-    shell = False
-    title = RefState("Sign in")
 
-    def content(self):
-        return Gate()
+    def __init__(self):
+        super().__init__(title=lambda why: why or "Sign in", body=Gate(), trigger="", confirm_label="")
 
 
 class Home(Component):
@@ -210,8 +212,8 @@ class Home(Component):
 
     def render(self):
         return div(
-            button("Sign in", type="button", id="open", **control("sign_in.ask")),
-            button("Vote", type="button", id="vote", **control("sign_in.ask", title="Sign in to vote")),
+            button("Sign in", type="button", id="open", **bind(SignIn().ask)),
+            button("Vote", type="button", id="vote", **bind(SignIn().ask, id="Sign in to vote")),
             SignIn(),
             id=self.id,
         )

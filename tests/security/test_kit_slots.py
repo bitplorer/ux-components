@@ -13,7 +13,6 @@ from ux_components.catalog import CATALOG
 from ux_components.alertdialog import AlertDialog
 from ux_components.avatar import Avatar
 from ux_components.countdown import Countdown
-from ux_components.dialog import Dialog
 from ux_components.sheet import Sheet
 from ux_components.toast import Toast
 from ux_components.usermenu import UserMenu
@@ -22,8 +21,6 @@ SLOTS = [
     (Avatar, "name", "Grace"),
     (UserMenu, "name", "Grace"),
     (UserMenu, "email", "grace@navy.test"),
-    (Dialog, "title", "Burn it?"),
-    (Dialog, "body", "Ash stays ash."),
     (AlertDialog, "title", "Burn it?"),
     (AlertDialog, "body", "Ash stays ash."),
     (Sheet, "title", "Woods"),
@@ -55,7 +52,7 @@ def _slots_read_by_actions():
 
         actions = [n for n, fn in methods.items() if "'action'" in "".join(map(ast.dump, fn.decorator_list))]
         used = set().union(*(reads(n, {n}) for n in actions))
-        found += [(cls, slot, attr) for slot, attr in cls._SEAMS.items() if attr in used]
+        found += [(cls, slot, attr) for slot, attr in getattr(cls, "_SEAMS", {}).items() if attr in used]
     return found
 
 

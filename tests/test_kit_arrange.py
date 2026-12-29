@@ -18,7 +18,6 @@ from ux_compose.component import Component
 from ux_compose.helpers import _serialize_tree
 from ux_components.catalog import CATALOG
 from ux_compose.cli.copy_component import copy_component
-from ux_components.dialog import Dialog
 from ux_components.fab import Fab
 from ux_components.hovercard import HoverCard
 from ux_components.popover import Popover
@@ -33,7 +32,6 @@ DEMO_FRAMING: dict[str, tuple[str, ...]] = {
     "alertdialog": ("Alert dialog", "Interrupt"),
     "attachment": ("On the board",),
     "avatar": ("Portrait",),
-    "badge": ("Stage",),
     "banner": ("Banner hidden", "Notice"),
     "bottomnav": ("The bar is a landmark",),
     "breadcrumb": ("Walking back is public",),
@@ -50,7 +48,6 @@ DEMO_FRAMING: dict[str, tuple[str, ...]] = {
     "cta": ("Invite",),
     "datepicker": ("Pick a day",),
     "descriptionlist": ("Facts",),
-    "dialog": ("Confirm a delete", "Authority"),
     "diff": ("Revise",),
     "dropdown": ("Material",),
     "emptystate": ("Empty",),
@@ -94,9 +91,7 @@ DEMO_FRAMING: dict[str, tuple[str, ...]] = {
     "stats": ("Counts live on RefState",),
     "stepper": ("Flow",),
     "switch": (),
-    "table": ("Pieces on the table",),
     "tabs": ("Workspace",),
-    "tagsinput": ("Name the piece",),
     "testimonials": ("What they keep",),
     "themeswitch": ("Look",),
     "timeline": ("What happened",),
@@ -182,18 +177,15 @@ def test_add_fab_unchanged(tmp_path: Path):
     assert "from ux_components import" not in text
     assert "ux_channel" not in text
     assert not (tmp_path / "components" / "base.py").exists()
-    for stem in ("fab.py", "dialog.py"):
-        src = (ROOT / "src" / "ux_components" / stem).read_text(encoding="utf-8")
-        assert "from ux_compose.arrange import" in src
 
 
 def test_demo_framing_covers_catalog():
-    missing = set(CATALOG) - set(DEMO_FRAMING) - {"overlay"}
+    missing = set(CATALOG) - set(DEMO_FRAMING) - {"overlay", "badge", "dialog", "table", "tagsinput"}  # test_component_inputs.py
     assert not missing, f"DEMO_FRAMING missing stems: {sorted(missing)}"
 
 
 @pytest.mark.skipif(not HAS_DOM, reason="ux-dom")
-@pytest.mark.parametrize("stem", sorted(stem for stem in CATALOG if stem != "overlay"))
+@pytest.mark.parametrize("stem", sorted(DEMO_FRAMING))
 def test_shell_false_omits_demo_framing(stem: str):
     meta = CATALOG[stem]
     mod = __import__(meta["module"], fromlist=[meta["name"]])
@@ -213,15 +205,6 @@ def test_alert_closed_shell_false_omits_no_alerts():
     html = _html(inst)
     assert "No alerts" not in html
     assert "Show alert" in html
-
-
-def test_dialog_title_refstate_slot():
-    inst = Dialog(title="Scrap this oak?", body="Gone for good.", shell=False)
-    inst.open = True
-    html = _html(inst)
-    assert "Scrap this oak?" in html
-    assert "Gone for good." in html
-    assert "Confirm a delete" not in html
 
 
 def test_toast_items_refstate_slot():

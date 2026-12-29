@@ -37,7 +37,7 @@ def demo() -> None:
     app = App.boot("Foundation")
     app.add(Counter, Toggle, Planes)
     print("Level:", int(app.level), app.level.label)
-    print("inc", app.dispatch("counter.inc", sku="tick"))
+    print("inc", app.dispatch("counter.inc"))
     print("flip", app.dispatch("toggle.flip"))
     print("morph", app.dispatch("planes.morph_only"))
     strict = App.boot("Foundation", strict_caps=True)

@@ -48,7 +48,7 @@ def test_each_pattern_renders_and_public_dispatch():
 
     # A handful of public verbs — must return a list of Ops.
     for action, kwargs in (
-        ("counter.inc", {"sku": "tick"}),
+        ("counter.inc", {}),
         ("toggle.flip", {}),
         ("tabs.select", {"tab": "make"}),
         ("shelf.set_query", {"q": "oak"}),

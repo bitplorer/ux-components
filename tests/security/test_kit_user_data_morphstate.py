@@ -110,8 +110,7 @@ CASES = [
     (MultiSelect, [("multiselect.toggle_open", {}, {}), ("multiselect.toggle", {"key": "oak"}, {}),
                    ("multiselect.toggle", {"key": "wool"}, {})], _on('aria-selected="true"', "key", "wool")),
     (DataTable, [("table.toggle_row", {"sku": "oak-02"}, {}), ("table.toggle_row", {"sku": "wool-03"}, {})], "2 selected"),
-    (Table, [("table.toggle_row", {"sku": "oak-02"}, {}), ("table.archive", {}, {})],
-     lambda html: 'id="row-oak-02"' not in html and 'id="row-wool-03"' in html),  # the rows left after archive
+    (Table, [("table.toggle_row", {"key": "one"}, {}), ("table.toggle_row", {"key": "two"}, {})], "2 selected"),
     (ColorPicker, [("colorpicker.set_field", {}, {"hex": "#123abc"})], "#123abc"),
     (DateField, [("datefield.set_window", {"key": "week"}, {})], "2026-08-27"),
     (InlineEdit, [("inline.edit", {}, {}), ("inline.save", {}, {"text": "Zzshirt"})], "Zzshirt"),
@@ -242,13 +241,15 @@ def test_a_10kb_typed_field_is_stored_capped(case, tmp_path):
 
 
 def test_tags_are_bounded_in_count():
-    """Each typed tag is a new chip: the set stops at ``MAX_TAGS``."""
+    """Each typed tag is a new chip: the list stops at ``max_items``."""
     app = App.boot("TagCount")
     app.add(TagsInput)
     inst = app.behavior.get(TagsInput.id)
-    for i in range(TagsInput.MAX_TAGS + 1):
+    for i in range(17):
         app.dispatch("tagsinput.add", tag=f"t{i}")
-    assert len(inst.tags) == TagsInput.MAX_TAGS == 20
+    with pytest.raises(ValidationError, match="Not added"):
+        app.dispatch("tagsinput.add", tag="t17")
+    assert len(inst.items) == 20
 
 
 class _Gate(Login):
@@ -316,16 +317,14 @@ def test_a_rewritten_sealed_query_is_refused_on_the_wire():
     assert r.status_code == 401 and "sealed-args mismatch" in r.text
 
 
-def test_table_archive_stores_skus_not_rows(tmp_path):
-    """Archive keeps the archived skus only: no row copy and no price in the session store."""
-    app, asgi, _inst = visitor_flow.boot(Table, "TableStore")
+def test_table_stores_the_keys_of_rows_not_rows(tmp_path):
+    """The session store has the selected keys only: no row copy and no price."""
+    rows = (("oak-02", ("Serving board", "zz72")), ("wool-03", ("Throw", "zz96")))
+    _app, asgi, _inst = visitor_flow.boot(Table(rows=rows), "TableStore")
     alice, _ = visitor_flow.visit(asgi)
-    alice = _click(asgi, alice, "table.toggle_row", {"sku": "oak-02"})
-    alice = _click(asgi, alice, "table.archive")
+    alice = _click(asgi, alice, "table.toggle_row", {"key": "oak-02"})
     page = visitor_flow.visit(asgi, alice)[1]
-    assert 'id="row-oak-02"' not in page and "$96" in page  # rows still painted from ROWS
+    assert "1 selected" in page and "zz96" in page
     store = b"".join(p.read_bytes() for p in tmp_path.glob("state.sqlite*"))
-    assert b"oak-02" in store  # the archive is in the store ...
-    assert b"price" not in store  # ... but no row copy
-    for _sku, cols in Table.ROWS:
-        assert f'"{cols["price"]}"'.encode() not in store, cols["price"]
+    assert b"oak-02" in store
+    assert b"zz72" not in store and b"Serving board" not in store

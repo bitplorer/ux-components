@@ -74,7 +74,7 @@ def test_chat_posted_text_arrives():
 
 def test_tagsinput_posted_tag_arrives():
     app = _boot(TagsInput)
-    app.dispatch("tagsinput.set_field", field="tag", tag="wool")
+    app.dispatch("tagsinput.set_field", tag="wool")
     assert app.behavior.get("tagsinput").draft == "wool"
 
 

@@ -1,123 +1,151 @@
-"""Drop-in tags input — named chips, MorphState list, labeled field.
+"""A list of names. The visitor adds and removes them.
 
-Host seam: constructor slots or a subclass. ``render(slot=...)`` is for that render only.
-Accepted: (none — ``shell`` only); ``shell`` (bool; ``False`` renders only the interactive unit, no demo kicker/title/lede card).
-Instance attrs win over class consts.
-Style: edit the ``class_*`` Tailwind strings. No companion CSS.
-
-MorphState: ``tags``, ``draft`` (per visitor), ``dirty``. Caps: none.
-A11y: label ``for`` ↔ input id; chips are buttons with ``aria-label`` remove.
+State, for each visitor: ``items``, and ``draft``, the text in the field. Caps: none.
+A11y: the field has a label. Each remove button says what it removes.
 """
 
-from __future__ import annotations
+from collections.abc import Callable, Mapping, Sequence
 
-from ux_compose.component import Component
-from ux_compose.arrange import arrange_slots, wrap_in_card
-from ux_compose.arrange import build_heading
 from ux_compose import (
+    Component,
+    Content,
     MorphState,
+    ValidationError,
     action,
     bind,
-    notify,
-    update_with,
     button,
     div,
-    post_form,
     input_,
-    label,
+    label as label_,
+    li,
+    notify,
     p,
+    post_form,
     span,
+    ul,
+    update_with,
 )
+
+LONGEST = 64  # characters of one name
 
 
 class TagsInput(Component):
-    """A set of names per visitor. The chip count is derived."""
-
     id = "tagsinput"
-    _SEAMS = {}
+    items = MorphState(())
+    draft = MorphState("", validate=lambda text: str(text)[:LONGEST])
 
-    class_card = (
-        "[grid-area:card] self-start relative mx-auto flex w-full max-w-xl flex-col gap-4 "
-        "rounded-3xl border border-stone-200 bg-white p-6 text-stone-900 shadow-sm"
-    )
-    class_kicker = "text-xs font-medium uppercase tracking-widest text-stone-400"
-    class_title = "m-0 font-serif text-2xl font-semibold tracking-tight"
-    class_lede = "m-0 text-sm leading-relaxed text-stone-500"
-    class_label = "text-sm font-medium"
-    class_row = "flex flex-wrap gap-2"
-    class_chip = (
-        "inline-flex min-h-8 items-center gap-1 rounded-full bg-stone-100 px-3 text-xs font-medium"
-    )
-    class_x = "min-h-0 cursor-pointer border-0 bg-transparent p-0 text-stone-500"
-    class_input = (
-        "min-h-11 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm outline-none"
-    )
-    class_btn = (
-        "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
-        "border-0 bg-stone-800 px-5 text-sm font-medium text-stone-50"
-    )
+    def __init__(
+        self,
+        items: Sequence[str] = ("One", "Two", "Three"),
+        label: Content = "Add a tag",
+        placeholder: str = "",
+        add_label: Content = "Add",
+        remove_label: str = "Remove",
+        empty: Content = "Nothing here",
+        max_items: int = 20,
+        on_change: Callable[[tuple[str, ...]], str | None] | None = None,
+        *,
+        class_name: str = "flex w-full flex-col gap-4 text-stone-900",
+        class_items: str = "m-0 flex list-none flex-wrap gap-2 p-0",
+        class_item: str = (
+            "inline-flex min-h-8 items-center gap-1 rounded-full bg-stone-100 px-3 text-xs font-medium"
+        ),
+        class_remove: str = "min-h-0 cursor-pointer border-0 bg-transparent p-0 text-stone-500",
+        class_form: str = "flex flex-col gap-2",
+        class_label: str = "text-sm font-medium",
+        class_input: str = "min-h-11 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm",
+        class_button: str = (
+            "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
+            "border-0 bg-stone-800 px-5 text-sm font-medium text-stone-50"
+        ),
+        attrs: Mapping[str, object] | None = None,
+    ) -> None:
+        """``items``: the names each visitor starts with. ``max_items``: adding stops there.
 
-    MAX_TAGS = 20
-    tags = MorphState(("linen", "oak"))  # per visitor; capped at MAX_TAGS
-    draft = MorphState("", validate=lambda d: str(d)[:64])  # cap per-visitor store
-    dirty = MorphState("idle")
+        ``on_change(items)`` gets the whole list after an add or a remove. A text that it returns
+        is shown as a notice.
+        """
+        super().__init__()
+        self.items = items
+        self.label = label
+        self.placeholder = placeholder
+        self.add_label = add_label
+        self.remove_label = remove_label
+        self.empty = empty
+        self.max_items = max_items
+        self.on_change = on_change
+        self.class_name = class_name
+        self.class_items = class_items
+        self.class_item = class_item
+        self.class_remove = class_remove
+        self.class_form = class_form
+        self.class_label = class_label
+        self.class_input = class_input
+        self.class_button = class_button
+        self.attrs = attrs or {}
 
-    def _mark(self):
-        self.dirty = "b" if self.dirty == "a" else "a"
-
-    def render(self, *, shell=None, **slots):
-        arrange_slots(self, seams=getattr(self, '_SEAMS', {}), shell=shell, **slots)
-        tags = tuple(self.tags or ())
-        draft = str(self.draft or "")
-        fid = f"{self.id}-draft"
-        chips = [
-            span(
-                t,
-                button("×", type="button", className=self.class_x, aria_label=f"Remove {t}", **bind(self.remove, tag=t)),
-                className=self.class_chip,
+    def render(self):
+        field = f"{self.id}-tag"
+        names = [
+            li(
+                span(name),
+                button(
+                    "×",
+                    type="button",
+                    className=self.class_remove,
+                    aria_label=f"{self.remove_label} {name}",
+                    **bind(self.remove, tag=name),
+                ),
+                className=self.class_item,
             )
-            for t in tags
+            for name in self.items
         ]
-        return wrap_in_card(self,
-            div(*chips, className=self.class_row) if chips else p("No tags yet.", className=self.class_lede),
+        return div(
+            ul(*names, className=self.class_items) if names else p(self.empty),
             post_form(
-                label("Add a tag", className=self.class_label, html_for=fid),
+                label_(self.label, className=self.class_label, html_for=field),
                 input_(
                     type="text",
                     name="tag",
-                    id=fid,
-                    value=draft,
-                    placeholder="wool",
+                    id=field,
+                    value=self.draft,
+                    placeholder=self.placeholder,
+                    maxlength=LONGEST,
                     className=self.class_input,
-                    **bind(self.set_field, field="tag"),
+                    **bind(self.set_field),
                 ),
-                button("Add", type="submit", className=self.class_btn, **bind(self.add)),
-                className="flex flex-col gap-2",
+                button(self.add_label, type="submit", className=self.class_button, **bind(self.add)),
+                className=self.class_form,
             ),
             id=self.id,
-            className=self.class_card,
-            heading=build_heading("Tags", "Name the piece", "Chips are names. The field is labeled.", owner=self),
+            className=self.class_name,
+            **self.attrs,
         )
 
-    @action(caps=())
-    def set_field(self, field: str = "", value: str = "", tag: str = ""):
-        # The browser posts the input under its own name (tag).
-        self.draft = str(value or tag or "")
-        self._mark()
-        return update_with(self)
+    def _set(self, items: tuple[str, ...]):
+        self.items = items
+        said = self.on_change(items) if self.on_change else None
+        return update_with(self, extra_ops=[notify(said)] if said else None)
 
-    @action(caps=())
+    @action
+    def set_field(self, tag: str = ""):
+        """Keeps what is typed while something else on the page changes."""
+        self.draft = tag
+
+    @action
     def add(self, tag: str = ""):
-        name = (tag or str(self.draft or "")).strip().lower()[:64]  # cap per-visitor store
-        cur = tuple(self.tags or ())
-        if name and name not in cur and len(cur) < self.MAX_TAGS:
-            self.tags = cur + (name,)
+        name = tag.strip()[:LONGEST]
+        refused = (
+            "Type a name first" if not name
+            else "Already in the list" if name in self.items
+            else f"No more than {self.max_items}" if len(self.items) >= self.max_items
+            else ""
+        )
+        if refused:
+            raise ValidationError("Not added", fields={"tag": refused})
         self.draft = ""
-        self._mark()
-        return update_with(self, extra_ops=[notify(name or "empty")])
+        return self._set((*self.items, name))
 
-    @action(caps=())
+    @action
     def remove(self, tag: str = ""):
-        self.tags = tuple(t for t in (self.tags or ()) if t != tag)
-        self._mark()
-        return update_with(self)
+        return self._set(tuple(name for name in self.items if name != tag))
