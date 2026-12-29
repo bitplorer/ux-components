@@ -11,7 +11,7 @@ from __future__ import annotations
 import pytest
 
 from tests import visitor_flow
-from tests.security.test_kit_wire_fields import _public_state
+from tests.security.test_kit_wire_fields import Code, _public_state
 from tests.security.test_visitor_isolation import _html, _stored
 from ux_components.chat import Chat
 from ux_components.colorpicker import ColorPicker
@@ -21,7 +21,6 @@ from ux_components.filterbar import FilterBar
 from ux_components.formlayout import FormLayout as KitFormLayout
 from ux_components.login import Login
 from ux_components.newsletter import Newsletter
-from ux_components.otp import Otp
 from ux_components.searchbar import SearchBar
 from ux_components.slider import Slider
 from ux_components.spinbutton import SpinButton
@@ -94,7 +93,7 @@ def test_formlayout_with_own_fields_is_refused_loudly(action, sealed):
     "component,action,sealed,typed,secret",
     [
         (Login, "login.submit", {}, {"email": "zz@x.test", "password": "zz-pw-5150"}, "zz-pw-5150"),
-        (Otp, "otp.verify", {}, {"code": "918273"}, "918273"),
+        (Code, "otp.verify", {}, {"code": "918273"}, "918273"),
     ],
     ids=["login-email", "otp-code"],
 )
