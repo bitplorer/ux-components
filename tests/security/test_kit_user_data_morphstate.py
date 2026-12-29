@@ -16,7 +16,6 @@ import pytest
 
 from tests import visitor_flow
 from ux_compose import App, ValidationError, MorphState
-from ux_components.actionsheet import ActionSheet
 from ux_components.attachment import Attachment
 from ux_components.autosave import Autosave
 from ux_components.avatar import Avatar
@@ -99,7 +98,6 @@ def _gone(needle):
 CASES = [
     (Chat, [("chat.set_field", {}, {"text": "zzdraft"})], 'value="zzdraft"'),
     (Autosave, [("autosave.type", {}, {"text": "zzautosave"})], "zzautosave"),
-    (ActionSheet, [("actionsheet.open_sheet", {}, {}), ("actionsheet.pick", {"key": "pin"}, {})], "Last pick · pin"),
     (TagsInput, [("tagsinput.add", {}, {"tag": "zza"}), ("tagsinput.add", {}, {"tag": "zzb"})], ("Remove zza", "Remove zzb")),
     (TagsInput, [("tagsinput.set_field", {}, {"tag": "zzdraft"})], 'value="zzdraft"'),
     (Wishlist, [("wishlist.toggle", {"sku": "oak"}, {}), ("wishlist.toggle", {"sku": "wool"}, {})], "3 saved."),

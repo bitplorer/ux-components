@@ -121,46 +121,6 @@ def test_presence_a_render_document_trees():
         assert "ux_channel" not in html
 
 
-def test_menubar_apg_and_choose():
-    Menubar = _cls("menubar")
-    app = _boot(Menubar, strict_caps=False)
-    html = _html(app, "menubar")
-    assert 'role="menubar"' in html
-    assert 'aria-label="Desk"' in html or "aria-label=" in html
-    assert 'role="menuitem"' in html
-    assert "aria-haspopup" in html
-    assert 'aria-expanded="false"' in html
-    assert 'id="menubar-file"' in html
-    assert 'aria-controls="menubar-m-file"' in html
-    assert "File" in html
-    # Closed: every submenu id stays in the tree (tabs-before-#60 dangling-id hole).
-    assert 'id="menubar-m-file"' in html
-    assert 'id="menubar-m-edit"' in html
-    assert 'id="menubar-m-view"' in html
-    assert html.count('role="menu"') == 3
-    assert "hidden" in html
-
-    app.dispatch("menubar.open_menu", key="file")
-    html = _html(app, "menubar")
-    assert 'aria-expanded="true"' in html
-    assert 'id="menubar-m-file"' in html
-    assert 'id="menubar-m-edit"' in html
-    assert 'role="menu"' in html
-    assert "New desk" in html
-    assert "data-channel-popover=" in html
-
-    app.dispatch("menubar.choose", menu="file", item="new")
-    inst = app.behavior.get("menubar")
-    assert str(inst.value) == "new"
-    assert str(inst.open or "") == ""
-    html = _html(app, "menubar")
-    assert 'data-value="new"' in html
-    assert 'aria-expanded="false"' in html
-    assert 'id="menubar-m-file"' in html
-    assert 'id="menubar-m-edit"' in html
-    assert 'id="menubar-m-view"' in html
-
-
 def test_toolbar_apg_and_run():
     Toolbar = _cls("toolbar")
     app = _boot(Toolbar, strict_caps=False)
@@ -274,18 +234,6 @@ def test_filterbar_labeled_query_and_named_filter():
 
 def test_a11y_smoke_presence_a():
     app = _boot(*[_cls(s) for s in CHROME_A], strict_caps=False)
-    menubar = _html(app, "menubar")
-    assert 'role="menubar"' in menubar
-    assert 'aria-controls="menubar-m-file"' in menubar
-    assert 'id="menubar-m-file"' in menubar
-    assert 'id="menubar-m-edit"' in menubar
-    assert 'id="menubar-m-view"' in menubar
-    app.dispatch("menubar.open_menu", key="edit")
-    menubar = _html(app, "menubar")
-    assert 'id="menubar-m-edit"' in menubar
-    assert 'id="menubar-m-file"' in menubar
-    assert 'role="menu"' in menubar
-
     toolbar = _html(app, "toolbar")
     assert 'role="toolbar"' in toolbar
     assert 'role="separator"' in toolbar

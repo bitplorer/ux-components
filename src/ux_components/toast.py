@@ -1,6 +1,7 @@
 """Short messages in the corner of the window. Each one stays until the visitor closes it.
 
-``push`` adds one. A message that goes by itself is ``notify("Saved")`` of ux_compose, without a component.
+``push`` adds one. The button signs its message (sealed args), so a visitor cannot change it.
+A message that goes by itself is ``notify("Saved")`` of ux_compose, without a component.
 State, for each visitor: ``items``, the messages with their ids. ``count`` gives the ids. Caps: none.
 A11y: a live region, so a screen reader says a new message. It does not take the focus.
 """

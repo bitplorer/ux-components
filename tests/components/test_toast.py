@@ -1,0 +1,53 @@
+from tests.component_inputs import check_inputs, page_of
+from tests.intent_from_control import intent_from_control
+from tests.visitor_flow import boot, post, visit
+from ux_components.toast import Toast
+from ux_compose import App, Component, bind, button, div
+
+
+def _open(app, component):
+    app.dispatch(f"{component.id}.push", message="Saved")
+
+
+def test_inputs():
+    check_inputs(Toast, _open, items=lambda x: {"items": [x]}, max_items=lambda x: {"max_items": 1, "items": ["a", "b"]})
+    assert "&lt;i&gt;" in page_of(Toast, items=["<i>"])
+
+
+def test_push_dismiss_and_clear():
+    app = App.boot("toast", strict_caps=False)
+    messages = Toast(items=["Start"], max_items=2)
+    app.add(messages)
+    for text in ("One", "Two", ""):
+        app.dispatch("toast.push", message=text)
+    assert messages.items == [["1", "One"], ["2", "Two"]]
+    app.dispatch("toast.dismiss", id="2")
+    _open(app, messages)
+    assert messages.items == [["1", "One"], ["3", "Saved"]]  # no id twice: a late click closes the right one
+    app.dispatch("toast.clear")
+    assert messages.items == []
+
+
+def test_the_live_region_is_there_before_the_first_message():
+    assert 'aria-live="polite"' in page_of(Toast)
+
+
+messages = Toast(id="messages")
+
+
+class Desk(Component):
+    id = "desk"
+
+    def render(self):
+        return div(button("Save", type="button", **bind(messages.push, message="Saved")), messages, id=self.id)
+
+
+def test_a_button_of_the_page_adds_the_message_it_signs_and_only_that_visitor_sees_it():
+    app, asgi, _ = boot(Desk)
+    app.add(messages)
+    ada, page = visit(asgi)
+    signed = intent_from_control(page, "messages.push")
+    other = {"action": signed["action"], "cap": signed["cap"], "args": {"message": "Hello"}}
+    assert post(asgi, ada, other).status_code == 401
+    assert post(asgi, ada, {**other, "args": signed["args"]}).status_code == 200
+    assert "messages-0" in visit(asgi, ada)[1] and "messages-0" not in visit(asgi)[1]

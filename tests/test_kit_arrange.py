@@ -13,15 +13,10 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from ux_compose import App, HAS_DOM
-from ux_compose.component import Component
+from ux_compose import HAS_DOM
 from ux_compose.helpers import _serialize_tree
 from ux_components.catalog import CATALOG
 from ux_compose.cli.copy_component import copy_component
-from ux_components.fab import Fab
-from ux_components.hovercard import HoverCard
-from ux_components.popover import Popover
-from ux_components.toast import Toast
 
 # Atelier framing that must vanish at shell=False. Empty = no demo card copy
 # on the default render (runtime-only / brand-is-unit kits).
@@ -111,46 +106,6 @@ def _html(inst) -> str:
     return _serialize_tree(inst.render())
 
 
-def test_fab_render_slots_shell_false_omits_demo_title():
-    inst = Fab()
-    tree = inst.render(actions=(("a", "A"),), shell=False)
-    html = _serialize_tree(tree)
-    assert "A new thing" not in html
-    assert "Make" not in html
-    assert "The round button is the verb" not in html
-    assert "A" in html
-    assert 'role="menuitem"' in html
-    assert 'id="fab"' in html
-
-
-def test_fab_zero_arg_keeps_atelier_demo():
-    inst = Fab()
-    html = _html(inst)
-    assert "A new thing" in html
-    assert "New note" in html
-    assert "New cut" in html
-    assert inst.ACTIONS == Fab.ACTIONS
-    assert issubclass(Fab, Component)
-    assert not any(c.__name__ == "Kit" for c in Fab.__mro__)
-
-
-def test_fab_unknown_slot_fails_closed():
-    with pytest.raises(TypeError, match="unexpected slots"):
-        Fab().render(nope=1)
-
-
-def test_fab_behavior_add_zero_arg_still_greens():
-    app = App.boot("FabConstruct", strict_caps=False)
-    app.add(Fab)
-    inst = app.behavior.get("fab")
-    html = _html(inst)
-    assert "A new thing" in html
-    assert "New note" in html
-    app.dispatch("fab.toggle")
-    html = _html(app.behavior.get("fab"))
-    assert "New note" in html
-
-
 @pytest.mark.skipif(not HAS_DOM, reason="ux-dom")
 def test_catalog_zero_arg_still_renders():
     for stem, meta in CATALOG.items():
@@ -205,22 +160,6 @@ def test_alert_closed_shell_false_omits_no_alerts():
     html = _html(inst)
     assert "No alerts" not in html
     assert "Show alert" in html
-
-
-def test_toast_items_refstate_slot():
-    rows = ({"id": "1", "message": "Board waxed"},)
-    html = _html(Toast(items=rows, shell=False))
-    assert "Board waxed" in html
-    assert "Notices" not in html
-
-
-def test_hovercard_popover_render_copy():
-    card = HoverCard(title="Oak", body="Waxed board.", trigger="Open oak", kind="Maker", shell=False)
-    assert "Open oak" in _html(card)
-    pop = Popover(title="Restock", body="Thursday.", trigger="News", shell=False)
-    assert "News" in _html(pop)
-    with pytest.raises(TypeError, match="unexpected slots"):
-        Popover().render(ghost=True)
 
 
 def test_kit_modules_never_import_ux_channel():

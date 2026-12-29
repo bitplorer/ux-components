@@ -26,7 +26,7 @@ KIT = {
     Dropdown: ("toggle", {}),
     Fab: ("toggle", {}),
     HoverCard: ("toggle", {}),
-    Menubar: ("open_menu", {"key": "edit"}),
+    Menubar: ("open_menu", {"key": "two"}),
     MultiSelect: ("toggle_open", {}),
     NavMenu: ("toggle", {}),
     Popover: ("toggle", {}),
