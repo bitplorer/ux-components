@@ -90,3 +90,9 @@ def test_add_list_shows_ports(capsys):
     main(["add", "--list"])
     out = capsys.readouterr().out
     assert "more components" in out and "wizard" in out and "counter" in out
+
+
+def test_the_package_has_no_subfolder():
+    """Tailwind skips one, without a message, in an environment whose .gitignore is ``*`` (uv writes that)."""
+    folder = Path(kit.__file__).parent
+    assert [p for p in folder.rglob("*.py") if p.parent != folder] == []
