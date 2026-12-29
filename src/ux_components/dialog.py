@@ -137,7 +137,7 @@ class Dialog(Component):
                             type="button",
                             id=f"{self.id}-confirm",
                             className=self.class_btn_danger,
-                            **bind(self.confirm),
+                            **bind(self.confirm, id=str(self.target or "")),
                         )] if content is None else []),
                         className=self.class_actions,
                     ),
@@ -172,8 +172,12 @@ class Dialog(Component):
         return update_with(self)
 
     @action(caps=("items.delete",))
-    def confirm(self):
+    def confirm(self, id: str = ""):
         gone = str(self.target or "")
+        if not self.open:
+            return update_with(self)
+        if id != gone:  # the page of this button showed another one
+            return update_with(self, extra_ops=[notify("This has changed, look again.")])
         msg = self.on_confirm(gone)
         self.open = False
         self.target = ""

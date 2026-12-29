@@ -211,7 +211,7 @@ class Table(Component):
                     "Archive selected",
                     type="button",
                     className=self.class_btn_danger if n else self.class_btn_muted,
-                    **bind(self.archive),
+                    **bind(self.archive, shown=str(sorted(sel))),
                 ),
                 className=self.class_toolbar,
             ),
@@ -262,10 +262,12 @@ class Table(Component):
         return update_with(self)
 
     @action(caps=("items.archive",))
-    def archive(self):
+    def archive(self, shown: str = ""):
         skus = tuple(self.selected or ())
         if not skus:
             return update_with(self, extra_ops=[notify("Nothing selected")])
+        if shown != str(sorted(skus)):  # the page of this button showed others
+            return update_with(self, extra_ops=[notify("This has changed, look again.")])
         known = {row[0] for row in self.ROWS}
         self.gone = tuple(sorted((set(self.gone or ()) | set(skus)) & known))  # bounded by ROWS
         self.selected = ()

@@ -132,5 +132,7 @@ class AlertDialog(Component):
 
     @action(caps=("items.delete",))
     def confirm(self):
+        if not self.open:
+            return update_with(self)
         self.open = False
         return update_with(self, extra_ops=[notify(self.on_confirm())])

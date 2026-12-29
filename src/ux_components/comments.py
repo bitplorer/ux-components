@@ -91,7 +91,8 @@ class Comments(Component):
 
             div(
                 act("comments.post", "Post a stand-in", kind="ghost", text="Ship to the house."),
-                act("comments.moderate", "Hide last (Cap)", kind="text") if self.can_moderate() else "",
+                act("comments.moderate", "Hide last (Cap)", kind="text", key=rows[-1]["id"])
+                if rows and self.can_moderate() else "",
                 className="row-actions",
             ),
         )
@@ -116,14 +117,15 @@ class Comments(Component):
         return update_with(self, extra_ops=[notify("posted")])
 
     @action(caps=("comments.moderate",))
-    def moderate(self):
+    def moderate(self, key: str = ""):
         if not self.can_moderate():
             # The thread is shared: hiding a row hides it for every visitor.
             return update_with(self, extra_ops=[notify("Only a moderator can hide comments")])
         rows = list(self.lines or ())
-        if rows:
-            rows = rows[:-1]
-        self.lines = tuple(rows)
+        kept = tuple(row for row in rows if row["id"] != key)
+        if len(kept) == len(rows):
+            return update_with(self, extra_ops=[notify("This has changed, look again.")])
+        self.lines = kept
         mark_dirty(self)
         return update_with(self, extra_ops=[notify("hidden")])
 
