@@ -3,8 +3,12 @@ from __future__ import annotations
 
 import logging
 
-from tests.visitor_flow import boot, browser_post, next_cookie, send_form, visit, without_script
+import pytest
+
+from tests.visitor_flow import boot, browser_post, next_cookie, reading, send_form, visit, without_script
 from ux_components.login import Login
+from ux_components.otp import Otp
+from ux_components.otpgate import OtpGate
 
 GOOD = {"email": "ada@example.test", "password": "correct horse 1"}
 
@@ -41,6 +45,17 @@ def test_a_wrong_password_does_not_sign_in():
     r = browser_post(asgi, cookie, "login.submit", typed={**GOOD, "password": "wrong horse 1"})
     assert "set-cookie" not in r.headers
     assert "Wrong address or password." in r.text
+
+
+@pytest.mark.parametrize("card, code", [(Otp, "123456"), (OtpGate, "2468")])
+def test_no_code_is_accepted_until_on_verify_is_written(card, code, caplog):
+    app, asgi, inst = boot(card)
+    cookie, _ = visit(asgi)
+    refused = browser_post(asgi, cookie, f"{card.id}.verify", typed={"code": code})
+    assert refused.status_code == 422 and "not set up yet" in refused.text
+    with reading(app, cookie):
+        assert not inst.ok
+    assert "on_verify() is not written" in caplog.text
 
 
 def test_nobody_signs_in_until_authenticate_is_written(caplog):

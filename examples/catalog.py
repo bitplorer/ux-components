@@ -401,8 +401,8 @@ PATTERNS: list[dict[str, Any]] = [
         "Digits never stored · verify Cap",
         "Verify reads the posted digits only. Crossing the gate spends authority.",
         ("Cap Law",),
-        "No digits in state; error and ok are MorphState. verify requires auth.verify. Studio "
-        "stand-in code is 2468. Live Host would SMS it. Fail-closed offline.",
+        "No digits in state; error and ok are MorphState. verify requires auth.verify. No "
+        "code is accepted until the app writes on_verify. Fail-closed offline.",
         OtpGate,
         file="examples/fields.py",
     ),

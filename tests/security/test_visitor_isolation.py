@@ -14,6 +14,7 @@ import re
 import pytest
 
 from tests import visitor_flow
+from tests.security.test_kit_wire_fields import Code
 from tests.asgi_http import asgi_get, asgi_post_json
 from tests.security.test_kit_wire_fields import _KITS
 from tests.security.test_kit_wire_fields import _boot as _visited
@@ -280,7 +281,7 @@ def test_passwordfield_with_no_secret_renders_empty():
 
 def _otp_verify(code, status=422):
     """A posts *code* to ``otp.verify``. Returns ``(app, asgi, inst, A's response)``."""
-    app, asgi, inst = _boot(Otp, None)
+    app, asgi, inst = _boot(Code, None)
     verify = next(item for item in page_controls(_get(asgi, _CLIENT_A).text) if item["action"] == "otp.verify")
     posted = _post(asgi, verify, {"code": code}, _CLIENT_A)
     assert posted.status_code == status, posted.text
@@ -288,14 +289,14 @@ def _otp_verify(code, status=422):
 
 
 def test_refused_otp_digits_are_absent_from_the_next_visitor():
-    """Demo ``000000`` is refused. The digits are on no page and nowhere in state."""
+    """The digits of a refused code are on no page and nowhere in state."""
     digits = "000000"
     app, asgi, inst, posted = _otp_verify(digits)
     with _as(app, _CLIENT_A):
         assert not bool(inst.ok)
     assert "not valid" in posted.text
     html = _get(asgi, _CLIENT_B).text
-    assert not visitor_flow.sightings(html.replace("000000 is refused", ""), digits)  # the demo hint names the code
+    assert not visitor_flow.sightings(html, digits)
     assert "not valid" not in html  # A's error is A's
     assert digits not in _stored(app, inst)
     assert _inputs(html, "code")
@@ -343,21 +344,25 @@ def _stored_values(app, inst) -> list:
     return leaves
 
 
+class _FourDigits(OtpGate):
+    id = "otpgate"
+
+    def on_verify(self, code):
+        return None if code == "2468" else "Code does not match"
+
+
 def test_otpgate_digits_are_not_stored_or_shown_to_the_next_visitor():
     """OtpGate.verify reads the posted digits only: refused or accepted, they are kept nowhere."""
     for digits, status, outcome in (("1357", 422, "Code does not match"), ("2468", 200, "Gate open.")):
-        app, asgi, inst = _boot(OtpGate, None)
-        verify = next(
-            c for c in page_controls(_get(asgi, _CLIENT_A).text)
-            if c["action"] == "otpgate.verify" and "code" not in c["sealed"]
-        )
+        app, asgi, inst = _boot(_FourDigits, None)
+        verify = next(c for c in page_controls(_get(asgi, _CLIENT_A).text) if c["action"] == "otpgate.verify")
         posted = _post(asgi, verify, {"code": digits}, _CLIENT_A)
         assert posted.status_code == status, posted.text
         assert outcome in _html(posted)
         assert digits not in [str(v) for v in _stored_values(app, inst)], digits
         b_page = _get(asgi, _CLIENT_B).text
         assert outcome not in b_page  # A's result is A's
-        typed = [n for n in _inputs(b_page, "code") if n.get("type") != "hidden"]  # hidden: the demo "Verify 2468" act
+        typed = _inputs(b_page, "code")
         assert typed
         assert all(node.get("value") in (None, "") for node in typed), typed
 

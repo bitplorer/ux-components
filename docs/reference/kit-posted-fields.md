@@ -23,7 +23,7 @@ Measured by posting each rendered control exactly as `fireControl` does (`tests/
 | Login | `submit` `components/login.py:374` | `email`, `password`, `name` | `email` | `email` |
 | Newsletter | `set_field` `components/newsletter.py:99` | `email` | no | yes |
 | Newsletter | `subscribe` `components/newsletter.py:106` | `email` | yes | yes |
-| Otp | `verify` `components/otp.py:147` | `code` | checked, not stored | checked, not stored |
+| Otp | `verify` `components/otp.py:146` | `code` | checked, not stored | checked, not stored |
 | Combobox | `set_field` `components/combobox.py:209` | `q` (also accepts `field="query"`) | no | yes |
 | Combobox | `type_query` `components/combobox.py:202` | `q` | yes | yes |
 | Command | `set_field` `components/command.py:259` | `q` (also accepts `field="query"`) | no | yes |

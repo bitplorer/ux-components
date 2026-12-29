@@ -22,7 +22,7 @@ KITS = [
     (Login, "login.submit", {"email": "you@blocked.test", "password": "zz-pw-5150"}, {}, "zz-pw-5150"),
     (FormLayout, "formlayout.submit", {"name": "Z", "email": "zz-typed"}, {"name": "Enter a name.", "email": "Enter a valid email."}, None),
     (Otp, "otp.verify", {"code": "91827"}, {"code": "Enter all six digits."}, "91827"),
-    (OtpGate, "otpgate.verify", {"code": "91827"}, {"code": "Code does not match"}, "91827"),
+    (OtpGate, "otpgate.verify", {"code": "91827"}, {"code": "Checking codes is not set up yet."}, "91827"),
     (Newsletter, "newsletter.subscribe", {"email": "zz-typed"}, {"email": "Enter a valid email address."}, None),
     (SignupForm, "signup.submit", {"email": "zz-typed"}, {"email": "Enter a valid email"}, None),
     (Coupon, "coupon.check", {"code": "zz-typed"}, {"code": "Unknown code"}, None),
