@@ -6,7 +6,7 @@ A11y: a group named ``label``. The chosen chip has ``aria-pressed="true"``.
 
 from collections.abc import Callable, Mapping, Sequence
 
-from ux_compose import Component, Content, MorphState, action, bind, button, div, notify
+from ux_compose import Component, Content, MorphState, action, bind, button, div, notify, update_with
 
 
 class Badge(Component):
@@ -56,8 +56,8 @@ class Badge(Component):
 
     @action
     def choose(self, key: str = ""):
-        if key not in {known for known, _ in self.items}:
-            return None
+        if key == self.value or key not in {known for known, _ in self.items}:
+            return update_with(self)
         self.value = key
         said = self.on_change(key) if self.on_change else None
         return notify(said) if said else None
