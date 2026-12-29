@@ -13,6 +13,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
+from tests.component_inputs import TODO
 from ux_compose import App, HAS_DOM
 from ux_compose.component import Component
 from ux_compose.helpers import _serialize_tree
@@ -180,12 +181,12 @@ def test_add_fab_unchanged(tmp_path: Path):
 
 
 def test_demo_framing_covers_catalog():
-    missing = set(CATALOG) - set(DEMO_FRAMING) - {"overlay", "badge", "dialog", "table", "tagsinput"}  # test_component_inputs.py
+    missing = set(CATALOG) & set(TODO) - set(DEMO_FRAMING)
     assert not missing, f"DEMO_FRAMING missing stems: {sorted(missing)}"
 
 
 @pytest.mark.skipif(not HAS_DOM, reason="ux-dom")
-@pytest.mark.parametrize("stem", sorted(DEMO_FRAMING))
+@pytest.mark.parametrize("stem", sorted(set(DEMO_FRAMING) & set(TODO)))
 def test_shell_false_omits_demo_framing(stem: str):
     meta = CATALOG[stem]
     mod = __import__(meta["module"], fromlist=[meta["name"]])

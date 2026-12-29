@@ -1,7 +1,8 @@
 """A question or a panel over the page.
 
 ``ask`` opens it, for the thing named by ``id``. ``confirm`` runs ``on_confirm``.
-State, for each visitor: ``open``, and ``target``, the ``id`` that ``ask`` got.
+State, for each visitor: ``open``, and ``target``, the ``id`` that ``ask`` got. A question on an old page
+is not answered any more once the visitor asked something else.
 Caps: ``items.delete`` on ``confirm``. ``ask`` and ``cancel`` need none.
 A11y (APG Dialog): a modal ``<dialog>`` named by its title. Escape and a click on the
 backdrop run ``cancel``, and the focus goes back to the button that opened it, by its
@@ -29,7 +30,7 @@ from ux_compose import (
 
 class Dialog(Component):
     open = MorphState(False)
-    target = MorphState("", validate=lambda id: str(id)[:200])  # a reload still shows what is asked
+    target = MorphState("")  # a reload still shows what is asked
 
     def __init__(
         self,
@@ -60,12 +61,14 @@ class Dialog(Component):
         attrs: Mapping[str, object] | None = None,
     ) -> None:
         """``title`` and ``body`` may be a function: it gets the target at each paint, and gives what to show.
+        The target comes from the visitor's request. So check in all three functions that this visitor
+        may see it, and give a text for one that is gone: the panel needs a paint to be closed.
 
         ``trigger=""``: no button of its own. The page has one, with ``bind(ask_delete.ask, id=...)`` for
         ``ask_delete = Dialog(id="ask_delete", ...)``, the object that was added to the app.
         ``confirm_label=""``: nothing to confirm, only a panel, such as one around a form.
-        ``on_confirm(target)`` does the work. A text that it returns is shown as a notice. The target
-        comes from the visitor's request, so check there that this visitor may do it.
+        ``on_confirm(target)`` does the work, and needs the Cap ``items.delete``. A text that it returns
+        is shown as a notice.
         """
         super().__init__(id=id)
         self.title = title
@@ -122,7 +125,7 @@ class Dialog(Component):
                     type="button",
                     id=f"{self.id}-confirm",
                     className=self.class_confirm,
-                    **bind(self.confirm),
+                    **bind(self.confirm, id=self.target),
                 ) if self.confirm_label else "",
                 className="mt-3 flex justify-end gap-2",
             ),
@@ -134,6 +137,8 @@ class Dialog(Component):
 
     @action
     def ask(self, id: str = ""):
+        if len(id) > 200:
+            return None  # cut, it would be another id
         self.target = id
         self.open = True
         return update_with(self, self._chrome().open_plan())
@@ -144,7 +149,11 @@ class Dialog(Component):
         self.target = ""
 
     @action(caps=("items.delete",))
-    def confirm(self):
+    def confirm(self, id: str = ""):
+        if not self.open:
+            return update_with(self)  # this page still has it open
+        if id != self.target:  # the page of this button asked about another one
+            return update_with(self, extra_ops=[notify("This has changed, look again.")])
         if self.on_confirm is None:
             return notify("Not set up yet, so nothing was done.")
         said = self.on_confirm(self.target)

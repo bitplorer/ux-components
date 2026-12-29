@@ -97,7 +97,9 @@ def test_archive_gets_only_keys_that_are_in_this_visitors_rows_now():
         browser_post(asgi, ann, "table.toggle_row", {"key": key})
     del rows[0]  # someone else took it
     with reading(app, ann):
-        inst.archive()
+        inst.archive(shown="['ann-1', 'ann-2']")
+        assert gone == [] and len(inst.selected) == 2  # the page showed two
+        inst.archive(shown="['ann-2']")
         assert gone == ["ann-2"] and tuple(inst.selected) == ()
     assert "Nothing here" in visit(asgi, ann)[1]
 
@@ -106,10 +108,10 @@ def test_without_an_app_function_nothing_is_done_and_the_visitor_is_told():
     app = App.boot("offline", strict_caps=False)
     app.add(Dialog, Table)
     app.dispatch("dialog.ask", id="7")
-    assert "Not set up yet" in str(app.dispatch("dialog.confirm"))
+    assert "Not set up yet" in str(app.dispatch("dialog.confirm", id="7"))
     assert app.behavior.get("dialog").open  # it does not look done
     app.dispatch("table.toggle_all")
-    assert "Not set up yet" in str(app.dispatch("table.archive"))
+    assert "Not set up yet" in str(app.dispatch("table.archive", shown="['one', 'three', 'two']"))
     assert len(app.behavior.get("table").selected) == 3
 
 
@@ -125,7 +127,7 @@ def test_the_title_and_the_confirm_get_the_target_of_this_visitor():
     assert "Delete Oak board?" in visit(asgi, ann)[1]
     assert "Delete Linen shirt?" in visit(asgi, bob)[1]
     with reading(app, ann):
-        inst.confirm()
+        inst.confirm(id="7")
     assert done == ["7"]
     assert "<dialog" not in visit(asgi, ann)[1] and "<dialog" in visit(asgi, bob)[1]
 
