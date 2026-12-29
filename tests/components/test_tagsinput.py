@@ -19,4 +19,5 @@ def test_max_items_and_on_change():
     app.dispatch("tagsinput.add", tag="b")
     with pytest.raises(ValidationError):
         app.dispatch("tagsinput.add", tag="c")
+    app.dispatch("tagsinput.remove", tag="unknown")
     assert [list(items) for items in got] == [["a", "b"]]

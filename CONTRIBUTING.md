@@ -41,18 +41,35 @@ class Badge(Component):
         """``items``: (key, what the chip shows). ``on_change(key)``: a text that it returns is a notice."""
         super().__init__(id=id)
         self.items = items
+        self.value = value
+        self.class_name = class_name
+        self.attrs = attrs or {}
         ...
+
+    def render(self):
+        ...
+        return div(*chips, id=self.id, className=self.class_name, role="group", aria_label=self.label, **self.attrs)
 ```
+
+The outer tag always has these three: `id`, `className=self.class_name` and `**self.attrs`.
 
 - **Order:** what it shows, the start value, labels, `on_...`, then `*`, `id`, `class_name`, `class_<part>`, `attrs`.
 - **Names:** `items`, `value`, `title`, `body`, `label` (also for a screen reader), `<what>_label` for a button, `empty`, `trigger`,
   `key` for one of the items. `on_change` for a value, `on_<action>` for a deed.
 - **Defaults** are neutral ("One", "Title") and cannot be changed by a page: a tuple, not a list. What the app gives is used as
   it is, also an empty list.
-- **`Content`** is the type of what is shown: a text, a tag or a component. A text is escaped. An attribute such as `aria-label` is `str`.
-- **Data that is not the same for everybody** is a function, `rows=my_rows`. It runs at each paint. One object serves all visitors.
+- **`Content`** is the type of what is shown: a text, a tag or a component. A text is escaped. What goes into an attribute, such as
+  `aria-label`, is `str`. So `label` is `str` in Badge and `Content` in TagsInput, where it is a `<label>`.
+- **Data of the app** (orders, comments, stock) is an input. If it changes, or is not the same for everybody, the app gives a
+  function, `rows=my_rows`. It runs at each paint, since one object serves all visitors. For a list, `rows() if callable(rows) else rows`.
+  For a `Content`, `isroutine(title)`: a tag is callable too.
 - **`on_...`** does the work of the app. Without it, say that nothing was done; never a success. If it gets an id from the request,
-  the docstring says that the app has to check it.
+  the docstring says that the app has to check it. To refuse, it raises `ValidationError("...", fields={...})`, and the `post_form`
+  shows it. A plain button has no place for that text: there `on_...` returns the text of a notice.
+- **Order in an action:** first check, then a deed asks the app (`on_confirm`) and changes the state after that. A choice changes the
+  state and then calls `on_change`.
+- **Old names** go without a replacement: constants, hooks to override, slots of `render`. The names of the rights (`caps=`) stay. A class from
+  a stylesheet of its own (`kanban-col`) becomes a `class_<part>` with Tailwind text.
 - **No demo:** no kicker, no explaining text, no card around it.
 
 **State.** Two questions:
@@ -62,6 +79,10 @@ class Badge(Component):
 | The page shows it | `MorphState(start)` | `MorphState(start, shared=True)` |
 | The page does not show it | `RefState(start)` | `RefState(start, shared=True)` |
 
+- **The normal case is the left column**: what is open, chosen or typed. `shared=True` is only for what this component itself keeps for
+  everybody, with no app behind it, such as who is present. If the app has the data, it is an input and `on_...` changes it.
+- **A state with the name of an input** starts there: `value = MorphState("")` and `self.value = value` in `__init__`. That is the start of
+  each visitor. Keep it once more, `self.start = value`, only if an action goes back to it, as in Counter.
 - What is never changed by an action is an input, not a state. What can be worked out is worked out in `render`.
 - An action assigns a new value, `self.items = [*self.items, new]`. Any other attribute, or a change in place, raises.
 - A change is painted by itself. `return notify("Saved")` adds a notice, `update_with(self, plan)` adds motion. No `dirty` flag.
@@ -72,7 +93,8 @@ app writes is an input, never a parameter of an action. Codes and passwords are 
 `tests/security/test_visitor_text_limits.py` tries every action, and is not changed in a batch.
 
 **Actions and buttons:** `@action` without brackets if no right is needed, and `**bind(self.choose, key=key)`. The text of an icon
-button is in `aria-label`. What the visitor types is in a `post_form`, so that it works without a script.
+button is in `aria-label`. What opens over the page takes ids, closing and motion from `overlay()`, as `dialog.py` does. Other motion
+stays if it says what happened (it moved, it is new) and goes if it only decorates. What the visitor types is in a `post_form`, so that it works without a script.
 
 **A form with rules** (ux-valio): a rule that is the same for every use stands in the form class. One that depends on an input, such
 as `max_items`, stands in the action: `raise ValidationError(..., fields={"tag": ...})`.
@@ -83,6 +105,10 @@ a name and a type do not say.
 **Tests:** `tests/components/test_<name>.py`. One call, `check_inputs(Badge, ...)`, covers all inputs. Then the behaviour: each
 `on_...`, an unknown key, and what this component can do.
 
-**A batch** changes only its own component files, their tests in `tests/components/`, and its own names in `tests/to_convert.txt`. Not
+**What the style test refuses:** `control`, `act`, `.ui`, `field`, `status`, `mark_dirty`, `optional_plan`, `arrange_slots`, `wrap_in_card`,
+`build_heading`, a name in quotes in `bind`, a second import from `ux_compose`, any import from the libraries below it, and a second
+component in a file.
+
+**A batch** is one heading in `tests/to_convert.txt`. The last heading there has the doubles: nobody touches them. A batch changes only its own component files, their tests in `tests/components/`, and its own names in `tests/to_convert.txt`. Not
 `catalog.py`, not `__init__.py`. If an older test names a component and fails, move that case to the test of the component.
 Say in the pull request if you have not seen the look.

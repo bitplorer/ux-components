@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import inspect
+import re
 from collections.abc import Callable
 from typing import Any
 
@@ -29,6 +30,7 @@ def check_inputs(cls: type, show: Callable[[Any, Any], Any] | None = None, **giv
     input, and a test of its own covers it.
     """
     before = page_of(cls, show)
+    module = inspect.getmodule(cls)
     for name, param in inspect.signature(cls).parameters.items():
         if name == "id" or name.startswith("on_") or (name in given and given[name] is None):
             continue
@@ -40,6 +42,7 @@ def check_inputs(cls: type, show: Callable[[Any, Any], Any] | None = None, **giv
         page = page_of(cls, show, **inputs(MARK))
         assert page != before, f"{name} changes nothing"
         assert MARK in page or MARK not in str(inputs(MARK)), f"{name} is not on the page"
-        if "Content" in str(param.annotation):
+        kind = re.sub(r"\b[A-Z]\w+", lambda name: str(getattr(vars(module).get(name[0]), "__value__", name[0])), str(param.annotation))
+        if "Content" in kind:
             assert "&lt;i&gt;zz&lt;/i&gt;" in page_of(cls, show, **inputs("<i>zz</i>")), f"{name}: a text is not escaped"
             assert '<p class="mine">' in page_of(cls, show, **inputs(p("zz", className="mine"))), f"{name}: a tag is lost"

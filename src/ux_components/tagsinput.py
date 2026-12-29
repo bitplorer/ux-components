@@ -147,4 +147,6 @@ class TagsInput(Component):
 
     @action
     def remove(self, tag: str = ""):
+        if tag not in self.items:
+            return None
         return self._set(tuple(name for name in self.items if name != tag))
