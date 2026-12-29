@@ -79,10 +79,11 @@ class Otp(Component):
     dirty = MorphState("idle")
 
     def on_verify(self, code: str) -> str | None:
-        """Host seam. Return None to accept, or an error string.
+        """Host seam. Return None to accept, or an error string. Any other value refuses too.
 
-        Compare *code* with the one your app sent to this visitor. Until this is
-        written every code is refused.
+        Compare *code* with the one your app sent to this visitor. Your app also
+        limits the tries and how long a code is good: the card does neither.
+        Until this is written every code is refused.
         """
         logger.warning("%s.on_verify() is not written, so no code is accepted", type(self).__name__)
         return "Checking codes is not set up yet."
@@ -145,11 +146,12 @@ class Otp(Component):
     @action(caps=("auth.otp",))
     def verify(self, code: str = ""):
         digits = self._digits(code)  # this request's code only; never stored
+        self.ok = False
         if len(digits) != 6:
             raise ValidationError("Check the code", fields={"code": "Enter all six digits."})
         refused = self.on_verify(digits)
-        if refused:
-            raise ValidationError("Check the code", fields={"code": refused})
+        if refused is not None:
+            raise ValidationError("Check the code", fields={"code": refused or "This code is not valid."})
         self.ok = True
         self._mark_dirty()
         return update_with(self, extra_ops=[notify("Code accepted")])

@@ -5,6 +5,7 @@ import logging
 
 import pytest
 
+from ux_compose import ValidationError
 from tests.visitor_flow import boot, browser_post, next_cookie, reading, send_form, visit, without_script
 from ux_components.login import Login
 from ux_components.otp import Otp
@@ -56,6 +57,24 @@ def test_no_code_is_accepted_until_on_verify_is_written(card, code, caplog):
     with reading(app, cookie):
         assert not inst.ok
     assert "on_verify() is not written" in caplog.text
+
+
+@pytest.mark.parametrize("card, code", [(Otp, "123456"), (OtpGate, "2468")])
+def test_only_none_accepts_a_code(card, code):
+    answers = [None, False]
+    mine = type("Mine", (card,), {"id": card.id, "on_verify": lambda self, code: answers.pop(0)})
+    app, asgi, inst = boot(mine)
+    cookie, _ = visit(asgi)
+    for good in (True, False):  # a refused code also takes back an earlier good one
+        page = visit(asgi, cookie)[1]
+        if not good and f"{card.id}.verify" not in page:
+            with app.trust(), reading(app, cookie), pytest.raises(ValidationError):
+                app.dispatch(f"{card.id}.verify", code=code)
+        else:
+            r = browser_post(asgi, cookie, f"{card.id}.verify", typed={"code": code})
+            assert r.status_code == (200 if good else 422), r.text
+        with reading(app, cookie):
+            assert bool(inst.ok) is good
 
 
 def test_nobody_signs_in_until_authenticate_is_written(caplog):
