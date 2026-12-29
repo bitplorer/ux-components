@@ -88,7 +88,7 @@ class DatePicker(Component):
     )
 
     month = MorphState("2026-08")
-    day = MorphState("2026-08-26")
+    day = MorphState("2026-08-26", validate=lambda v: str(v)[:10])  # cap per-visitor store
     open = MorphState(False)
 
     def on_pick(self, day: str) -> str:

@@ -73,7 +73,7 @@ class Kanban(Component):
 
     @action(caps=())
     def move(self, sku: str = "", to: str = "make"):
-        if to not in self.COLS:
+        if to not in self.COLS or not any(sku in self._col(col) for col in self.COLS):
             return update_with(self)
         for col in self.COLS:
             setattr(self, col, tuple(x for x in self._col(col) if x != sku))

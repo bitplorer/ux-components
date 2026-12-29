@@ -200,11 +200,11 @@ class Gate(Login):
         return self.Accept(7) if password == GOOD["password"] else self.Reject("Wrong address or password.")
 
 
-class SignIn(Dialog):
-    id = "sign_in"
+def _title(why):
+    return "Sign in to vote" if why == "vote" else "Sign in"
 
-    def __init__(self):
-        super().__init__(title=lambda why: why or "Sign in", body=Gate(), trigger="", confirm_label="")
+
+sign_in = Dialog(title=_title, body=Gate(), trigger="", confirm_label="", id="sign_in")
 
 
 class Home(Component):
@@ -212,9 +212,9 @@ class Home(Component):
 
     def render(self):
         return div(
-            button("Sign in", type="button", id="open", **bind(SignIn().ask)),
-            button("Vote", type="button", id="vote", **bind(SignIn().ask, id="Sign in to vote")),
-            SignIn(),
+            button("Sign in", type="button", id="open", **bind(sign_in.ask)),
+            button("Vote", type="button", id="vote", **bind(sign_in.ask, id="vote")),
+            sign_in,
             id=self.id,
         )
 
@@ -222,7 +222,7 @@ class Home(Component):
 @pytest.fixture
 def shop():
     app, asgi, _ = boot(Home)
-    app.add(Gate, SignIn)
+    app.add(Gate, sign_in)
     return app, asgi
 
 

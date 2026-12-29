@@ -20,7 +20,7 @@ from ux_compose.author import act
 
 class Consent(Component):
     id = "consent"
-    choice = MorphState("ask")
+    choice = MorphState("ask", validate=lambda v: str(v)[:200])  # cap per-visitor store
 
     def render(self):
         if self.choice != "ask":
