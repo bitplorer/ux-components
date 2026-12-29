@@ -41,7 +41,7 @@ def test_each_visitor_counts_from_the_apps_start_and_not_below_the_minimum():
     ann, _html = visit(asgi)
     for verb in ("inc", "dec", "dec", "dec"):
         browser_post(asgi, ann, f"counter.{verb}")
-    assert seen == [10, 5, 0, 0]
+    assert seen == [10, 5, 0]  # the last press changed nothing
     assert 'role="status">0</span>' in visit(asgi, ann)[1]
     assert 'role="status">5</span>' in visit(asgi)[1]
 
@@ -94,7 +94,7 @@ def test_archive_gets_only_keys_that_are_in_this_visitors_rows_now():
     app, asgi, inst = boot(Table(rows=lambda: tuple(rows), on_archive=archive))
     ann, _html = visit(asgi)
     for key in ("ann-1", "ann-2"):
-        browser_post(asgi, ann, "table.toggle_row", {"key": key})
+        browser_post(asgi, ann, "table.select_row", {"key": key})
     del rows[0]  # someone else took it
     with reading(app, ann):
         inst.archive(shown="['ann-1', 'ann-2']")
@@ -110,7 +110,7 @@ def test_without_an_app_function_nothing_is_done_and_the_visitor_is_told():
     app.dispatch("dialog.ask", id="7")
     assert "Not set up yet" in str(app.dispatch("dialog.confirm", id="7"))
     assert app.behavior.get("dialog").open  # it does not look done
-    app.dispatch("table.toggle_all")
+    app.dispatch("table.select_all")
     assert "Not set up yet" in str(app.dispatch("table.archive", shown="['one', 'three', 'two']"))
     assert len(app.behavior.get("table").selected) == 3
 
