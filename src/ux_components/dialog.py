@@ -62,7 +62,7 @@ class Dialog(Component):
     ) -> None:
         """``title`` and ``body`` may be a function: it gets the target at each paint, and gives what to show.
         The target comes from the visitor's request. So check in all three functions that this visitor
-        may see it, and give a text for one that is gone: the panel needs a paint to be closed.
+        may see it, and give a text for one that is gone. If the function raises, the visitor cannot close the panel.
 
         ``trigger=""``: no button of its own. The page has one, with ``bind(ask_delete.ask, id=...)`` for
         ``ask_delete = Dialog(id="ask_delete", ...)``, the object that was added to the app.
