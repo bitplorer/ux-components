@@ -1,0 +1,22 @@
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+build/
+.pytest_cache/
+.venv/
+venv/
+.env
+*.egg
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Tailwind build output
+assets/css/output.css
+
+# serve dev: pid, restart request and result, shared state
+.uxcompose-serve-dev.*

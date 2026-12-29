@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ux-components"
+version = "0.1.0"
+description = "Components for ux-compose: import one, or copy it into your app with `uxcompose add`."
+readme = "README.md"
+requires-python = ">=3.14"
+license = {text = "MIT"}
+authors = [{name = "bitplorer"}]
+dependencies = [
+    # One commit: ux-compose brings ux-dom, ux-behavior, ux-motion and ux-channel.
+    "ux-compose @ git+https://github.com/bitplorer/ux-compose.git@614b7a273cc5d8d3775758a88456268dd5961c36",
+]
+
+[project.optional-dependencies]
+# The same commit as above, or pip refuses.
+serve = ["ux-compose[serve] @ git+https://github.com/bitplorer/ux-compose.git@614b7a273cc5d8d3775758a88456268dd5961c36"]
+dev = ["pytest", "httpx", "uvicorn", "websockets", "ruff==0.17.7"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+ux_components = ["py.typed"]
+
+[tool.ruff.lint]
+select = ["E9", "F"]  # syntax errors, unused and undefined names
