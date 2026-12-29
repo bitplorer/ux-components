@@ -23,7 +23,6 @@ from ux_compose import (
     post_form,
     span,
     ul,
-    update_with,
 )
 
 LONGEST = 64  # characters of one name
@@ -125,7 +124,7 @@ class TagsInput(Component):
     def _set(self, items: tuple[str, ...]):
         self.items = items
         said = self.on_change(items) if self.on_change else None
-        return update_with(self, extra_ops=[notify(said)] if said else None)
+        return notify(said) if said else None
 
     @action
     def set_field(self, tag: str = ""):

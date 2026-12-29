@@ -142,13 +142,12 @@ class Dialog(Component):
     def cancel(self):
         self.open = False
         self.target = ""
-        return update_with(self)
 
     @action(caps=("items.delete",))
     def confirm(self):
         if self.on_confirm is None:
-            return update_with(self, extra_ops=[notify("Not set up yet, so nothing was done.")])
+            return notify("Not set up yet, so nothing was done.")
         said = self.on_confirm(self.target)
         self.open = False
         self.target = ""
-        return update_with(self, extra_ops=[notify(said)] if said else None)
+        return notify(said) if said else None

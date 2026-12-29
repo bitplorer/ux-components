@@ -6,7 +6,7 @@ A11y: a group named ``label``. A screen reader says the new number.
 
 from collections.abc import Callable, Mapping
 
-from ux_compose import Component, Content, MorphState, action, bind, button, div, notify, span, update_with
+from ux_compose import Component, Content, MorphState, action, bind, button, div, notify, span
 
 
 class Counter(Component):
@@ -65,7 +65,7 @@ class Counter(Component):
     def _set(self, value: int):
         self.value = value if self.minimum is None else max(self.minimum, value)
         said = self.on_change(self.value) if self.on_change else None
-        return update_with(self, extra_ops=[notify(said)] if said else None)
+        return notify(said) if said else None
 
     @action
     def inc(self):

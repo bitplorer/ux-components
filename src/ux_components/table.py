@@ -26,7 +26,6 @@ from ux_compose import (
     th,
     thead,
     tr,
-    update_with,
 )
 
 type Rows = Sequence[tuple[str, Sequence[Content]]]
@@ -176,7 +175,6 @@ class Table(Component):
     def sort_by(self, key: str = ""):
         if key in {known for known, _ in self.columns}:
             self.sort = key
-        return update_with(self)
 
     @action
     def toggle_row(self, key: str = ""):
@@ -186,21 +184,19 @@ class Table(Component):
             self.selected = tuple(other for other in chosen if other != key)
         elif key in {known for known, _ in rows}:
             self.selected = (*chosen, key)
-        return update_with(self)
 
     @action
     def toggle_all(self):
         rows = self._rows()
         self.selected = () if len(self._selected(rows)) == len(rows) else tuple(key for key, _ in rows)
-        return update_with(self)
 
     @action(caps=("items.archive",))
     def archive(self):
         keys = self._selected(self._rows())
         if not keys:
-            return update_with(self)
+            return None
         if self.on_archive is None:
-            return update_with(self, extra_ops=[notify("Not set up yet, so nothing was done.")])
+            return notify("Not set up yet, so nothing was done.")
         said = self.on_archive(keys)
         self.selected = ()
-        return update_with(self, extra_ops=[notify(said)] if said else None)
+        return notify(said) if said else None

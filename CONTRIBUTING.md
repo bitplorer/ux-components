@@ -64,15 +64,18 @@ class Badge(Component):
 
 - What is never changed by an action is an input, not a state. What can be worked out is worked out in `render`.
 - An action assigns a new value, `self.items = [*self.items, new]`. Any other attribute, or a change in place, raises.
-- A change is painted by itself. `return [notify("Saved")]` adds a notice, `update_with(self, plan)` adds motion. No `dirty` flag.
+- A change is painted by itself. `return notify("Saved")` adds a notice, `update_with(self, plan)` adds motion. No `dirty` flag.
 
-**What a visitor sends has a limit.** Every value that arrives in an action and is kept is cut, or compared with what the app
-gave. `validate=lambda v: str(v)[:200]` on the field cuts it. A key is compared with `items`. A list has a longest length. A text that only the
+**What a visitor sends has a limit.** Every value that arrives in an action and is kept is cut, compared with what the app
+gave, or refused by its form. `validate=lambda v: str(v)[:200]` on the field cuts it. A key is compared with `items`. A list has a longest length. A text that only the
 app writes is an input, never a parameter of an action. Codes and passwords are arguments and never a state.
 `tests/security/test_visitor_text_limits.py` tries every action, and is not changed in a batch.
 
 **Actions and buttons:** `@action` without brackets if no right is needed, and `**bind(self.choose, key=key)`. The text of an icon
 button is in `aria-label`. What the visitor types is in a `post_form`, so that it works without a script.
+
+**A form with rules** (ux-valio): a rule that is the same for every use stands in the form class. One that depends on an input, such
+as `max_items`, stands in the action: `raise ValidationError(..., fields={"tag": ...})`.
 
 **The docstring of the file:** one line what it is, then `State:`, `Caps:` and `A11y:` with the APG pattern. The docstring of `__init__` says only what
 a name and a type do not say.
