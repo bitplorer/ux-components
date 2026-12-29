@@ -50,10 +50,10 @@ def test_each_pattern_renders_and_public_dispatch():
     for action, kwargs in (
         ("counter.inc", {}),
         ("toggle.flip", {}),
-        ("tabs.select", {"tab": "make"}),
+        ("tabs.select", {"key": "two"}),
         ("shelf.set_query", {"q": "oak"}),
         ("search.type", {"q": "wool"}),
-        ("stepper.next", {}),
+        ("stepper.goto", {"key": "two"}),
         ("motionbox.hop", {}),
         ("appshell.go", {"key": "bag"}),
         ("choices.set_finish", {"key": "wax"}),

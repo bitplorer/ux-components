@@ -1,154 +1,145 @@
-"""Drop-in multi-select — named set on MorphState, listbox.
+"""Several choices out of a list that opens under its button.
 
-Host seam: constructor slots or a subclass. ``render(slot=...)`` is for that render only.
-Accepted: ``options`` (same type as the matching class const / attr); ``shell`` (bool; ``False`` renders only the interactive unit, no demo kicker/title/lede card).
-Instance attrs win over class consts.
-Style: edit the ``class_*`` Tailwind strings. No companion CSS.
-
-MorphState: ``open``, ``selected`` (per visitor), ``dirty``. Caps: none.
-A11y (APG Listbox multi): trigger ``aria-haspopup=listbox``; options
-``aria-selected``. Escape or a click outside closes it. Header select-all is a distinct action.
+State, for each visitor: ``open``, and ``value``, the keys of the choices. Caps: none.
+A11y (APG Listbox): the button is named by its label and by the choices, and says whether the list is open.
+Escape and a click outside close it. Tab reaches each choice.
 """
 
-from __future__ import annotations
+from collections.abc import Callable, Mapping, Sequence
 
-from ux_compose.component import Component
-from ux_compose.arrange import arrange_slots, wrap_in_card
-from ux_compose.arrange import build_heading
-from ux_compose import (
-    MorphState,
-    action,
-    bind,
-    notify,
-    update_with,
-    button,
-    div,
-    span,
-)
+from ux_compose import Component, Content, MorphState, action, bind, button, div, label as label_, notify, span
 
 
 class MultiSelect(Component):
-    """Several named values. The set and open are MorphState."""
-
-    id = "multiselect"
-    _SEAMS = {'options': 'OPTIONS'}
-
-    class_card = (
-        "[grid-area:card] self-start relative mx-auto flex w-full max-w-xl flex-col gap-4 "
-        "rounded-3xl border border-stone-200 bg-white p-6 text-stone-900 shadow-sm"
-    )
-    class_kicker = "text-xs font-medium uppercase tracking-widest text-stone-400"
-    class_title = "m-0 font-serif text-2xl font-semibold tracking-tight"
-    class_lede = "m-0 text-sm leading-relaxed text-stone-500"
-    class_wrap = "relative z-20 max-w-80"
-    class_trigger = (
-        "flex min-h-11 w-full cursor-pointer items-center justify-between rounded-2xl "
-        "border border-stone-200 bg-stone-50 px-4 text-sm"
-    )
-    class_menu = (
-        "absolute left-0 right-0 top-[calc(100%+0.35rem)] z-30 flex flex-col "
-        "rounded-2xl border border-stone-200 bg-white p-1.5 shadow-lg"
-    )
-    class_option = (
-        "flex min-h-11 cursor-pointer items-center rounded-xl border-0 bg-transparent "
-        "px-3.5 text-left text-sm hover:bg-stone-100"
-    )
-    class_option_on = (
-        "flex min-h-11 cursor-pointer items-center rounded-xl border-0 bg-stone-100 "
-        "px-3.5 text-left text-sm"
-    )
-    class_all = (
-        "flex min-h-11 cursor-pointer items-center rounded-xl border-0 bg-transparent "
-        "px-3.5 text-left text-xs font-medium uppercase tracking-widest text-stone-400"
-    )
-    class_sr = "sr-only"
-
-    OPTIONS = (("linen", "Linen"), ("oak", "Oak"), ("wool", "Wool"), ("clay", "Clay"))
-
     open = MorphState(False)
-    selected = MorphState(("linen",))
-    dirty = MorphState("idle")
+    value = MorphState(())
 
-    def _options(self):
-        return tuple(self.OPTIONS)
+    def __init__(
+        self,
+        items: Sequence[tuple[str, str]] = (("one", "One"), ("two", "Two"), ("three", "Three")),
+        value: Sequence[str] = (),
+        label: Content = "Choose some",
+        placeholder: Content = "Nothing chosen",
+        all_label: Content = "Select all",
+        none_label: Content = "Clear all",
+        on_change: Callable[[tuple[str, ...]], str | None] | None = None,
+        *,
+        id: str = "",
+        class_name: str = "relative flex max-w-80 flex-col gap-2 text-stone-900",
+        class_label: str = "text-sm font-medium",
+        class_trigger: str = (
+            "group flex min-h-11 w-full cursor-pointer items-center justify-between gap-4 rounded-2xl border "
+            "border-stone-400 bg-white px-4 text-left text-sm text-inherit aria-expanded:border-stone-800"
+        ),
+        class_placeholder: str = "text-stone-600",
+        class_menu: str = (
+            "absolute left-0 right-0 top-[calc(100%+0.35rem)] z-30 flex max-h-72 flex-col overflow-auto "
+            "rounded-2xl border border-stone-200 bg-white p-1.5 shadow-lg"
+        ),
+        class_all: str = (
+            "flex min-h-11 w-full cursor-pointer items-center rounded-xl border-0 bg-transparent px-3.5 text-left "
+            "text-xs font-medium uppercase tracking-widest text-stone-600 hover:bg-stone-100"
+        ),
+        class_item: str = (
+            "flex min-h-11 w-full cursor-pointer items-center justify-between rounded-xl border-0 bg-transparent "
+            "px-3.5 text-left text-sm hover:bg-stone-100 aria-selected:bg-stone-100 aria-selected:font-medium"
+        ),
+        attrs: Mapping[str, object] | None = None,
+    ) -> None:
+        """``items``: (key, text). ``value``: the keys each visitor starts with.
 
-    def _mark(self):
-        self.dirty = "b" if self.dirty == "a" else "a"
+        ``all_label=""``: no button for all of them.
+        ``on_change(keys)`` gets all chosen keys after a change, which needs no Cap. A text that it returns
+        is shown as a notice.
+        """
+        super().__init__(id=id)
+        self.items = items
+        self.value = tuple(value)
+        self.label = label
+        self.placeholder = placeholder
+        self.all_label = all_label
+        self.none_label = none_label
+        self.on_change = on_change
+        self.class_name = class_name
+        self.class_label = class_label
+        self.class_trigger = class_trigger
+        self.class_placeholder = class_placeholder
+        self.class_menu = class_menu
+        self.class_all = class_all
+        self.class_item = class_item
+        self.attrs = attrs or {}
 
-    def render(self, *, shell=None, **slots):
-        arrange_slots(self, seams=getattr(self, '_SEAMS', {}), shell=shell, **slots)
-        sel = set(self.selected or ())
-        is_open = bool(self.open)
-        shown = ", ".join(lab for k, lab in self._options() if k in sel) or "Choose materials"
-        rows = []
-        if is_open:
-            all_on = {k for k, _ in self._options()} <= sel
-            rows.append(
-                button(
-                    "Clear all" if all_on else "Select all",
-                    type="button",
-                    className=self.class_all,
-                    **bind(self.toggle_all),
-                )
-            )
-            for key, lab in self._options():
-                on = key in sel
-                rows.append(
-                    button(
-                        lab,
-                        type="button",
-                        role="option",
-                        aria_selected="true" if on else "false",
-                        className=self.class_option_on if on else self.class_option,
-                        **bind(self.toggle, key=key),
-                    )
-                )
-        menu = (
-            div(*rows, id=f"{self.id}-list", data_channel_popover=f"{self.id}-trigger", className=self.class_menu, role="listbox", aria_multiselectable="true")
-            if is_open else span("", className=self.class_sr)
+    def _choice(self, key: str, text: str):
+        on = key in self.value
+        return button(
+            span(text),
+            span("✓" if on else "", aria_hidden="true"),
+            type="button",
+            role="option",
+            aria_selected="true" if on else "false",
+            className=self.class_item,
+            **bind(self.toggle, key=key),
         )
-        return wrap_in_card(self,
+
+    def _menu(self, every: bool):
+        return div(
+            button(
+                self.none_label if every else self.all_label,
+                type="button",
+                className=self.class_all,
+                **bind(self.toggle_all),
+            ) if self.all_label else "",
             div(
-                button(
-                    shown,
-                    type="button",
-                    id=f"{self.id}-trigger",
-                    className=self.class_trigger,
-                    aria_haspopup="listbox",
-                    aria_expanded="true" if is_open else "false",
-                    aria_controls=f"{self.id}-list",
-                    **bind(self.toggle_open),
-                ),
-                menu,
-                className=self.class_wrap,
+                *(self._choice(key, text) for key, text in self.items),
+                role="listbox",
+                aria_multiselectable="true",
+                aria_labelledby=f"{self.id}-label",
             ),
-            id=self.id,
-            className=self.class_card,
-            data_open="1" if is_open else "0",
-            heading=build_heading("Field", "Materials", "Several names. Select-all is not a row click.", owner=self),
+            id=f"{self.id}-list",
+            data_channel_popover=f"{self.id}-trigger",
+            className=self.class_menu,
         )
 
-    @action(caps=())
+    def render(self):
+        label_id, trigger_id = f"{self.id}-label", f"{self.id}-trigger"
+        chosen = [text for key, text in self.items if key in self.value]
+        return div(
+            label_(self.label, html_for=trigger_id, id=label_id, className=self.class_label),
+            button(
+                span(", ".join(chosen)) if chosen else span(self.placeholder, className=self.class_placeholder),
+                span("▾", className="transition-transform group-aria-expanded:rotate-180", aria_hidden="true"),
+                type="button",
+                id=trigger_id,
+                aria_labelledby=f"{label_id} {trigger_id}",
+                aria_haspopup="listbox",
+                aria_expanded="true" if self.open else "false",
+                aria_controls=f"{self.id}-list" if self.open else None,
+                className=self.class_trigger,
+                **bind(self.toggle_open),
+            ),
+            self._menu(len(chosen) == len(self.items)) if self.open else "",
+            id=self.id,
+            className=self.class_name,
+            **self.attrs,
+        )
+
+    def _set(self, value: tuple[str, ...]):
+        self.value = value
+        said = self.on_change(value) if self.on_change else None
+        return notify(said) if said else None
+
+    @action
     def toggle_open(self):
-        self.open = not bool(self.open)
-        return update_with(self)
+        self.open = not self.open
 
-    @action(caps=())
+    @action
     def toggle(self, key: str = ""):
-        keys = {k for k, _ in self._options()}
-        cur = set(self.selected or ())
-        if key in cur:
-            cur.remove(key)
-        elif key in keys:
-            cur.add(key)
-        self.selected = tuple(sorted(cur))
-        self._mark()
-        return update_with(self, extra_ops=[notify(key)])
+        keys = [known for known, _ in self.items]
+        if key not in keys:
+            return None
+        return self._set(tuple(known for known in keys if (known in self.value) != (known == key)))
 
-    @action(caps=())
+    @action
     def toggle_all(self):
-        known = {k for k, _ in self._options()}
-        cur = set(self.selected or ())
-        self.selected = () if known <= cur else tuple(sorted(known))
-        self._mark()
-        return update_with(self)
+        keys = tuple(known for known, _ in self.items)
+        return self._set(() if set(keys) <= set(self.value) else keys)

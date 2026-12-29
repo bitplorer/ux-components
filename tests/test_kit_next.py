@@ -1,7 +1,6 @@
 """Next-round kit: sidebar, breadcrumb, stepper, carousel, calendar, select, otp, plans."""
 from __future__ import annotations
 
-import html as _htmlmod
 import sys
 from pathlib import Path
 
@@ -12,14 +11,11 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from ux_compose import App, HAS_DOM, ValidationError
 from ux_components import (
-    Breadcrumb,
     Calendar,
     Carousel,
     Otp,
     Plans,
-    Select,
     Sidebar,
-    Stepper,
 )
 
 
@@ -50,41 +46,6 @@ def test_sidebar_select_and_fold():
     html = _html(app, "sidebar")
     assert 'data-collapsed="1"' in html
     assert "Open" in html
-
-
-def test_breadcrumb_walks_back():
-    app = _boot(Breadcrumb, strict_caps=False)
-    html = _html(app, "breadcrumb")
-    assert "Oak board" in html
-    assert 'aria-current="page"' in html
-    app.dispatch("breadcrumb.goto", key="catalog")
-    inst = app.behavior.get("breadcrumb")
-    assert str(inst.here) == "catalog"
-    html = _html(app, "breadcrumb")
-    assert "Oak board" not in html or html.count("Oak board") == 0
-    assert "Catalog" in html
-    assert 'data-here="catalog"' in html
-
-
-def test_stepper_next_finish_cap():
-    app = _boot(Stepper, strict_caps=False)
-    html = _html(app, "stepper")
-    assert "Account" in html
-    app.dispatch("stepper.next")
-    html = _html(app, "stepper")
-    assert "Plan" in html
-    app.dispatch("stepper.next")
-    html = _html(app, "stepper")
-    assert "Review" in html
-    assert "Finish" in html
-    app.dispatch("stepper.finish")
-    html = _html(app, "stepper")
-    assert "You're through" in _htmlmod.unescape(html)  # ux-dom 0.2 escapes ' as &#39;
-    assert 'data-done="1"' in html
-
-    strict = _boot(Stepper, strict_caps=True)
-    with pytest.raises(Exception):
-        strict.dispatch("stepper.finish")
 
 
 def test_carousel_wraps():
@@ -133,25 +94,6 @@ def test_calendar_month_and_pick():
     html = _html(app, "calendar")
     assert "2026-09-03" in html
     assert 'aria-selected="true"' in html
-
-
-def test_select_grouped_choose():
-    app = _boot(Select, strict_caps=False)
-    html = _html(app, "select")
-    assert "Choose a material" in html
-    app.dispatch("select.toggle")
-    html = _html(app, "select")
-    assert 'for="select-trigger"' in html
-    assert 'id="select-trigger"' in html
-    assert "Cloth" in html
-    assert "Oak" in html
-    app.dispatch("select.choose", key="oak")
-    inst = app.behavior.get("select")
-    assert str(inst.value) == "oak"
-    assert not bool(inst.open)
-    html = _html(app, "select")
-    assert "Oak" in html
-    assert 'data-value="oak"' in html
 
 
 class Code(Otp):

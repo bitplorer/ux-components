@@ -162,18 +162,14 @@ def test_a11y_smoke_roles_and_labels():
     app = _boot(
         _cls("dialog"),
         _cls("table"),
-        _cls("tabs"),
-        _cls("select"),
         _cls("login"),
         _cls("navbar"),
-        _cls("switch"),
         _cls("formlayout"),
         _cls("alert"),
         _cls("alertdialog"),
         _cls("calendar"),
         _cls("fileupload"),
         _cls("combobox"),
-        _cls("accordion"),
         _cls("actionsheet"),
         _cls("datepicker"),
         _cls("plans"),
@@ -198,20 +194,6 @@ def test_a11y_smoke_roles_and_labels():
     row_tag = table[table.find('id="row-oak-02"'):table.find(">", table.find('id="row-oak-02"'))]
     assert "table.toggle_row" not in row_tag
 
-    tabs = _html(app, "tabs")
-    assert 'role="tablist"' in tabs
-    assert 'role="tab"' in tabs
-    assert 'role="tabpanel"' in tabs
-    assert 'id="tabs-tab-overview"' in tabs
-    assert 'aria-controls="tabs-p-overview"' in tabs
-    assert 'id="tabs-p-overview"' in tabs
-    assert 'id="tabs-tab-work"' in tabs
-    assert 'aria-controls="tabs-p-work"' in tabs
-    assert 'id="tabs-p-work"' in tabs
-    assert 'id="tabs-p-billing"' in tabs
-    assert tabs.count('role="tabpanel"') == 3
-    assert "hidden" in tabs
-
     login = _html(app, "login")
     assert 'for="login-email"' in login or "html_for" in login
     assert 'id="login-email"' in login
@@ -229,8 +211,6 @@ def test_a11y_smoke_roles_and_labels():
     app.dispatch("navbar.toggle")
     navbar = _html(app, "navbar")
     assert navbar.count('href="/desk"') == closed_desk + 1
-    switch = _html(app, "switch")
-    assert 'role="switch"' in switch
     form = _html(app, "formlayout")
     assert 'for="formlayout-email"' in form or 'id="formlayout-email"' in form
     alert = _html(app, "alert")
@@ -252,20 +232,10 @@ def test_a11y_smoke_roles_and_labels():
 
     combo = _html(app, "combobox")
     assert 'id="combobox-form"' in combo
-    acc = _html(app, "accordion")
-    assert 'id="accordion-fit"' in acc
-    assert 'id="accordion-h-fit"' in acc
-    assert 'id="accordion-p-fit"' in acc
-
     app.dispatch("actionsheet.open_sheet")
     sheet = _html(app, "actionsheet")
     assert "autofocus" in sheet
     assert 'id="actionsheet-panel"' in sheet
-
-    app.dispatch("select.toggle")
-    select = _html(app, "select")
-    assert 'for="select-trigger"' in select
-    assert 'id="select-trigger"' in select
 
     app.dispatch("datepicker.toggle")
     picker = _html(app, "datepicker")

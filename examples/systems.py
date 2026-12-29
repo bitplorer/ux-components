@@ -32,7 +32,7 @@ def demo() -> None:
     with app.trust():
         print("chat", app.dispatch("chat.send", text="held"))
     print("tree", app.dispatch("tree.select", key="oak"))
-    print("step", app.dispatch("stepper.next"))
+    print("step", app.dispatch("stepper.goto", key="two"))
     print("rate", app.dispatch("rating.choose", key="five"))
 
 

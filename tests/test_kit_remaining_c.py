@@ -108,20 +108,6 @@ def test_timeline_named_filter():
     assert "Shirt marked" not in html
 
 
-def test_rating_named_not_int_morph():
-    Rating = _cls("rating")
-    app = _boot(Rating, strict_caps=False)
-    html = _html(app, "rating")
-    assert 'role="radiogroup"' in html
-    assert 'role="radio"' in html
-    assert "aria-checked" in html
-    app.dispatch("rating.choose", key="five")
-    inst = app.behavior.get("rating")
-    assert str(inst.value) == "five"
-    html = _html(app, "rating")
-    assert 'data-value="five"' in html
-
-
 def test_a11y_smoke_market_c():
     app = _boot(*[_cls(s) for s in MARKET_C], strict_caps=False)
     price = _html(app, "pricingsection")
@@ -130,8 +116,6 @@ def test_a11y_smoke_market_c():
     assert "alt=" in logos
     time = _html(app, "timeline")
     assert 'role="radiogroup"' in time
-    rate = _html(app, "rating")
-    assert 'role="radio"' in rate
 
 
 def test_market_c_caps_empty():

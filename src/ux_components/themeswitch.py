@@ -1,124 +1,82 @@
-"""Drop-in theme switch — named light / dark / system, APG radio group.
+"""The visitor chooses light, dark or what the system says.
 
-Host seam: constructor slots or a subclass. ``render(slot=...)`` is for that render only.
-Accepted: ``themes`` (same type as the matching class const / attr); ``shell`` (bool; ``False`` renders only the interactive unit, no demo kicker/title/lede card).
-Instance attrs win over class consts.
-Style: edit the ``class_*`` Tailwind strings. No companion CSS.
-
-MorphState: ``value``. Caps: none. A11y (APG Radio Group):
-``role=radiogroup`` labelledby the title; each theme ``role=radio``
-``aria-checked``. Not ``role=switch`` — that widget is kit Switch
-(boolean quiet hours). Ids are ``{id}-opt-{k}``. Root ``data-theme``.
+It keeps the choice and shows it. The page itself changes only if the app does that in ``on_change``.
+State: ``value``, the key of the theme, for each visitor. Caps: none.
+A11y (APG Radio Group): a radio group named ``label``. Tab reaches each choice.
 """
 
-from __future__ import annotations
+from collections.abc import Callable, Mapping, Sequence
 
-from ux_compose.component import Component
-from ux_compose.arrange import arrange_slots, wrap_in_card
-from ux_compose import (
-    MorphState,
-    action,
-    bind,
-    notify,
-    update_with,
-    button,
-    div,
-    h2,
-    p,
-    span,
-)
+from ux_compose import Component, Content, MorphState, action, bind, button, div, notify, span
 
 
 class ThemeSwitch(Component):
-    """Paper, ink, or follow the house. The key is MorphState.
+    value = MorphState("")
 
-    ``THEMES`` is ``(key, label, lede)``. Override on the copy.
-    """
+    def __init__(
+        self,
+        items: Sequence[tuple[str, Content, Content]] = (
+            ("light", "Light", "Dark text on white"),
+            ("dark", "Dark", "Light text on black"),
+            ("system", "System", "As on this device"),
+        ),
+        value: str = "system",
+        label: str = "Theme",
+        on_change: Callable[[str], str | None] | None = None,
+        *,
+        id: str = "",
+        class_name: str = "grid gap-2 sm:grid-cols-3",
+        class_item: str = (
+            "flex min-h-20 cursor-pointer flex-col items-start justify-center gap-1 rounded-2xl border "
+            "border-stone-200 bg-stone-50 px-4 text-left text-stone-900 "
+            "aria-checked:border-stone-800 aria-checked:bg-white aria-checked:shadow-sm"
+        ),
+        class_title: str = "text-sm font-medium",
+        class_hint: str = "text-xs text-stone-600",
+        attrs: Mapping[str, object] | None = None,
+    ) -> None:
+        """``items``: (key, name, a line under it). ``value``: the key each visitor starts with.
 
-    id = "themeswitch"
-    _SEAMS = {'themes': 'THEMES'}
+        ``on_change(key)`` runs after a choice, which needs no Cap. A text that it returns is shown as a notice.
+        """
+        super().__init__(id=id)
+        self.items = items
+        self.value = value
+        self.label = label
+        self.on_change = on_change
+        self.class_name = class_name
+        self.class_item = class_item
+        self.class_title = class_title
+        self.class_hint = class_hint
+        self.attrs = attrs or {}
 
-    class_card = (
-        "[grid-area:card] self-start relative mx-auto flex w-full max-w-xl flex-col gap-4 "
-        "rounded-3xl border border-stone-200 bg-white p-6 text-stone-900 shadow-sm"
-    )
-    class_kicker = "text-xs font-medium uppercase tracking-widest text-stone-400"
-    class_title = "m-0 font-serif text-2xl font-semibold tracking-tight"
-    class_lede = "m-0 text-sm leading-relaxed text-stone-500"
-    class_group = "grid grid-cols-3 gap-2"
-    class_opt = (
-        "flex min-h-20 cursor-pointer flex-col items-start justify-center gap-1 "
-        "rounded-2xl border border-stone-200 bg-stone-50 px-4 text-left text-inherit"
-    )
-    class_opt_on = (
-        "flex min-h-20 cursor-pointer flex-col items-start justify-center gap-1 "
-        "rounded-2xl border border-stone-800 bg-white px-4 text-left text-inherit shadow-sm"
-    )
-    class_name = "text-sm font-medium"
-    class_hint = "text-xs text-stone-500"
-
-    THEMES = (
-        ("light", "Light", "Paper house"),
-        ("dark", "Dark", "Ink desk"),
-        ("system", "System", "Follow the room"),
-    )
-
-    value = MorphState("light")
-
-    def _themes(self):
-        return tuple(self.THEMES)
-
-    def _current(self):
-        rows = self._themes()
-        keys = {row[0] for row in rows}
-        cur = str(self.value or "")
-        if cur not in keys:
-            return rows[0]
-        for row in rows:
-            if row[0] == cur:
-                return row
-        return rows[0]
-
-    def render(self, *, shell=None, **slots):
-        arrange_slots(self, seams=getattr(self, '_SEAMS', {}), shell=shell, **slots)
-        key, label, lede = self._current()
-        title_id = f"{self.id}-label"
-        cards = []
-        for k, lab, hint in self._themes():
-            on = k == key
-            cards.append(
-                button(
-                    span(lab, className=self.class_name),
-                    span(hint, className=self.class_hint),
-                    type="button",
-                    id=f"{self.id}-opt-{k}",
-                    role="radio",
-                    aria_checked="true" if on else "false",
-                    tabindex="0" if on else "-1",
-                    className=self.class_opt_on if on else self.class_opt,
-                    **bind(self.choose, key=k),
-                )
+    def render(self):
+        choices = [
+            button(
+                span(title, className=self.class_title),
+                span(hint, className=self.class_hint),
+                type="button",
+                role="radio",
+                aria_checked="true" if key == self.value else "false",
+                className=self.class_item,
+                **bind(self.choose, key=key),
             )
-        return wrap_in_card(self,
-            h2("Theme", id=title_id, className=self.class_title),
-            p(f"{label} · {lede}. Choosing is public.", className=self.class_lede),
-            div(
-                *cards,
-                className=self.class_group,
-                role="radiogroup",
-                aria_labelledby=title_id,
-            ),
+            for key, title, hint in self.items
+        ]
+        return div(
+            *choices,
             id=self.id,
-            className=self.class_card,
-            data_theme=key,
-            data_value=key,
-            heading=(
-                span("Look", className=self.class_kicker),
-            ),
+            className=self.class_name,
+            role="radiogroup",
+            aria_label=self.label,
+            data_theme=self.value,
+            **self.attrs,
         )
 
-    @action(caps=())
+    @action
     def choose(self, key: str = ""):
-        keys = {row[0] for row in self._themes()}
-        self.value = key if key in keys else self._themes()[0][0]
-        return update_with(self, extra_ops=[notify(str(self.value))])
+        if key not in {known for known, _, _ in self.items}:
+            return None
+        self.value = key
+        said = self.on_change(key) if self.on_change else None
+        return notify(said) if said else None

@@ -1,115 +1,74 @@
-"""Drop-in rating — named stars, APG radio group.
+"""Stars. The visitor chooses how many.
 
-Host seam: constructor slots or a subclass. ``render(slot=...)`` is for that render only.
-Accepted: ``stars`` (same type as the matching class const / attr); ``shell`` (bool; ``False`` renders only the interactive unit, no demo kicker/title/lede card).
-Instance attrs win over class consts.
-Style: edit the ``class_*`` Tailwind strings. No companion CSS.
-
-MorphState: ``value`` (a name, never an int). Caps: none.
-A11y (APG Radio Group): ``role=radiogroup`` labelledby; each star
-``role=radio`` ``aria-checked``. Not Slider (magnitude).
+State: ``value``, the key of the chosen star, for each visitor. Caps: none.
+A11y (APG Radio Group): a radio group named ``label``. Each star says its name, and Tab reaches each.
 """
 
-from __future__ import annotations
+from collections.abc import Callable, Mapping, Sequence
 
-from ux_compose.component import Component
-from ux_compose.arrange import arrange_slots, wrap_in_card
-from ux_compose import (
-    MorphState,
-    action,
-    bind,
-    notify,
-    update_with,
-    button,
-    div,
-    h2,
-    p,
-    span,
-)
+from ux_compose import Component, MorphState, action, bind, button, div, notify
 
 
 class Rating(Component):
-    """How it sits. The key is a name (one … five), not MorphState(int).
+    value = MorphState("")
 
-    ``STARS`` is ``(key, label)``. Override on the copy.
-    """
+    def __init__(
+        self,
+        items: Sequence[tuple[str, str]] = (
+            ("one", "1 star"),
+            ("two", "2 stars"),
+            ("three", "3 stars"),
+            ("four", "4 stars"),
+            ("five", "5 stars"),
+        ),
+        value: str = "",
+        label: str = "Rating",
+        on_change: Callable[[str], str | None] | None = None,
+        *,
+        id: str = "",
+        class_name: str = "flex gap-1",
+        class_item: str = (
+            "inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full "
+            "border-0 bg-transparent text-lg text-stone-900"
+        ),
+        attrs: Mapping[str, object] | None = None,
+    ) -> None:
+        """``items``: (key, name of the star), from the lowest. ``value``: the key each visitor starts with, ``""`` for none.
 
-    id = "rating"
-    _SEAMS = {'stars': 'STARS'}
+        ``on_change(key)`` runs after a choice, which needs no Cap. A text that it returns is shown as a notice.
+        """
+        super().__init__(id=id)
+        self.items = items
+        self.value = value
+        self.label = label
+        self.on_change = on_change
+        self.class_name = class_name
+        self.class_item = class_item
+        self.attrs = attrs or {}
 
-    class_card = (
-        "[grid-area:card] self-start relative mx-auto flex w-full max-w-xl flex-col gap-4 "
-        "rounded-3xl border border-stone-200 bg-white p-6 text-stone-900 shadow-sm"
-    )
-    class_kicker = "text-xs font-medium uppercase tracking-widest text-stone-400"
-    class_title = "m-0 font-serif text-2xl font-semibold tracking-tight"
-    class_lede = "m-0 text-sm leading-relaxed text-stone-500"
-    class_row = "flex gap-1"
-    class_star = (
-        "inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center "
-        "rounded-full border-0 bg-transparent text-lg text-stone-300"
-    )
-    class_star_on = (
-        "inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center "
-        "rounded-full border-0 bg-transparent text-lg text-stone-900"
-    )
-
-    STARS = (
-        ("one", "1"),
-        ("two", "2"),
-        ("three", "3"),
-        ("four", "4"),
-        ("five", "5"),
-    )
-
-    value = MorphState("three")
-
-    def _stars(self):
-        return tuple(self.STARS)
-
-    def render(self, *, shell=None, **slots):
-        arrange_slots(self, seams=getattr(self, '_SEAMS', {}), shell=shell, **slots)
-        keys = [row[0] for row in self._stars()]
-        cur = str(self.value or "three")
-        if cur not in keys:
-            cur = keys[2] if len(keys) > 2 else keys[0]
-        n = keys.index(cur) + 1
-        title_id = f"{self.id}-label"
-        stars = []
-        for i, (key, lab) in enumerate(self._stars(), start=1):
-            on = i <= n
-            stars.append(
-                button(
-                    "★",
-                    type="button",
-                    id=f"{self.id}-opt-{key}",
-                    role="radio",
-                    aria_checked="true" if key == cur else "false",
-                    aria_label=f"{lab} of {len(keys)}",
-                    tabindex="0" if key == cur else "-1",
-                    className=self.class_star_on if on else self.class_star,
-                    **bind(self.choose, key=key),
-                )
+    def render(self):
+        keys = [key for key, _ in self.items]
+        full = keys.index(self.value) if self.value in keys else -1
+        stars = [
+            button(
+                "★" if at <= full else "☆",
+                type="button",
+                role="radio",
+                aria_checked="true" if at == full else "false",
+                aria_label=name,
+                className=self.class_item,
+                **bind(self.choose, key=key),
             )
-        return wrap_in_card(self,
-            h2("How it sits", id=title_id, className=self.class_title),
-            p(f"{n} of {len(keys)}. The key is a name.", className=self.class_lede),
-            div(
-                *stars,
-                className=self.class_row,
-                role="radiogroup",
-                aria_labelledby=title_id,
-            ),
-            id=self.id,
-            className=self.class_card,
-            data_value=cur,
-            heading=(
-                span("Keep", className=self.class_kicker),
-            ),
+            for at, (key, name) in enumerate(self.items)
+        ]
+        return div(
+            *stars, id=self.id, className=self.class_name, role="radiogroup", aria_label=self.label, **self.attrs
         )
 
-    @action(caps=())
+    @action
     def choose(self, key: str = ""):
-        keys = {row[0] for row in self._stars()}
-        self.value = key if key in keys else self._stars()[2][0]
-        return update_with(self, extra_ops=[notify(str(self.value))])
+        if key not in {known for known, _ in self.items}:
+            return None
+        self.value = key
+        said = self.on_change(key) if self.on_change else None
+        return notify(said) if said else None
