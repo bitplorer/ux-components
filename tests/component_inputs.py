@@ -21,6 +21,13 @@ def page_of(cls: type, show: Callable[[Any, Any], Any] | None = None, **inputs: 
     return component.__render__()
 
 
+def _written_out(annotation: str, names: dict[str, Any]) -> str:
+    """``Rows`` with what the module says it is. ``Content`` stays, as that is the word to look for."""
+    return re.sub(
+        r"\b(?!Content\b)[A-Z]\w+", lambda name: str(getattr(names.get(name[0]), "__value__", name[0])), annotation
+    )
+
+
 def check_inputs(cls: type, show: Callable[[Any, Any], Any] | None = None, **given: Callable[[Any], dict] | None) -> None:
     """Every input changes the page, a text is escaped, and a tag stays a tag.
 
@@ -42,7 +49,6 @@ def check_inputs(cls: type, show: Callable[[Any, Any], Any] | None = None, **giv
         page = page_of(cls, show, **inputs(MARK))
         assert page != before, f"{name} changes nothing"
         assert MARK in page or MARK not in str(inputs(MARK)), f"{name} is not on the page"
-        kind = re.sub(r"\b[A-Z]\w+", lambda name: str(getattr(vars(module).get(name[0]), "__value__", name[0])), str(param.annotation))
-        if "Content" in kind:
+        if "Content" in _written_out(str(param.annotation), vars(module)):
             assert "&lt;i&gt;zz&lt;/i&gt;" in page_of(cls, show, **inputs("<i>zz</i>")), f"{name}: a text is not escaped"
             assert '<p class="mine">' in page_of(cls, show, **inputs(p("zz", className="mine"))), f"{name}: a tag is lost"

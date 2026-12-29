@@ -10,8 +10,8 @@ from pathlib import Path
 import pytest
 
 import ux_components
-from tests.component_inputs import page_of
-from ux_compose import Component
+from tests.component_inputs import check_inputs, page_of
+from ux_compose import Component, Content, div, raw
 
 ROOT = Path(ux_components.__file__).parent
 TODO = [line for line in (Path(__file__).parents[1] / "to_convert.txt").read_text(encoding="utf-8").split("\n")
@@ -31,6 +31,33 @@ def _class(stem):
 
 def _tree(stem):
     return ast.parse((ROOT / f"{stem}.py").read_text(encoding="utf-8"))
+
+
+type Rows = tuple[Content, ...]
+
+
+class Unescaped(Component):
+    def __init__(self, title: Content = "Title", *, id: str = "") -> None:
+        super().__init__(id=id)
+        self.title = title
+
+    def render(self):
+        return div(raw(str(self.title)), id=self.id)
+
+
+class UnescapedRows(Component):
+    def __init__(self, rows: Rows = ("One",), *, id: str = "") -> None:
+        super().__init__(id=id)
+        self.rows = rows
+
+    def render(self):
+        return div(raw(str(self.rows[0])), id=self.id)
+
+
+@pytest.mark.parametrize(("cls", "given"), [(Unescaped, {}), (UnescapedRows, {"rows": lambda x: {"rows": (x,)}})])
+def test_check_inputs_finds_a_text_that_is_not_escaped(cls, given):
+    with pytest.raises(AssertionError, match="a text is not escaped"):
+        check_inputs(cls, **given)
 
 
 def test_the_list_only_gets_shorter():
