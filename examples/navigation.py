@@ -27,7 +27,7 @@ def demo() -> None:
     app.add(ShopView, MasterDetail)
     print("detail", app.dispatch("shopview.show_detail", sku="oak"))
     print("list", app.dispatch("shopview.show_list"))
-    print("split", app.dispatch("split.select", sku="wool"))
+    print("choose", app.dispatch("masterdetail.choose", key="two"))
 
 
 if __name__ == "__main__":

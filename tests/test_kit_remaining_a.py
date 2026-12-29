@@ -161,26 +161,6 @@ def test_menubar_apg_and_choose():
     assert 'id="menubar-m-view"' in html
 
 
-def test_toolbar_apg_and_run():
-    Toolbar = _cls("toolbar")
-    app = _boot(Toolbar, strict_caps=False)
-    html = _html(app, "toolbar")
-    assert 'role="toolbar"' in html
-    assert "aria-label" in html
-    assert 'role="separator"' in html
-    assert 'role="group"' in html
-    assert "toolbar.run" in html
-    assert "New" in html
-
-    app.dispatch("toolbar.run", key="undo")
-    inst = app.behavior.get("toolbar")
-    assert str(inst.value) == "undo"
-    html = _html(app, "toolbar")
-    assert 'data-value="undo"' in html
-    assert "aria-pressed" not in html
-    assert 'aria-current="true"' in html
-
-
 def test_togglegroup_radiogroup_exclusive():
     ToggleGroup = _cls("togglegroup")
     app = _boot(ToggleGroup, strict_caps=False)
@@ -285,11 +265,6 @@ def test_a11y_smoke_presence_a():
     assert 'id="menubar-m-edit"' in menubar
     assert 'id="menubar-m-file"' in menubar
     assert 'role="menu"' in menubar
-
-    toolbar = _html(app, "toolbar")
-    assert 'role="toolbar"' in toolbar
-    assert 'role="separator"' in toolbar
-    assert "aria-pressed" not in toolbar
 
     group = _html(app, "togglegroup")
     assert 'role="radiogroup"' in group

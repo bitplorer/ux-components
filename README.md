@@ -48,6 +48,11 @@ Your app then needs ux-compose only, so `requirements.txt` does not name ux-comp
 To see them all, clone this repository and run
 `uxcompose serve dev apps.atelier_studio.server:app`.
 
+## Browsers
+
+A menu of links, such as the one of `Navbar` on a phone, is the browser's own popover: Chrome and Edge 114, Safari 17, Firefox 125.
+It stands at its button from Chrome and Edge 129, Safari 26 and Firefox 147. Before that it stands in the middle of the window.
+
 ## Where the behaviour lives
 
 | What | Where |
