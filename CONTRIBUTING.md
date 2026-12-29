@@ -49,6 +49,14 @@ class Badge(Component):
     def render(self):
         ...
         return div(*chips, id=self.id, className=self.class_name, role="group", aria_label=self.label, **self.attrs)
+
+    @action
+    def choose(self, key: str = ""):
+        if key not in {known for known, _ in self.items}:
+            return None
+        self.value = key
+        said = self.on_change(key) if self.on_change else None
+        return notify(said) if said else None
 ```
 
 The outer tag always has these three: `id`, `className=self.class_name` and `**self.attrs`.
@@ -68,9 +76,11 @@ The outer tag always has these three: `id`, `className=self.class_name` and `**s
   also says which Cap the action needs, or that it needs none: then every visitor can run it. To refuse, `on_...` raises
   `ValidationError("...", fields={...})`, and the `post_form` shows it. A plain button has no place for that text: there `on_...` returns the text of a notice.
 - **A deed carries what its button showed.** The visitor may have gone on in another tab, and the state is the same for both:
-  `bind(self.confirm, id=self.target)`. The action does it only if this is still open and still the same. If not:
-  `return update_with(self, extra_ops=[notify("This has changed, look again.")])`, which paints the old page again. What a button carries
-  arrives as text, also a number or a list.
+  `bind(self.confirm, id=self.target)`. The action does it only if this is still open and still the same. If it is closed, `return update_with(self)`
+  paints the old page again. If it is another one, `return update_with(self, extra_ops=[notify("This has changed, look again.")])`.
+  What a button carries arrives as text, also a number. For several things, compare one text: `shown=str(sorted(keys))`, as in `table.py`.
+- **Signing out always runs**, also from an old page or a closed panel. Refused, the visitor would stay signed in after pressing "Sign out".
+  So the rule above does not hold for an action with only the Cap `auth.logout`.
 - **Order in an action:** first check, then a deed asks the app (`on_confirm`) and changes the state after that. A choice changes the
   state and then calls `on_change`.
 - **Old names** go without a replacement: constants, hooks to override, slots of `render`. The names of the rights (`caps=`) stay. A class from
@@ -92,16 +102,25 @@ The outer tag always has these three: `id`, `className=self.class_name` and `**s
 - An action assigns a new value, `self.items = [*self.items, new]`. Any other attribute, or a change in place, raises.
 - A change is painted by itself. `return notify("Saved")` adds a notice, `update_with(self, plan)` adds motion. No `dirty` flag.
 
-**What a visitor sends has a limit.** Every value that arrives in an action and is kept, or given to `on_...`, is cut, compared with what the
-app gave, or refused by its form. `on_...` never gets the raw value. `validate=lambda v: str(v)[:200]` on the field cuts a text. An id is not cut, as that makes
-another id: `if len(id) > 200: return None`. A key is compared with `items`. A list has a longest length. A text that only the
-app writes is an input, never a parameter of an action. Codes and passwords are arguments and never a state.
+**What a visitor sends has a limit.** Every value that arrives in an action and is kept, or given to `on_...`, is one of these:
+
+- A text is cut: `validate=lambda v: str(v)[:200]` on the field. `on_...` gets the cut value, never the raw one.
+- An id is refused, since a cut one is another id: `if len(id) > 200: return None`.
+- A key is compared with `items`, and a form refuses by its rules.
+- A list has a longest length.
+- A text that only the app writes is an input, never a parameter of an action. Codes and passwords are arguments and never a state.
+
 `tests/security/test_visitor_text_limits.py` and the end of `test_component_style.py` try every action, and are not changed in a batch.
 
-**Actions and buttons:** `@action` without brackets if no right is needed, and `**bind(self.choose, key=key)`. The text of an icon
-button is in `aria-label`. Nothing here moves the focus with the arrow keys, so no `tabindex="-1"` on an option or a tab: Tab reaches each. What
-leads to another page is a link: `items` as (address, text), painted as `<a href=...>`. What opens over the page takes ids, closing and motion from `overlay()`, as `dialog.py` does. Other motion
-stays if it says what happened (it moved, it is new) and goes if it only decorates. What the visitor types is in a `post_form`, so that it works without a script.
+**Actions and buttons:**
+
+- `@action` without brackets if no right is needed, and `**bind(self.choose, key=key)`.
+- The text of an icon button is in `aria-label`.
+- Nothing here moves the focus with the arrow keys, so no `tabindex="-1"` on an option or a tab: Tab reaches each.
+- What leads to another page is a link: `items` as (address, text), painted as `<a href=...>`.
+- What opens over the page takes ids, closing and motion from `overlay()`, as `dialog.py` does. Other motion stays if it says what
+  happened (it moved, it is new) and goes if it only decorates.
+- What the visitor types is in a `post_form`, so that it works without a script.
 
 **A form with rules** (ux-valio): a rule that is the same for every use stands in the form class. One that depends on an input, such
 as `max_items`, stands in the action: `raise ValidationError(..., fields={"tag": ...})`.
