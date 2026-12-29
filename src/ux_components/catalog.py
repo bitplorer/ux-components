@@ -748,6 +748,55 @@ CATALOG: dict[str, KitEntry] = {
 # examples/ imports them (spec §4).
 from ux_components._ports import PORTS  # noqa: E402
 
+# The parts of a form. They need a label and a name, so they have no demo look.
+PORTS |= {
+    "button": {
+        "name": "Button",
+        "module": "ux_components.button",
+        "stem": "button",
+        "exports": ["Button"],
+        "description": "One plain button in four looks. type=button unless you say submit.",
+        "css": False,
+        "page": False,
+    },
+    "checkbox": {
+        "name": "Checkbox",
+        "module": "ux_components.checkbox",
+        "stem": "checkbox",
+        "exports": ["Checkbox"],
+        "description": "One box to tick, with label, hint and error.",
+        "css": False,
+        "page": False,
+    },
+    "input": {
+        "name": "Input",
+        "module": "ux_components.input",
+        "stem": "input",
+        "exports": ["Input"],
+        "description": "Text field with label, hint and error. For post_form.",
+        "css": False,
+        "page": False,
+    },
+    "label": {
+        "name": "Label",
+        "module": "ux_components.label",
+        "stem": "label",
+        "exports": ["Label"],
+        "description": "Names a control that you write yourself.",
+        "css": False,
+        "page": False,
+    },
+    "textarea": {
+        "name": "Textarea",
+        "module": "ux_components.textarea",
+        "stem": "textarea",
+        "exports": ["Textarea"],
+        "description": "Field for several lines, with label, hint and error.",
+        "css": False,
+        "page": False,
+    },
+}
+
 
 def list_components() -> list[KitEntry]:
     return list(CATALOG.values())
