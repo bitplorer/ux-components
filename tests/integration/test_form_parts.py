@@ -22,7 +22,7 @@ class Signup(Component):
     def render(self):
         return div(
             post_form(
-                Input("Email", name="email", type="email", autocomplete="email"),
+                Input("Email", name="email", type="email", autocomplete="email", hint="We never share it"),
                 Textarea("About you", name="about"),
                 Checkbox("I agree", name="agree"),
                 Button("Join", type="submit", **bind(self.join)),
@@ -45,9 +45,11 @@ def test_a_refused_form_names_each_field_and_keeps_what_was_typed():
     answer = send_form(http, http.get("/").text, "signup.join", email="a@b.test", about="x <y>", agree="on")
     html = answer.text
     assert answer.status_code == 422 and "agree was on" in html
+    # The hint stays, the refusal comes after it.
+    hints = {"email": "field-email-hint "}
     for name in ("email", "about", "agree"):
         tag = _one(html, rf'<(?:input|textarea)[^>]*name="{name}"[^>]*>')
-        assert 'aria-invalid="true"' in tag and f'aria-describedby="signup.join-{name}-refused"' in tag
+        assert 'aria-invalid="true"' in tag and f'aria-describedby="{hints.get(name, "")}signup.join-{name}-refused"' in tag
     assert 'value="a@b.test"' in _one(html, r'<input[^>]*name="email"[^>]*>')
     assert "checked" in _one(html, r'<input[^>]*name="agree"[^>]*>')
     assert "x &lt;y&gt;</textarea>" in html

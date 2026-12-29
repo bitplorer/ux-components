@@ -33,6 +33,9 @@ class News(Popover):
 In `requirements.txt` the `ux-components` line stands alone: remove the
 `ux-compose` line, or pip finds two versions of it.
 
+`uxcompose build` and `uxcompose serve dev` find the package and compile its Tailwind
+classes too.
+
 **Or own a copy.** The component becomes a file of your app, and later changes
 here do not reach it:
 
