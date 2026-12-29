@@ -118,6 +118,7 @@ The outer tag always has these three: `id`, `className=self.class_name` and `**s
 - The text of an icon button is in `aria-label`.
 - Nothing here moves the focus with the arrow keys, so no `tabindex="-1"` on an option or a tab: Tab reaches each.
 - What leads to another page is a link: `items` as (address, text), painted as `<a href=...>`.
+  A menu of links is not a state, or it would still be open on the next page: `popover="auto"` on the panel and `popovertarget` on its button.
 - What opens over the page takes ids, closing and motion from `overlay()`, as `dialog.py` does. Other motion stays if it says what
   happened (it moved, it is new) and goes if it only decorates.
 - What the visitor types is in a `post_form`, so that it works without a script.
