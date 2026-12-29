@@ -84,8 +84,8 @@ class ConfirmModal(Component):
     @action(caps=())
     def open_modal(self, title: str = "Confirm", body: str = ""):
         self.open = True
-        self.title = title or "Delete this piece?"
-        self.body = body or "This cannot be undone."
+        self.title = title[:200] or "Delete this piece?"  # cap per-visitor store
+        self.body = body[:1000] or "This cannot be undone."
         return update_with(
             self,
             optional_plan("modal-open", f"#{self.id}-panel", ms=140),

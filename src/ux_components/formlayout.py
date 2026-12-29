@@ -125,6 +125,8 @@ class FormLayout(Component):
 
     @action(caps=())
     def set_field(self, field: str = "", value: str = "", name: str = "", email: str = "", note: str = ""):
+        if field not in {row[0] for row in self._fields()}:
+            return update_with(self)
         posted = {"name": name, "email": email, "note": note}
         vals = self._map(self.values)
         vals[field] = str(value or posted.get(field, "") or "")[:500]  # cap per-visitor store

@@ -81,7 +81,7 @@ class ActionSheet(Component):
     )
 
     open = MorphState(False)
-    picked = MorphState("")
+    picked = MorphState("", validate=lambda v: str(v)[:200])  # cap per-visitor store
     dirty = MorphState("idle")
 
     def on_pick(self, key: str) -> str:

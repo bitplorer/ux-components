@@ -22,6 +22,7 @@ from ux_compose.author import act, mark_dirty
 
 class Chips(Component):
     id = "chips"
+    MAX_TAGS = 20
     tags = MorphState(("linen", "quiet"))
     dirty = MorphState("idle")
 
@@ -51,8 +52,10 @@ class Chips(Component):
 
     @action(caps=())
     def add(self, tag: str = ""):
-        if tag and tag not in (self.tags or ()):
-            self.tags = tuple(self.tags or ()) + (tag,)
+        tag = tag[:64]  # cap per-visitor store
+        cur = tuple(self.tags or ())
+        if tag and tag not in cur and len(cur) < self.MAX_TAGS:
+            self.tags = cur + (tag,)
         mark_dirty(self)
         return update_with(self)
 

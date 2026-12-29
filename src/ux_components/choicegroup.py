@@ -76,7 +76,7 @@ class ChoiceGroup(Component):
         cur = set(self.extras or ())
         if key in cur:
             cur.remove(key)
-        elif key:
+        elif key in {k for k, _ in self.EXTRAS}:
             cur.add(key)
         self.extras = tuple(sorted(cur))
         mark_dirty(self)

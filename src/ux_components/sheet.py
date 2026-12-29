@@ -5,8 +5,8 @@ Accepted: ``title``, ``body`` (same type as the RefState attrs); ``shell``
 (bool; ``False`` renders only the interactive unit, no demo kicker/title/lede card).
 Instance attrs win over class consts.
 
-MorphState: ``open``. RefState: ``title``, ``body``, ``which``. Caps: none
-on open/close. A11y: a modal ``<dialog>``, labelledby, Close has autofocus.
+MorphState: ``open``. RefState: ``title``, ``body``, ``which``; only the
+app writes the first two. Caps: none on open/close. A11y: a modal ``<dialog>``, labelledby, Close has autofocus.
 Escape and the backdrop run ``close``, and so does swipe-right on Close /
 Done (OverlayEdge), not on the root.
 """
@@ -141,13 +141,9 @@ class Sheet(Component):
         )
 
     @action(caps=())
-    def open_sheet(self, which: str = "filters", title: str = "", body: str = ""):
+    def open_sheet(self, which: str = "filters"):
         self.open = True
-        self.which = which or "filters"
-        if title:
-            self.title = title
-        if body:
-            self.body = body
+        self.which = which[:200] or "filters"  # cap per-visitor store
         return update_with(self, self._chrome().open_plan())
 
     @action(caps=())

@@ -116,7 +116,7 @@ class Tree(Component):
         cur = set(self.expanded or ())
         if key in cur:
             cur.remove(key)
-        elif key:
+        elif key in {row[0] for row in self._nodes()}:
             cur.add(key)
         self.expanded = tuple(sorted(cur))
         return update_with(self)

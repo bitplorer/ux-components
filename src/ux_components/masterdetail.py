@@ -28,7 +28,7 @@ class MasterDetail(Component):
     """Split: list selection MorphState, body from RefState catalog."""
 
     id = "split"
-    selected = MorphState("linen")
+    selected = MorphState("linen", validate=lambda v: str(v)[:200])  # cap per-visitor store
 
     def render(self):
         sel = str(self.selected or "linen")

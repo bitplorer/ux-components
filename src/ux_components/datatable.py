@@ -30,7 +30,7 @@ ROWS = (
 
 class DataTable(Component):
     id = "table"
-    sort = MorphState("name")
+    sort = MorphState("name", validate=lambda v: str(v)[:200])  # cap per-visitor store
     selected = MorphState(())
     dirty = MorphState("idle")
 
@@ -85,7 +85,7 @@ class DataTable(Component):
         cur = set(self.selected or ())
         if sku in cur:
             cur.remove(sku)
-        elif sku:
+        elif sku in {row[0] for row in ROWS}:
             cur.add(sku)
         self.selected = tuple(sorted(cur))
         mark_dirty(self)

@@ -31,7 +31,7 @@ PIECES = {
 class ShopView(Component):
     id = "shopview"
     mode = MorphState("list")
-    selected = MorphState("")  # per visitor, beside ``mode``: a reload keeps the detail
+    selected = MorphState("", validate=lambda v: str(v)[:200])  # per visitor, beside ``mode``: a reload keeps the detail
 
     def render(self):
         if self.mode == "detail":

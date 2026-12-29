@@ -36,7 +36,7 @@ class OverflowMenu(Component):
 
     id = "overflow"
     open = MorphState(False)
-    last = RefState("")
+    last = RefState("", validate=lambda v: str(v)[:200])  # cap per-visitor store
     dirty = MorphState("idle")
 
     def render(self):

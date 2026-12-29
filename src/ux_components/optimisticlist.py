@@ -59,7 +59,7 @@ class OptimisticList(Component):
 
     @action(caps=())
     def add_optimistic(self, sku: str = "item"):
-        self.lines = (tuple(self.lines or ()) + (f"{sku}…",))[-self.MAX_LINES:]
+        self.lines = (tuple(self.lines or ()) + (f"{sku[:200]}…",))[-self.MAX_LINES:]
         self.pending = True
         self.token = f"tok-{len(self.lines)}"
         mark_dirty(self)

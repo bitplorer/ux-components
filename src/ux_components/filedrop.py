@@ -28,6 +28,7 @@ class FileDrop(Component):
     """
 
     id = "filedrop"
+    MAX_FILES = 20
     files = MorphState(())
     dirty = MorphState("idle")
 
@@ -60,9 +61,10 @@ class FileDrop(Component):
 
     @action(caps=())
     def add(self, name: str = ""):
-        name = (name or "").strip()
-        if name and name not in (self.files or ()):
-            self.files = tuple(self.files or ()) + (name,)
+        name = (name or "").strip()[:200]  # cap per-visitor store
+        cur = tuple(self.files or ())
+        if name and name not in cur and len(cur) < self.MAX_FILES:
+            self.files = cur + (name,)
         mark_dirty(self)
         return update_with(self, extra_ops=[notify(name)])
 
