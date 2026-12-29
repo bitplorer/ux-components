@@ -5,7 +5,7 @@ Accepted: ``title``, ``body`` (same type as the matching class const / attr); ``
 Instance attrs win over class consts.
 Style: edit the ``class_*`` Tailwind strings. No companion CSS.
 
-MorphState: ``open``. RefState: ``title``, ``body``, ``target``.
+MorphState: ``open``. RefState: ``title``, ``body``, ``target``; only the app writes the first two.
 Caps: ``items.delete`` on ``confirm`` only. ``ask`` / ``cancel`` are public.
 A11y (APG Dialog): a modal ``<dialog>`` with ``aria-labelledby`` and
 ``aria-describedby``, autofocus on Keep. Escape and the backdrop run
@@ -156,12 +156,8 @@ class Dialog(Component):
         )
 
     @action(caps=())
-    def ask(self, id: str = "", title: str = "", body: str = ""):
-        self.target = id
-        if title:
-            self.title = title
-        if body:
-            self.body = body
+    def ask(self, id: str = ""):
+        self.target = id[:200]  # cap per-visitor store
         self.open = True
         return update_with(self, self._chrome().open_plan())
 

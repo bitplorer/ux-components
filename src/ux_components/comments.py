@@ -59,7 +59,7 @@ class Comments(Component):
         ),
         shared=True,
     )
-    reply_to = MorphState("")
+    reply_to = MorphState("", validate=lambda v: str(v)[:200])  # cap per-visitor store
     dirty = MorphState("idle")
     _seq = RefState(2, shared=True)
 

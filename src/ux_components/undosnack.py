@@ -65,6 +65,8 @@ class UndoSnack(Component):
 
     @action(caps=())
     def remove(self, sku: str = ""):
+        if sku not in (self.items or ()):
+            return update_with(self)
         self.items = tuple(s for s in (self.items or ()) if s != sku)
         self.gone = sku
         self.open = True

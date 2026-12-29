@@ -204,6 +204,11 @@ class SignIn(Dialog):
     def content(self):
         return Gate()
 
+    @action(caps=())
+    def ask(self, id: str = ""):
+        self.title = "Sign in to vote" if id == "vote" else "Sign in"
+        return super().ask(id)
+
 
 class Home(Component):
     id = "home"
@@ -211,7 +216,7 @@ class Home(Component):
     def render(self):
         return div(
             button("Sign in", type="button", id="open", **control("sign_in.ask")),
-            button("Vote", type="button", id="vote", **control("sign_in.ask", title="Sign in to vote")),
+            button("Vote", type="button", id="vote", **control("sign_in.ask", id="vote")),
             SignIn(),
             id=self.id,
         )
