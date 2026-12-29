@@ -64,11 +64,11 @@ PANELS = {
     Card: (None, set()),
 }
 each_panel = pytest.mark.parametrize("panel", PANELS, ids=lambda panel: panel.__name__)
-by_method = pytest.mark.parametrize("panel", [Card], ids=lambda panel: panel.__name__)
+by_method = pytest.mark.parametrize("panel", [Card, HoverCard], ids=lambda panel: panel.__name__)
 
 
 def _with(panel, content):
-    if panel is Card:
+    if panel in (Card, HoverCard):
         return type("Mine", (panel,), {"id": "mine", "content": content})
     return panel(id="mine", body=content(None), **({"confirm_label": ""} if panel is Dialog else {}))
 

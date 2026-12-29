@@ -7,7 +7,7 @@ next. Escape, a click outside or another click on the button closes the menu.
 
 from collections.abc import Callable, Mapping, Sequence
 
-from ux_compose import Component, Content, MorphState, action, bind, button, div, notify
+from ux_compose import Component, Content, MorphState, action, bind, button, div, notify, update_with
 
 
 class ContextMenu(Component):
@@ -39,7 +39,7 @@ class ContextMenu(Component):
     ) -> None:
         """``items``: (key, what the item shows). ``trigger``: what the menu belongs to, such as a picture.
 
-        ``on_run(key)`` does the work, with a key of ``items``. It needs no right, so check there what this
+        ``on_run(key)`` does the work, with a key of ``items``. It needs no Cap, so check there what this
         visitor may do. A text that it returns is shown as a notice.
         """
         super().__init__(id=id)
@@ -96,6 +96,8 @@ class ContextMenu(Component):
     def run(self, key: str = ""):
         if key not in {known for known, _ in self.items}:
             return None
+        if not self.open:
+            return update_with(self)  # this page still has it open
         said = self.on_run(key) if self.on_run else "Not set up yet, so nothing was done."
         self.open = False
         return notify(said) if said else None

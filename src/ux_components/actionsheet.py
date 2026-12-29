@@ -65,8 +65,8 @@ class ActionSheet(Component):
     ) -> None:
         """``items``: (key, what the button shows). ``trigger=""`` or ``archive_label=""``: no such button.
 
-        ``on_pick(key)`` does the work, with a key of ``items``. It needs no right, so check there what this
-        visitor may do. ``on_archive()`` needs the right ``orders.archive``. A text that they return is
+        ``on_pick(key)`` does the work, with a key of ``items``. It needs no Cap, so check there what this
+        visitor may do. ``on_archive()`` needs the Cap ``orders.archive``. A text that they return is
         shown as a notice.
         """
         super().__init__(id=id)
@@ -154,6 +154,8 @@ class ActionSheet(Component):
     def pick(self, key: str = ""):
         if key not in {known for known, _ in self.items}:
             return None
+        if not self.open:
+            return update_with(self)  # this page still has it open
         said = self.on_pick(key) if self.on_pick else "Not set up yet, so nothing was done."
         self.open = False
         return notify(said) if said else None
@@ -161,7 +163,7 @@ class ActionSheet(Component):
     @action(caps=("orders.archive",))
     def archive(self):
         if not self.open:
-            return None
+            return update_with(self)  # this page still has it open
         said = self.on_archive() if self.on_archive else "Not set up yet, so nothing was done."
         self.open = False
         return notify(said) if said else None

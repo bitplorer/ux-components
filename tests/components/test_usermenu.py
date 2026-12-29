@@ -1,5 +1,5 @@
 from tests.component_inputs import check_inputs, page_of
-from tests.visitor_flow import boot, browser_post, next_cookie, visit
+from tests.visitor_flow import boot, browser_intent, browser_post, next_cookie, post, visit
 from ux_components.usermenu import UserMenu
 from ux_compose import Component, action, bind, button, current_user, div, sign_in
 
@@ -37,6 +37,10 @@ def test_the_button_signs_out_of_the_whole_app():
     cookie = next_cookie(cookie, browser_post(asgi, cookie, "desk.enter"))
     assert "user 7" in visit(asgi, cookie)[1]
     assert browser_post(asgi, cookie, "usermenu.toggle").status_code == 200
+    old_page = browser_intent(visit(asgi, cookie)[1], "usermenu.sign_out")
+    browser_post(asgi, cookie, "usermenu.toggle")
+    assert "look again" in post(asgi, cookie, old_page).text and ran == []
+    browser_post(asgi, cookie, "usermenu.toggle")
     out = browser_post(asgi, cookie, "usermenu.sign_out")
     assert out.json()["ops"] == [{"op": "reload"}] and ran == [7]
     assert "user None" in visit(asgi, next_cookie(cookie, out))[1]

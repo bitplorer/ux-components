@@ -7,7 +7,7 @@ Escape or a click outside closes it.
 
 from collections.abc import Callable, Mapping, Sequence
 
-from ux_compose import Component, Content, MorphState, a, action, bind, button, div, sign_out, span
+from ux_compose import Component, Content, MorphState, a, action, bind, button, div, notify, sign_out, span, update_with
 
 
 class UserMenu(Component):
@@ -47,7 +47,7 @@ class UserMenu(Component):
         """``name`` and ``email``: a function for the visitor of this request, such as one that asks ``current_user()``.
 
         ``items``: (address, what the link shows). The button signs out of the whole app with ``sign_out()``.
-        ``on_sign_out()`` runs before that, such as for a sign-in of your own. It needs the right ``auth.logout``.
+        ``on_sign_out()`` runs before that, such as for a sign-in of your own. It needs the Cap ``auth.logout``.
         """
         super().__init__(id=id)
         self.name = name
@@ -97,6 +97,8 @@ class UserMenu(Component):
 
     @action(caps=("auth.logout",))
     def sign_out(self):
+        if not self.open:  # this page still has it open, and must not look signed out
+            return update_with(self, extra_ops=[notify("This has changed, look again.")])
         if self.on_sign_out:
             self.on_sign_out()
         self.open = False

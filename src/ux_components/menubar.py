@@ -7,7 +7,7 @@ or a click outside closes the menu. For links to pages take Navbar.
 
 from collections.abc import Callable, Mapping, Sequence
 
-from ux_compose import Component, Content, MorphState, action, bind, button, div, notify
+from ux_compose import Component, Content, MorphState, action, bind, button, div, notify, update_with
 
 
 class Menubar(Component):
@@ -41,7 +41,7 @@ class Menubar(Component):
     ) -> None:
         """``items``: (key of the menu, what its button shows, its items), and each item is (key, what it shows).
 
-        ``on_run(menu, item)`` does the work, with two keys of ``items``. It needs no right, so check there
+        ``on_run(menu, item)`` does the work, with two keys of ``items``. It needs no Cap, so check there
         what this visitor may do. A text that it returns is shown as a notice.
         """
         super().__init__(id=id)
@@ -109,6 +109,8 @@ class Menubar(Component):
     def run(self, menu: str = "", item: str = ""):
         if (menu, item) not in {(key, known) for key, _, items in self.items for known, _ in items}:
             return None
+        if menu != self.open:
+            return update_with(self)  # this page still has it open
         said = self.on_run(menu, item) if self.on_run else "Not set up yet, so nothing was done."
         self.open = ""
         return notify(said) if said else None

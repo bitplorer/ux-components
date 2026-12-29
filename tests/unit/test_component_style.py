@@ -10,12 +10,11 @@ from pathlib import Path
 import pytest
 
 import ux_components
-from tests.component_inputs import check_inputs, page_of
-from ux_compose import Component, Content, div, raw
+from tests.component_inputs import TODO, check_inputs, page_of
+from ux_behavior.action import ActionMethod
+from ux_compose import App, Component, Content, ValidationError, div, raw
 
 ROOT = Path(ux_components.__file__).parent
-TODO = [line for line in (Path(__file__).parents[1] / "to_convert.txt").read_text(encoding="utf-8").split("\n")
-        if line and not line.startswith("#")]
 STEMS = sorted({path.stem for path in ROOT.glob("*.py")} - {"__init__", "_ports", "catalog", "overlay"})
 DONE = [stem for stem in STEMS if stem not in TODO]
 OLD = {"control", "act", "ui", "field", "status", "mark_dirty", "optional_plan", "arrange_slots", "wrap_in_card", "build_heading"}
@@ -124,3 +123,56 @@ def test_it_has_a_test_of_its_own_that_checks_all_inputs(stem):
     assert re.search(rf"check_inputs\(\s*{_class(stem).__name__}\b", text)
     for name in inspect.signature(_class(stem)).parameters:
         assert not name.startswith("on_") or name in text, f"{name} has no test"
+
+
+def _heard(stem):
+    """The component in an app, its actions as ``(name, parameters)``, and what its ``on_...`` get."""
+    cls, got = _class(stem), []
+    component = cls(**{name: lambda *given, name=name: got.append((name, *given))
+                       for name in inspect.signature(cls).parameters if name.startswith("on_")})
+    app = App.boot("actions", strict_caps=False)
+    app.add(component)
+    actions = [(name, [p for p in inspect.signature(getattr(cls, name)).parameters if p != "self"])
+               for name in dir(cls) if isinstance(inspect.getattr_static(cls, name), ActionMethod)]
+    return app, component, actions, got
+
+
+@each
+def test_a_key_that_is_not_among_the_items_does_nothing(stem):
+    app, component, actions, got = _heard(stem)
+    before = component.__render__()
+    for name, params in actions:
+        if "key" in params:
+            app.dispatch(f"{component.id}.{name}", key="zz")
+    assert got == [] and component.__render__() == before
+
+
+@each
+def test_a_deed_needs_what_is_open(stem):
+    """A second click, or an old page. A choice (``on_change``) may come late, a deed may not."""
+    app, component, actions, got = _heard(stem)
+    if getattr(component, "open", None) is not False:
+        return
+    for name, _ in actions:
+        component.open = False
+        app.dispatch(f"{component.id}.{name}")
+    assert [call for call in got if call[0] != "on_change"] == []
+
+
+@each
+def test_the_app_gets_no_text_without_a_limit(stem):
+    app, component, actions, got = _heard(stem)
+    for name, params in actions * 2:  # the first round opens
+        try:
+            app.dispatch(f"{component.id}.{name}", **{param: "zz" + "x" * 5000 for param in params})
+        except ValidationError:
+            pass
+    assert len(max(map(str, got), key=len, default="")) < 5000
+
+
+@each
+def test_the_docstring_says_who_can_run_the_work_of_the_app(stem):
+    cls = _class(stem)
+    doc = cls.__init__.__doc__ or ""
+    names = [name for name in inspect.signature(cls).parameters if name.startswith("on_")]
+    assert all(f"``{name}(" in doc for name in names) and (not names or "Cap" in doc)

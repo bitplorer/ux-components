@@ -87,7 +87,7 @@ def test_dialog_ask_then_cap():
     assert "aria-describedby" in html
     assert "Delete the oak board?" in html
     assert "Close" in html and "Confirm" in html
-    app.dispatch("dialog.confirm")
+    app.dispatch("dialog.confirm", id="oak-02")
     assert done == ["oak-02"]
     assert not bool(inst.open)
     assert str(inst.target or "") == ""
@@ -100,7 +100,7 @@ def test_dialog_ask_then_cap():
 def test_a_text_from_on_confirm_is_shown_as_a_notice():
     app = _boot(Dialog(on_confirm=lambda target: f"gone:{target}"), strict_caps=False)
     app.dispatch("dialog.ask", id="linen-01")
-    assert "gone:linen-01" in str(app.dispatch("dialog.confirm"))
+    assert "gone:linen-01" in str(app.dispatch("dialog.confirm", id="linen-01"))
     assert not app.behavior.get("dialog").open
 
 
@@ -180,7 +180,7 @@ def test_table_sort_select_archive():
     app.dispatch("table.toggle_all")
     assert tuple(inst.selected) == ()
     app.dispatch("table.toggle_row", key="oak")
-    assert "Archived 1" in str(app.dispatch("table.archive"))
+    assert "Archived 1" in str(app.dispatch("table.archive", shown="['oak']"))
     html = _html(app, "table")
     assert "Serving board" not in html
     assert "Work shirt" in html

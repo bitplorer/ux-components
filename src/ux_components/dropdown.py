@@ -43,7 +43,7 @@ class Dropdown(Component):
         """``items``: (key, what the option shows). ``value``: the key each visitor starts with, ``""`` for none.
 
         ``label`` names the list, and stands on the button while nothing is chosen.
-        ``on_change(key)`` runs after a choice, with a key of ``items``. It needs no right. A text that it
+        ``on_change(key)`` runs after a choice, with a key of ``items``. It needs no Cap. A text that it
         returns is shown as a notice.
         """
         super().__init__(id=id)
@@ -103,9 +103,9 @@ class Dropdown(Component):
 
     @action
     def choose(self, key: str = ""):
-        self.open = False
         if key not in {known for known, _ in self.items}:
             return None
+        self.open = False
         self.value = key
         said = self.on_change(key) if self.on_change else None
         return notify(said) if said else None

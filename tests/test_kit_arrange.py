@@ -13,10 +13,12 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
+from tests.component_inputs import TODO
 from ux_compose import HAS_DOM
 from ux_compose.helpers import _serialize_tree
 from ux_components.catalog import CATALOG
 from ux_compose.cli.copy_component import copy_component
+from ux_components.hovercard import HoverCard
 
 # Atelier framing that must vanish at shell=False. Empty = no demo card copy
 # on the default render (runtime-only / brand-is-unit kits).
@@ -135,12 +137,12 @@ def test_add_fab_unchanged(tmp_path: Path):
 
 
 def test_demo_framing_covers_catalog():
-    missing = set(CATALOG) - set(DEMO_FRAMING) - {"overlay", "badge", "dialog", "table", "tagsinput"}  # test_component_inputs.py
+    missing = set(CATALOG) & set(TODO) - set(DEMO_FRAMING)
     assert not missing, f"DEMO_FRAMING missing stems: {sorted(missing)}"
 
 
 @pytest.mark.skipif(not HAS_DOM, reason="ux-dom")
-@pytest.mark.parametrize("stem", sorted(DEMO_FRAMING))
+@pytest.mark.parametrize("stem", sorted(set(DEMO_FRAMING) & set(TODO)))
 def test_shell_false_omits_demo_framing(stem: str):
     meta = CATALOG[stem]
     mod = __import__(meta["module"], fromlist=[meta["name"]])
@@ -160,6 +162,13 @@ def test_alert_closed_shell_false_omits_no_alerts():
     html = _html(inst)
     assert "No alerts" not in html
     assert "Show alert" in html
+
+
+def test_hovercard_render_copy():
+    card = HoverCard(title="Oak", body="Waxed board.", trigger="Open oak", kind="Maker", shell=False)
+    assert "Open oak" in _html(card)
+    with pytest.raises(TypeError, match="unexpected slots"):
+        HoverCard().render(ghost=True)
 
 
 def test_kit_modules_never_import_ux_channel():

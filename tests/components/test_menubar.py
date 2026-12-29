@@ -24,7 +24,9 @@ def test_on_run_gets_the_menu_and_its_item_and_without_it_nothing_is_done():
     app.add(mine, Menubar)
     _open(app, mine)
     app.dispatch("mine.run", menu="one", item="third")  # an item of the other menu
-    assert got == []
+    old_page = app.dispatch("mine.run", menu="two", item="third")  # this menu is not open
+    assert got == [] and "aria-expanded" in str(old_page)
     assert "Done" in str(app.dispatch("mine.run", menu="one", item="second"))
     assert got == [("one", "second")] and not mine.open
+    _open(app, app.behavior.get("menubar"))
     assert "nothing was done" in str(app.dispatch("menubar.run", menu="one", item="second"))

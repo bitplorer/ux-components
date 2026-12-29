@@ -26,14 +26,16 @@ from ux_compose import (
     th,
     thead,
     tr,
+    update_with,
 )
 
 type Rows = Sequence[tuple[str, Sequence[Content]]]
 
 
-def _in_order(cell: Content) -> list[int | str]:
-    """9 before 10, and "oak" next to "Oak"."""
-    return [int(part) if part.isdecimal() else part.casefold() for part in re.split(r"(\d+)", str(cell))]
+def _in_order(cell: Content) -> list[tuple[int, str]]:
+    """9 before 10, and "oak" next to "Oak". Without ``int``, which refuses a very long number."""
+    parts = re.split(r"(\d+)", str(cell))  # text and number in turn
+    return [(len(part.lstrip("0")), part.lstrip("0")) if at % 2 else (0, part.casefold()) for at, part in enumerate(parts)]
 
 
 class Table(Component):
@@ -78,7 +80,8 @@ class Table(Component):
         ``rows`` may be a function. It runs at each paint and each action, for the visitor who asks:
         use it for rows that change, or that are not the same for everybody.
         ``sort``: the key of the column to start with, ``""`` for the order of ``rows``.
-        ``on_archive(keys)`` does the work, and gets only keys that are in this visitor's ``rows``.
+        ``on_archive(keys)`` does the work, and needs the Cap ``items.archive``. It gets only keys that
+        are in this visitor's ``rows``, and that the page of the button showed as selected.
         A text that it returns is shown as a notice.
         """
         super().__init__(id=id)
@@ -156,7 +159,7 @@ class Table(Component):
                     type="button",
                     className=self.class_button,
                     disabled=not chosen,
-                    **bind(self.archive),
+                    **bind(self.archive, shown=str(sorted(chosen))),
                 ),
                 className="flex flex-wrap items-center justify-between gap-3 text-sm",
             ),
@@ -191,10 +194,12 @@ class Table(Component):
         self.selected = () if len(self._selected(rows)) == len(rows) else tuple(key for key, _ in rows)
 
     @action(caps=("items.archive",))
-    def archive(self):
+    def archive(self, shown: str = ""):
         keys = self._selected(self._rows())
         if not keys:
-            return None
+            return update_with(self)
+        if shown != str(sorted(keys)):  # the page of this button showed others
+            return update_with(self, extra_ops=[notify("This has changed, look again.")])
         if self.on_archive is None:
             return notify("Not set up yet, so nothing was done.")
         said = self.on_archive(keys)

@@ -4,11 +4,15 @@ from __future__ import annotations
 import inspect
 import re
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 
 from ux_compose import App, p
 
 MARK = "zz-mine"
+# The components that are still in the old style.
+TODO = [line for line in Path(__file__).with_name("to_convert.txt").read_text(encoding="utf-8").split("\n")
+        if line and not line.startswith("#")]
 
 
 def page_of(cls: type, show: Callable[[Any, Any], Any] | None = None, **inputs: Any) -> str:

@@ -64,8 +64,13 @@ The outer tag always has these three: `id`, `className=self.class_name` and `**s
   function, `rows=my_rows`. It runs at each paint, since one object serves all visitors. For a list, `rows() if callable(rows) else rows`.
   For a `Content`, `isroutine(title)`: a tag is callable too.
 - **`on_...`** does the work of the app. Without it, say that nothing was done; never a success. If it gets an id from the request,
-  the docstring says that the app has to check it. To refuse, it raises `ValidationError("...", fields={...})`, and the `post_form`
-  shows it. A plain button has no place for that text: there `on_...` returns the text of a notice.
+  the docstring says that the app has to check it. An input that is a function and gets such an id has to check it too. The docstring
+  also says which Cap the action needs, or that it needs none: then every visitor can run it. To refuse, `on_...` raises
+  `ValidationError("...", fields={...})`, and the `post_form` shows it. A plain button has no place for that text: there `on_...` returns the text of a notice.
+- **A deed carries what its button showed.** The visitor may have gone on in another tab, and the state is the same for both:
+  `bind(self.confirm, id=self.target)`. The action does it only if this is still open and still the same. If not:
+  `return update_with(self, extra_ops=[notify("This has changed, look again.")])`, which paints the old page again. What a button carries
+  arrives as text, also a number or a list.
 - **Order in an action:** first check, then a deed asks the app (`on_confirm`) and changes the state after that. A choice changes the
   state and then calls `on_change`.
 - **Old names** go without a replacement: constants, hooks to override, slots of `render`. The names of the rights (`caps=`) stay. A class from
@@ -87,13 +92,15 @@ The outer tag always has these three: `id`, `className=self.class_name` and `**s
 - An action assigns a new value, `self.items = [*self.items, new]`. Any other attribute, or a change in place, raises.
 - A change is painted by itself. `return notify("Saved")` adds a notice, `update_with(self, plan)` adds motion. No `dirty` flag.
 
-**What a visitor sends has a limit.** Every value that arrives in an action and is kept is cut, compared with what the app
-gave, or refused by its form. `validate=lambda v: str(v)[:200]` on the field cuts it. A key is compared with `items`. A list has a longest length. A text that only the
+**What a visitor sends has a limit.** Every value that arrives in an action and is kept, or given to `on_...`, is cut, compared with what the
+app gave, or refused by its form. `on_...` never gets the raw value. `validate=lambda v: str(v)[:200]` on the field cuts a text. An id is not cut, as that makes
+another id: `if len(id) > 200: return None`. A key is compared with `items`. A list has a longest length. A text that only the
 app writes is an input, never a parameter of an action. Codes and passwords are arguments and never a state.
-`tests/security/test_visitor_text_limits.py` tries every action, and is not changed in a batch.
+`tests/security/test_visitor_text_limits.py` and the end of `test_component_style.py` try every action, and are not changed in a batch.
 
 **Actions and buttons:** `@action` without brackets if no right is needed, and `**bind(self.choose, key=key)`. The text of an icon
-button is in `aria-label`. What opens over the page takes ids, closing and motion from `overlay()`, as `dialog.py` does. Other motion
+button is in `aria-label`. Nothing here moves the focus with the arrow keys, so no `tabindex="-1"` on an option or a tab: Tab reaches each. What
+leads to another page is a link: `items` as (address, text), painted as `<a href=...>`. What opens over the page takes ids, closing and motion from `overlay()`, as `dialog.py` does. Other motion
 stays if it says what happened (it moved, it is new) and goes if it only decorates. What the visitor types is in a `post_form`, so that it works without a script.
 
 **A form with rules** (ux-valio): a rule that is the same for every use stands in the form class. One that depends on an input, such
@@ -103,7 +110,8 @@ as `max_items`, stands in the action: `raise ValidationError(..., fields={"tag":
 a name and a type do not say.
 
 **Tests:** `tests/components/test_<name>.py`. One call, `check_inputs(Badge, ...)`, covers all inputs. Then the behaviour: each
-`on_...`, an unknown key, and what this component can do.
+`on_...`, and what this component can do. A deed with a target: the button of an old page. The style test covers an unknown key, a deed with
+nothing open and a very long text.
 
 **What the style test refuses:** `control`, `act`, `.ui`, `field`, `status`, `mark_dirty`, `optional_plan`, `arrange_slots`, `wrap_in_card`,
 `build_heading`, a name in quotes in `bind`, a second import from `ux_compose`, any import from the libraries below it, and a second

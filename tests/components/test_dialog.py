@@ -1,4 +1,5 @@
 from tests.component_inputs import check_inputs, page_of
+from tests.visitor_flow import browser_intent
 from ux_components.dialog import Dialog
 from ux_compose import App
 
@@ -18,5 +19,30 @@ def test_on_confirm_gets_what_was_asked_and_without_it_nothing_is_done():
     ask_delete = Dialog(id="ask_delete", on_confirm=lambda id: got.append(id) or "Deleted")
     app.add(ask_delete, Dialog)
     _open(app, ask_delete)
-    assert "Deleted" in str(app.dispatch("ask_delete.confirm")) and got == ["7"] and not ask_delete.open
-    assert "nothing was done" in str(app.dispatch("dialog.confirm"))
+    assert "Deleted" in str(app.dispatch("ask_delete.confirm", id="7")) and got == ["7"] and not ask_delete.open
+    app.dispatch("dialog.ask", id="7")
+    assert "nothing was done" in str(app.dispatch("dialog.confirm", id="7"))
+
+
+def test_a_button_confirms_only_what_its_page_asked_about():
+    got = []
+    app = App.boot("dialog", strict_caps=False)
+    dialog = Dialog(on_confirm=got.append)
+    app.add(dialog)
+    pages = []
+    for id in ("7", "8"):
+        app.dispatch("dialog.ask", id=id)
+        pages.append(browser_intent(dialog.__render__(), "dialog.confirm")["args"])
+    old, new = pages
+    answer = str(app.dispatch("dialog.confirm", **old))
+    assert "This has changed" in answer and "dialog-panel" in answer and got == []
+    app.dispatch("dialog.confirm", **new)
+    assert got == ["8"]
+    assert "data-open=" in str(app.dispatch("dialog.confirm", **new)) and got == ["8"]  # the old page gets a paint
+
+
+def test_a_too_long_id_is_refused():
+    app = App.boot("dialog", strict_caps=False)
+    app.add(Dialog)
+    app.dispatch("dialog.ask", id="7" * 201)
+    assert not app.behavior.get("dialog").open

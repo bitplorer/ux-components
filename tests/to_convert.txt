@@ -124,6 +124,7 @@ datatable
 datefield
 emptyretry
 filedrop
+hovercard
 kpistrip
 offlinebanner
 otpgate

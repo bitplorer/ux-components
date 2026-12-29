@@ -21,9 +21,8 @@ def test_on_pick_and_on_archive_do_the_work_and_without_them_nothing_is_done():
     app = App.boot("actionsheet", strict_caps=False)
     mine = ActionSheet(id="mine", on_pick=lambda key: got.append(key) or "Picked", on_archive=lambda: got.append("old"))
     app.add(mine, ActionSheet)
-    app.dispatch("mine.archive")  # nothing is open
-    app.dispatch("mine.pick", key="unknown")
-    assert got == []
+    for old_page in (app.dispatch("mine.archive"), app.dispatch("mine.pick", key="two")):
+        assert got == [] and "data-open" in str(old_page)
     _open(app, mine)
     assert "Picked" in str(app.dispatch("mine.pick", key="two")) and not mine.open
     _open(app, mine)

@@ -30,7 +30,7 @@ class Badge(Component):
     ) -> None:
         """``items``: (key, what the chip shows). ``value``: the key each visitor starts with, ``""`` for none.
 
-        ``on_change(key)`` runs after a choice. A text that it returns is shown as a notice.
+        ``on_change(key)`` runs after a choice, which needs no Cap. A text that it returns is shown as a notice.
         """
         super().__init__(id=id)
         self.items = items

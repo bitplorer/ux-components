@@ -32,8 +32,8 @@ class Counter(Component):
     ) -> None:
         """``value``: where each visitor starts, and where ``reset`` goes. ``minimum=None``: no lowest number.
 
-        ``reset_label=""``: no reset button. ``on_change(value)`` runs after a change. A text that it
-        returns is shown as a notice.
+        ``reset_label=""``: no reset button. ``on_change(value)`` runs after a change, which needs
+        no Cap, or ``admin.reset`` for the reset. A text that it returns is shown as a notice.
         """
         super().__init__(id=id)
         self.start = value
