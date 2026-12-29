@@ -7,7 +7,7 @@ Escape and a click outside close it. Tab reaches each choice.
 
 from collections.abc import Callable, Mapping, Sequence
 
-from ux_compose import Component, Content, MorphState, action, bind, button, div, label as label_, notify, span
+from ux_compose import Component, Content, MorphState, action, bind, button, div, label as label_, notify, span, update_with
 
 
 class MultiSelect(Component):
@@ -78,7 +78,7 @@ class MultiSelect(Component):
             role="option",
             aria_selected="true" if on else "false",
             className=self.class_item,
-            **bind(self.toggle, key=key),
+            **bind(self.choose, key=key, on=not on),
         )
 
     def _menu(self, every: bool):
@@ -87,7 +87,7 @@ class MultiSelect(Component):
                 self.none_label if every else self.all_label,
                 type="button",
                 className=self.class_all,
-                **bind(self.toggle_all),
+                **bind(self.choose_all, on=not every),
             ) if self.all_label else "",
             div(
                 *(self._choice(key, text) for key, text in self.items),
@@ -115,7 +115,7 @@ class MultiSelect(Component):
                 aria_expanded="true" if self.open else "false",
                 aria_controls=f"{self.id}-list" if self.open else None,
                 className=self.class_trigger,
-                **bind(self.toggle_open),
+                **bind(self.show, on=not self.open),
             ),
             self._menu(len(chosen) == len(self.items)) if self.open else "",
             id=self.id,
@@ -124,22 +124,21 @@ class MultiSelect(Component):
         )
 
     def _set(self, value: tuple[str, ...]):
+        if value == self.value:
+            return update_with(self)
         self.value = value
         said = self.on_change(value) if self.on_change else None
         return notify(said) if said else None
 
     @action
-    def toggle_open(self):
-        self.open = not self.open
+    def show(self, on: bool = True):
+        self.open = on
+        return update_with(self)
 
     @action
-    def toggle(self, key: str = ""):
-        keys = [known for known, _ in self.items]
-        if key not in keys:
-            return None
-        return self._set(tuple(known for known in keys if (known in self.value) != (known == key)))
+    def choose(self, key: str = "", on: bool = True):
+        return self._set(tuple(known for known, _ in self.items if (on if known == key else known in self.value)))
 
     @action
-    def toggle_all(self):
-        keys = tuple(known for known, _ in self.items)
-        return self._set(() if set(keys) <= set(self.value) else keys)
+    def choose_all(self, on: bool = True):
+        return self._set(tuple(key for key, _ in self.items) if on else ())

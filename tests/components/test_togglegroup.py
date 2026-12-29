@@ -6,6 +6,7 @@ from ux_compose import App
 def test_inputs():
     check_inputs(ToggleGroup, items=lambda x: {"items": [("one", x)]}, value=lambda x: {"value": "two"})
     page = page_of(ToggleGroup, value="two")
+    assert page.count('role="radiogroup"') == 1 and page.count('role="radio"') == 3
     assert page.count('aria-checked="true"') == 1 and "tabindex" not in page
 
 

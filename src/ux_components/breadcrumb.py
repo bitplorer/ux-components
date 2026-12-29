@@ -14,7 +14,7 @@ class Breadcrumb(Component):
         self,
         items: Sequence[tuple[str, Content]] = (("/", "Home"), ("/one", "One"), ("/one/two", "Two")),
         label: str = "Breadcrumb",
-        separator: Content = "/",
+        separator: str = "/",
         *,
         id: str = "",
         class_name: str = "text-sm text-stone-900",

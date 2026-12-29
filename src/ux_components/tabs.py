@@ -7,7 +7,7 @@ panels are in the page, but hidden. Tab reaches each tab.
 
 from collections.abc import Callable, Mapping, Sequence
 
-from ux_compose import Component, Content, MorphState, action, bind, button, div, notify
+from ux_compose import Component, Content, MorphState, action, bind, button, div, notify, update_with
 
 
 class Tabs(Component):
@@ -86,8 +86,8 @@ class Tabs(Component):
 
     @action
     def select(self, key: str = ""):
-        if key not in {known for known, _, _ in self.items}:
-            return None
+        if key == self.value or key not in {known for known, _, _ in self.items}:
+            return update_with(self)
         self.value = key
         said = self.on_change(key) if self.on_change else None
         return notify(said) if said else None

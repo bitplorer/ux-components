@@ -6,7 +6,7 @@ A11y (APG Radio Group): a radio group named ``label``. Each star says its name, 
 
 from collections.abc import Callable, Mapping, Sequence
 
-from ux_compose import Component, MorphState, action, bind, button, div, notify
+from ux_compose import Component, MorphState, action, bind, button, div, notify, update_with
 
 
 class Rating(Component):
@@ -67,8 +67,8 @@ class Rating(Component):
 
     @action
     def choose(self, key: str = ""):
-        if key not in {known for known, _ in self.items}:
-            return None
+        if key == self.value or key not in {known for known, _ in self.items}:
+            return update_with(self)
         self.value = key
         said = self.on_change(key) if self.on_change else None
         return notify(said) if said else None

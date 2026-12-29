@@ -6,7 +6,7 @@ A11y (APG Accordion): each heading holds a button that says whether its text is 
 
 from collections.abc import Mapping, Sequence
 
-from ux_compose import Component, Content, MorphState, action, bind, button, div, h3, span
+from ux_compose import Component, Content, MorphState, action, bind, button, div, h3, span, update_with
 
 
 class Accordion(Component):
@@ -56,7 +56,7 @@ class Accordion(Component):
                     aria_expanded="true" if is_open else "false",
                     aria_controls=body_id,
                     className=self.class_trigger,
-                    **bind(self.toggle, key=key),
+                    **bind(self.show, key=key, on=not is_open),
                 ),
                 className="m-0",
             ),
@@ -70,5 +70,6 @@ class Accordion(Component):
         return div(*(self._item(*item) for item in self.items), id=self.id, className=self.class_name, **self.attrs)
 
     @action
-    def toggle(self, key: str = ""):
-        self.open = tuple(known for known, _, _ in self.items if (known in self.open) != (known == key))
+    def show(self, key: str = "", on: bool = True):
+        self.open = tuple(known for known, _, _ in self.items if (on if known == key else known in self.open))
+        return update_with(self)

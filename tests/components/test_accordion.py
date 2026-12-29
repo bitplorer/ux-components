@@ -13,8 +13,11 @@ def test_each_heading_opens_and_closes_its_own_text():
     app = App.boot("accordion", strict_caps=False)
     accordion = Accordion()
     app.add(accordion)
-    app.dispatch("accordion.toggle", key="three")
+    app.dispatch("accordion.show", key="three")
     assert accordion.open == ("one", "three")
-    assert accordion.__render__().count('aria-expanded="true"') == 2
-    app.dispatch("accordion.toggle", key="one")
+    page = accordion.__render__()
+    assert page.count('aria-expanded="true"') == 2
+    assert 'id="accordion-h-one"' in page and 'aria-labelledby="accordion-h-one"' in page
+    assert 'id="accordion-p-one"' in page and 'aria-controls="accordion-p-one"' in page
+    app.dispatch("accordion.show", key="one", on=False)
     assert accordion.open == ("three",)

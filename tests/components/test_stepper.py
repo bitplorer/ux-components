@@ -50,8 +50,20 @@ def test_on_finish_runs_once_and_from_the_last_step_only():
     assert "This has changed" in str(app.dispatch("stepper.finish")) and got == []
     app.dispatch("stepper.goto", key="three")
     assert "Sent" in str(app.dispatch("stepper.finish"))
-    app.dispatch("stepper.finish")
+    for action, given in (("finish", {}), ("goto", {"key": "one"}), ("goto", {"key": "three"}), ("finish", {})):
+        app.dispatch(f"stepper.{action}", **given)  # the buttons of an old page
     assert got == [1] and stepper.done
+    app.dispatch("stepper.again")
+    app.dispatch("stepper.goto", key="two")
+    app.dispatch("stepper.again")  # an old page again
+    assert "The second step" in stepper.__render__()
+
+
+def test_there_is_no_way_back_without_its_button():
+    app, stepper = _stepper(value="three", again_label="", on_finish=lambda: None)
+    app.dispatch("stepper.finish")
+    app.dispatch("stepper.again")
+    assert stepper.done
 
 
 def test_without_on_finish_it_does_not_look_done():

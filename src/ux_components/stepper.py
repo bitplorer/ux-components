@@ -54,7 +54,8 @@ class Stepper(Component):
         """``items``: (key, name, what the step shows). ``value``: the key each visitor starts with, ``""`` for the first.
 
         ``finished`` is shown at the end. ``again_label=""``: no way back from there.
-        ``on_finish()`` does the work, and needs the Cap ``stepper.finish``. It runs from the last step only.
+        ``on_finish()`` does the work, and needs the Cap ``stepper.finish``. It runs from the last step, and once
+        until the visitor starts again.
         A visitor can go to any step, so check there that nothing is missing.
         A text that it returns is shown as a notice.
         """
@@ -82,8 +83,11 @@ class Stepper(Component):
         keys = [key for key, _, _ in self.items]
         return keys.index(self.value) if self.value in keys else 0
 
+    def _button(self, shown: Content, look: str, wiring: Mapping[str, object]):
+        return button(shown, type="button", className=look, **wiring)
+
     def _go(self, shown: Content, at: int, look: str):
-        return button(shown, type="button", className=look, **bind(self.goto, key=self.items[at][0]))
+        return self._button(shown, look, bind(self.goto, key=self.items[at][0]))
 
     def render(self):
         return div(
@@ -93,7 +97,7 @@ class Stepper(Component):
     def _end(self):
         yield div(self.finished, className=self.class_panel, role="status")
         if self.again_label:
-            yield div(self._go(self.again_label, 0, self.class_button))
+            yield div(self._button(self.again_label, self.class_button, bind(self.again)))
 
     def _step(self):
         now = self._at()
@@ -119,15 +123,22 @@ class Stepper(Component):
             self._go(self.back_label, now - 1, self.class_button) if now else "",
             self._go(self.next_label, now + 1, self.class_next)
             if now + 1 < len(self.items)
-            else button(self.finish_label, type="button", className=self.class_next, **bind(self.finish)),
+            else self._button(self.finish_label, self.class_next, bind(self.finish)),
             className="flex min-w-0 flex-wrap items-center gap-2",
         )
 
     @action
     def goto(self, key: str = ""):
-        if key in {known for known, _, _ in self.items}:
+        if not self.done and key in {known for known, _, _ in self.items}:
             self.value = key
+        return update_with(self)
+
+    @action
+    def again(self):
+        if self.done and self.again_label:
+            self.value = ""
             self.done = False
+        return update_with(self)
 
     @action(caps=("stepper.finish",))
     def finish(self):

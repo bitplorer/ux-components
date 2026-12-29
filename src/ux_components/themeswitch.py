@@ -7,7 +7,7 @@ A11y (APG Radio Group): a radio group named ``label``. Tab reaches each choice.
 
 from collections.abc import Callable, Mapping, Sequence
 
-from ux_compose import Component, Content, MorphState, action, bind, button, div, notify, span
+from ux_compose import Component, Content, MorphState, action, bind, button, div, notify, span, update_with
 
 
 class ThemeSwitch(Component):
@@ -75,8 +75,8 @@ class ThemeSwitch(Component):
 
     @action
     def choose(self, key: str = ""):
-        if key not in {known for known, _, _ in self.items}:
-            return None
+        if key == self.value or key not in {known for known, _, _ in self.items}:
+            return update_with(self)
         self.value = key
         said = self.on_change(key) if self.on_change else None
         return notify(said) if said else None

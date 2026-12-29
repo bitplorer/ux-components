@@ -8,7 +8,7 @@ Escape and a click outside close it. Tab reaches each choice.
 from collections.abc import Callable, Mapping, Sequence
 from itertools import groupby
 
-from ux_compose import Component, Content, MorphState, action, bind, button, div, label as label_, notify, span
+from ux_compose import Component, Content, MorphState, action, bind, button, div, label as label_, notify, span, update_with
 
 
 class Select(Component):
@@ -108,7 +108,7 @@ class Select(Component):
                 aria_expanded="true" if self.open else "false",
                 aria_controls=f"{self.id}-list" if self.open else None,
                 className=self.class_trigger,
-                **bind(self.toggle),
+                **bind(self.show, on=not self.open),
             ),
             self._menu() if self.open else "",
             id=self.id,
@@ -117,14 +117,17 @@ class Select(Component):
         )
 
     @action
-    def toggle(self):
-        self.open = not self.open
+    def show(self, on: bool = True):
+        self.open = on
+        return update_with(self)
 
     @action
     def choose(self, key: str = ""):
         if key not in {item[0] for item in self.items}:
-            return None
-        self.value = key
+            return update_with(self)
         self.open = False
+        if key == self.value:
+            return update_with(self)
+        self.value = key
         said = self.on_change(key) if self.on_change else None
         return notify(said) if said else None

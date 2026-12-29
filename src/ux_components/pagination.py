@@ -7,7 +7,7 @@ A11y: a navigation named ``label``. The page that is shown has ``aria-current="p
 from collections.abc import Callable, Mapping
 from inspect import isroutine
 
-from ux_compose import Component, Content, MorphState, action, bind, button, div, nav, span
+from ux_compose import Component, Content, MorphState, action, bind, button, div, nav, span, update_with
 
 
 def page_slots(page: int, pages: int, window: int = 1) -> tuple[tuple[int, bool], ...]:
@@ -120,6 +120,7 @@ class Pagination(Component):
         )
 
     @action
-    def goto(self, page: str = ""):
-        if page.isdecimal() and len(page) < 10 and 1 <= int(page) <= self._pages():
-            self.page = int(page)
+    def goto(self, page: int = 1):
+        if 1 <= page <= self._pages():
+            self.page = page
+        return update_with(self)

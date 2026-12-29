@@ -6,7 +6,7 @@ A11y (APG Switch): a ``role="switch"`` named by its label. A click on the label 
 
 from collections.abc import Callable, Mapping
 
-from ux_compose import Component, Content, MorphState, action, bind, button, div, label as label_, notify, span
+from ux_compose import Component, Content, MorphState, action, bind, button, div, label as label_, notify, span, update_with
 
 
 class Switch(Component):
@@ -53,7 +53,7 @@ class Switch(Component):
                 role="switch",
                 aria_checked="true" if self.value else "false",
                 className=self.class_track,
-                **bind(self.flip),
+                **bind(self.turn, on=not self.value),
             ),
             id=self.id,
             className=self.class_name,
@@ -61,7 +61,9 @@ class Switch(Component):
         )
 
     @action
-    def flip(self):
-        self.value = not self.value
-        said = self.on_change(self.value) if self.on_change else None
+    def turn(self, on: bool = True):
+        if on == self.value:
+            return update_with(self)
+        self.value = on
+        said = self.on_change(on) if self.on_change else None
         return notify(said) if said else None

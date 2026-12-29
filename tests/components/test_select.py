@@ -4,7 +4,7 @@ from ux_compose import App
 
 
 def _open(app, component):
-    app.dispatch(f"{component.id}.toggle")
+    app.dispatch(f"{component.id}.show")
 
 
 def test_inputs():
@@ -12,6 +12,9 @@ def test_inputs():
     value["class_group"] = lambda x: {"items": [("one", "One", "Group")], "class_group": x}
     check_inputs(Select, _open, items=lambda x: {"items": [("one", x)]}, **value)
     check_inputs(Select, _open, items=lambda x: {"items": [("one", "One", x)]}, **value)
+    page = page_of(Select, _open)
+    assert 'for="select-trigger"' in page and 'id="select-trigger"' in page
+    assert 'role="listbox"' in page and page.count('role="option"') == 3
 
 
 def test_items_of_one_group_stand_under_its_name():
