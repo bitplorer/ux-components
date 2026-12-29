@@ -68,6 +68,7 @@ The outer tag always has these three: `id`, `className=self.class_name` and `**s
   it is, also an empty list.
 - **`Content`** is the type of what is shown: a text, a tag or a component. A text is escaped. What goes into an attribute, such as
   `aria-label`, is `str`. So `label` is `str` in Badge and `Content` in TagsInput, where it is a `<label>`.
+  What one paint shows in several places, such as a separator, is `str` too: a tag can stand in one place only.
 - **Data of the app** (orders, comments, stock) is an input. If it changes, or is not the same for everybody, the app gives a
   function, `rows=my_rows`. It runs at each paint, since one object serves all visitors. For a list, `rows() if callable(rows) else rows`.
   For a `Content`, `isroutine(title)`: a tag is callable too.
