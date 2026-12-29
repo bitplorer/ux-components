@@ -37,11 +37,18 @@ class Gate(Login):
         return self.Accept(7)
 
 
+class Code(Otp):
+    id = "otp"
+
+    def on_verify(self, code):
+        return "This code is not valid." if code == "000000" else None
+
+
 _KITS = (
     ("formlayout", FormLayout, None),
     ("login", Gate, None),
     ("newsletter", Newsletter, None),
-    ("otp", Otp, None),
+    ("otp", Code, None),
     ("combobox", Combobox, None),
     ("command", Command, "command.open_pal"),
     ("chat", Chat, None),
@@ -229,7 +236,7 @@ def test_login_set_mode_does_not_inherit_another_controls_email():
 
 def test_used_otp_code_is_cleared():
     """Verify spends the code. The marker is gone, as Login.submit clears the password."""
-    rows = [row for row in _post_row("otp", Otp, None) if row["method"] == "verify"]
+    rows = [row for row in _post_row("otp", Code, None) if row["method"] == "verify"]
     assert len(rows) == 1
     assert rows[0]["status"] == 200, rows[0]["body"]
     assert "code" in rows[0]["missing"], rows[0]

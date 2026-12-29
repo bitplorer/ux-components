@@ -8,6 +8,8 @@ Style: edit the ``class_*`` Tailwind strings. No companion CSS.
 
 from __future__ import annotations
 
+import logging
+
 from ux_compose.component import Component
 from ux_compose.arrange import arrange_slots, wrap_in_card
 from ux_compose.arrange import build_heading
@@ -28,11 +30,13 @@ from ux_compose import (
     span,
 )
 
+logger = logging.getLogger(__name__)
+
 
 class Otp(Component):
     """One-time code. ``verify`` checks the posted digits; they are never stored.
 
-    Demo: any six digits verify except ``000000``. Override ``on_verify``.
+    Copy or subclass, and write ``on_verify()``. Until then every code is refused.
     """
 
     id = "otp"
@@ -56,7 +60,6 @@ class Otp(Component):
         "outline-none focus:border-stone-400 focus:bg-white focus:ring-2 "
         "focus:ring-stone-900/10 aria-[invalid=true]:border-rose-300"
     )
-    class_hint = "text-xs text-stone-400"
     class_submit = (
         "min-h-11 w-full cursor-pointer rounded-full border-0 bg-stone-800 "
         "px-5 text-sm font-semibold text-stone-50 hover:bg-stone-700"
@@ -76,13 +79,14 @@ class Otp(Component):
     dirty = MorphState("idle")
 
     def on_verify(self, code: str) -> str | None:
-        """Host seam. Return None to accept, or an error string.
+        """Host seam. Return None to accept, or an error string. Any other value refuses too.
 
-        Demo: ``000000`` is refused. Any other six digits pass.
+        Compare *code* with the one your app sent to this visitor. Your app also
+        limits the tries and how long a code is good: the card does neither.
+        Until this is written every code is refused.
         """
-        if code == "000000":
-            return "This code is not valid."
-        return None
+        logger.warning("%s.on_verify() is not written, so no code is accepted", type(self).__name__)
+        return "Checking codes is not set up yet."
 
     @staticmethod
     def _digits(raw) -> str:
@@ -125,10 +129,6 @@ class Otp(Component):
                     placeholder="••••••",
                     className=self.class_input,
                 ),
-                span(
-                    "Use 123456 in the demo. 000000 is refused.",
-                    className=self.class_hint,
-                ),
                 button(
                     "Verify",
                     type="submit",
@@ -146,11 +146,12 @@ class Otp(Component):
     @action(caps=("auth.otp",))
     def verify(self, code: str = ""):
         digits = self._digits(code)  # this request's code only; never stored
+        self.ok = False
         if len(digits) != 6:
             raise ValidationError("Check the code", fields={"code": "Enter all six digits."})
         refused = self.on_verify(digits)
-        if refused:
-            raise ValidationError("Check the code", fields={"code": refused})
+        if refused is not None:
+            raise ValidationError("Check the code", fields={"code": refused or "This code is not valid."})
         self.ok = True
         self._mark_dirty()
         return update_with(self, extra_ops=[notify("Code accepted")])

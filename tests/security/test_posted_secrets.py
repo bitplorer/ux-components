@@ -7,11 +7,10 @@ process.
 from __future__ import annotations
 
 from tests import visitor_flow
-from tests.security.test_kit_wire_fields import _KITS
+from tests.security.test_kit_wire_fields import _KITS, Code
 from tests.visitor_flow import PageTree, page_controls
 from ux_compose import App
 from ux_components.login import Login
-from ux_components.otp import Otp
 from ux_components.passwordfield import PasswordField
 
 _PASSWORD = "pw-SECRET-99"
@@ -62,7 +61,7 @@ def test_posted_password_is_absent_from_every_visitors_page():
 
 
 def test_posted_otp_code_is_absent_from_every_visitors_page():
-    asgi, inst = _serve(Otp)
+    asgi, inst = _serve(Code)
     ctrl = _control(asgi, "otp.verify")
     posted = _post(asgi, ctrl, {"code": _CODE})
     assert posted.status_code == 200, posted.text

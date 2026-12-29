@@ -154,8 +154,15 @@ def test_select_grouped_choose():
     assert 'data-value="oak"' in html
 
 
+class Code(Otp):
+    id = "otp"
+
+    def on_verify(self, code):
+        return None if code == "123456" else "This code is not valid."
+
+
 def test_otp_attach_and_verify():
-    app = _boot(Otp, strict_caps=False)
+    app = _boot(Code, strict_caps=False)
     with pytest.raises(ValidationError) as refused:
         app.dispatch("otp.verify", code="12")
     assert refused.value.fields == {"code": "Enter all six digits."}
@@ -174,7 +181,7 @@ def test_otp_attach_and_verify():
     assert "Code accepted" in html
     assert "The secret is cleared." in html
 
-    strict = _boot(Otp, strict_caps=True)
+    strict = _boot(Code, strict_caps=True)
     with pytest.raises(Exception):
         strict.dispatch("otp.verify", code="123456")
 

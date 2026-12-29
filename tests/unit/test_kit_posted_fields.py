@@ -46,7 +46,8 @@ def test_newsletter_posted_email_arrives():
 
 def test_otp_posted_code_arrives():
     app = _boot(Otp)
-    app.dispatch("otp.verify", code="123456")
+    with pytest.raises(ValidationError):  # no code is accepted with the plain card
+        app.dispatch("otp.verify", code="123456")
     assert "123456" not in repr(vars(app.behavior.get("otp")))  # never stored
 
 
