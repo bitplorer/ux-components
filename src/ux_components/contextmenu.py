@@ -98,6 +98,8 @@ class ContextMenu(Component):
             return None
         if not self.open:
             return update_with(self)  # this page still has it open
-        said = self.on_run(key) if self.on_run else "Not set up yet, so nothing was done."
+        if self.on_run is None:
+            return notify("Not set up yet, so nothing was done.")
+        said = self.on_run(key)
         self.open = False
         return notify(said) if said else None

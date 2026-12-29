@@ -28,6 +28,14 @@ def test_push_dismiss_and_clear():
     assert messages.items == []
 
 
+def test_the_next_id_is_kept_where_the_messages_are():
+    assert type(vars(Toast)["count"]) is type(vars(Toast)["items"])
+
+
+def test_no_place_for_a_message_keeps_none():
+    assert "Saved" not in page_of(Toast, _open, max_items=0)
+
+
 def test_the_live_region_is_there_before_the_first_message():
     assert 'aria-live="polite"' in page_of(Toast)
 

@@ -156,7 +156,9 @@ class ActionSheet(Component):
             return None
         if not self.open:
             return update_with(self)  # this page still has it open
-        said = self.on_pick(key) if self.on_pick else "Not set up yet, so nothing was done."
+        if self.on_pick is None:
+            return notify("Not set up yet, so nothing was done.")
+        said = self.on_pick(key)
         self.open = False
         return notify(said) if said else None
 
@@ -164,6 +166,8 @@ class ActionSheet(Component):
     def archive(self):
         if not self.open:
             return update_with(self)  # this page still has it open
-        said = self.on_archive() if self.on_archive else "Not set up yet, so nothing was done."
+        if self.on_archive is None:
+            return notify("Not set up yet, so nothing was done.")
+        said = self.on_archive()
         self.open = False
         return notify(said) if said else None

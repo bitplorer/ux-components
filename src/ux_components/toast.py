@@ -2,18 +2,18 @@
 
 ``push`` adds one. The button signs its message (sealed args), so a visitor cannot change it.
 A message that goes by itself is ``notify("Saved")`` of ux_compose, without a component.
-State, for each visitor: ``items``, the messages with their ids. ``count`` gives the ids. Caps: none.
+State, for each visitor: ``items``, the messages with their ids. ``count`` gives the next id. Caps: none.
 A11y: a live region, so a screen reader says a new message. It does not take the focus.
 """
 
 from collections.abc import Mapping, Sequence
 
-from ux_compose import Component, MorphState, RefState, action, bind, button, li, span, ul
+from ux_compose import Component, MorphState, action, bind, button, li, span, ul
 
 
 class Toast(Component):
     items = MorphState(())
-    count = RefState(0)
+    count = MorphState(0)  # kept with the messages: an id must not come twice
 
     def __init__(
         self,
@@ -80,7 +80,8 @@ class Toast(Component):
     def push(self, message: str = ""):
         if not message:
             return
-        self.items = [*self.items, [str(self.count), message[:200]]][-self.max_items:]
+        items = [*self.items, [str(self.count), message[:200]]]
+        self.items = items[max(0, len(items) - self.max_items):]
         self.count += 1
 
     @action

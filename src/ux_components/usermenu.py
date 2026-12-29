@@ -1,18 +1,16 @@
 """Who is signed in, with links and a button to sign out.
 
-State: ``open``, for each visitor. Caps: ``auth.logout`` on ``sign_out``.
+State: none. Caps: ``auth.logout`` on ``sign_out``.
 A11y (APG Disclosure): the button says if the panel is open. Tab goes from one entry to the next.
-Escape or a click outside closes it.
+It is the browser's own popover: Escape or a click outside closes it, and the next page starts with it closed.
 """
 
 from collections.abc import Callable, Mapping, Sequence
 
-from ux_compose import Component, Content, MorphState, a, action, bind, button, div, sign_out, span
+from ux_compose import Component, Content, a, action, bind, button, div, sign_out, span
 
 
 class UserMenu(Component):
-    open = MorphState(False)
-
     def __init__(
         self,
         name: str | Callable[[], str] = "Name",
@@ -22,7 +20,7 @@ class UserMenu(Component):
         on_sign_out: Callable[[], None] | None = None,
         *,
         id: str = "",
-        class_name: str = "relative z-20 w-full max-w-72 text-stone-900",
+        class_name: str = "w-full max-w-72 text-stone-900",
         class_trigger: str = (
             "flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-2xl "
             "border border-stone-200 bg-stone-50 px-3 py-1.5 text-left text-sm"
@@ -32,8 +30,8 @@ class UserMenu(Component):
         ),
         class_email: str = "block text-xs text-stone-500",
         class_menu: str = (
-            "absolute left-0 right-0 top-[calc(100%+0.35rem)] z-30 flex flex-col "
-            "rounded-2xl border border-stone-200 bg-white p-1.5 shadow-lg"
+            "inset-auto m-0 mt-1.5 w-[anchor-size(width)] [position-area:bottom_center] flex-col "
+            "rounded-2xl border border-stone-200 bg-white p-1.5 text-stone-900 shadow-lg open:flex"
         ),
         class_item: str = (
             "flex min-h-11 items-center rounded-xl px-3.5 text-sm text-inherit no-underline hover:bg-stone-100"
@@ -47,7 +45,8 @@ class UserMenu(Component):
         """``name`` and ``email``: a function for the visitor of this request, such as one that asks ``current_user()``.
 
         ``items``: (address, what the link shows). The button signs out of the whole app with ``sign_out()``.
-        ``on_sign_out()`` runs before that, such as for a sign-in of your own. It needs the Cap ``auth.logout``.
+        ``on_sign_out()`` runs before that. With an AuthenticationMiddleware of your own ``sign_out()`` fails:
+        sign out there, and do not use this component. It needs the Cap ``auth.logout``.
         """
         super().__init__(id=id)
         self.name = name
@@ -65,7 +64,7 @@ class UserMenu(Component):
         self.attrs = attrs or {}
 
     def render(self):
-        trigger_id, menu_id = f"{self.id}-trigger", f"{self.id}-menu"
+        menu_id = f"{self.id}-menu"
         name = self.name() if callable(self.name) else self.name
         email = self.email() if callable(self.email) else self.email
         return div(
@@ -73,32 +72,23 @@ class UserMenu(Component):
                 span(name[:1].upper(), className=self.class_mark, aria_hidden="true"),
                 span(name, span(email, className=self.class_email) if email else ""),
                 type="button",
-                id=trigger_id,
                 className=self.class_trigger,
-                aria_expanded="true" if self.open else "false",
-                aria_controls=menu_id,
-                **bind(self.toggle),
+                popovertarget=menu_id,
             ),
             div(
                 *[a(shown, href=href, className=self.class_item) for href, shown in self.items],
                 button(self.sign_out_label, type="button", className=self.class_sign_out, **bind(self.sign_out)),
                 id=menu_id,
                 className=self.class_menu,
-                data_channel_popover=trigger_id,
-            ) if self.open else "",
+                popover="auto",
+            ),
             id=self.id,
             className=self.class_name,
             **self.attrs,
         )
 
-    @action
-    def toggle(self):
-        self.open = not self.open
-
     @action(caps=("auth.logout",))
     def sign_out(self):
-        # Also from an old page with the panel closed: refused, the visitor would stay signed in.
         if self.on_sign_out:
             self.on_sign_out()
-        self.open = False
         return sign_out()

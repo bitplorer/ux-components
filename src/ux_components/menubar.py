@@ -111,6 +111,8 @@ class Menubar(Component):
             return None
         if menu != self.open:
             return update_with(self)  # this page still has it open
-        said = self.on_run(menu, item) if self.on_run else "Not set up yet, so nothing was done."
+        if self.on_run is None:
+            return notify("Not set up yet, so nothing was done.")
+        said = self.on_run(menu, item)
         self.open = ""
         return notify(said) if said else None

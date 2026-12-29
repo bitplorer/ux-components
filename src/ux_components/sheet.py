@@ -53,7 +53,8 @@ class Sheet(Component):
         attrs: Mapping[str, object] | None = None,
     ) -> None:
         """``title`` and ``body`` may be a function: it gets ``which`` at each paint, and gives what to show.
-        ``which`` comes from the visitor's request, so check there what this visitor may see.
+        ``which`` comes from the visitor's request, so check there what this visitor may see, and give a text for
+        one that is gone: the panel needs a paint to be closed.
 
         ``trigger=""``: no button of its own. The page has one, with ``bind(filters.open_sheet, which=...)``
         for ``filters = Sheet(id="filters", ...)``, the object that was added to the app.

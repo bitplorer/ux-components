@@ -13,11 +13,9 @@ from ux_components.fab import Fab
 from ux_components.hovercard import HoverCard
 from ux_components.menubar import Menubar
 from ux_components.multiselect import MultiSelect
-from ux_components.navmenu import NavMenu
 from ux_components.popover import Popover
 from ux_components.select import Select
 from ux_components.tooltip import Tooltip
-from ux_components.usermenu import UserMenu
 
 # widget: (opens it, its args)
 KIT = {
@@ -28,11 +26,9 @@ KIT = {
     HoverCard: ("toggle", {}),
     Menubar: ("open_menu", {"key": "two"}),
     MultiSelect: ("toggle_open", {}),
-    NavMenu: ("toggle", {}),
     Popover: ("toggle", {}),
     Select: ("toggle", {}),
     Tooltip: ("toggle", {}),
-    UserMenu: ("toggle", {}),
 }
 
 

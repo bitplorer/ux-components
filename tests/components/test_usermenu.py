@@ -4,13 +4,9 @@ from ux_components.usermenu import UserMenu
 from ux_compose import Component, action, bind, button, current_user, div, sign_in
 
 
-def _open(app, component):
-    app.dispatch(f"{component.id}.toggle")
-
-
 def test_inputs():
-    check_inputs(UserMenu, _open, items=lambda x: {"items": [("/one", x)]}, class_email=lambda x: {"class_email": x, "email": "a"})
-    page = page_of(UserMenu, _open, name=lambda: "Ada", email=lambda: "ada@example.test", items=[("/me", "Profile")])
+    check_inputs(UserMenu, items=lambda x: {"items": [("/one", x)]}, class_email=lambda x: {"class_email": x, "email": "a"})
+    page = page_of(UserMenu, name=lambda: "Ada", email=lambda: "ada@example.test", items=[("/me", "Profile")])
     assert "Ada" in page and "ada@example.test" in page and 'href="/me"' in page
 
 
@@ -29,7 +25,7 @@ class Desk(Component):
         return sign_in(7)
 
 
-def test_the_button_signs_out_of_the_whole_app_also_from_an_old_page():
+def test_the_button_signs_out_of_the_whole_app_also_from_an_older_page():
     ran.clear()
     app, asgi, _ = boot(Desk)
     app.add(menu)
@@ -37,10 +33,8 @@ def test_the_button_signs_out_of_the_whole_app_also_from_an_old_page():
     assert "user None" in page
     cookie = next_cookie(cookie, browser_post(asgi, cookie, "desk.enter"))
     assert "user 7" in visit(asgi, cookie)[1]
-    assert browser_post(asgi, cookie, "usermenu.toggle").status_code == 200
     old_page = browser_intent(visit(asgi, cookie)[1], "usermenu.sign_out")
-    browser_post(asgi, cookie, "usermenu.toggle")
-    assert "usermenu.sign_out" not in visit(asgi, cookie)[1]  # closed in another tab
+    visit(asgi, cookie)  # another tab
     out = post(asgi, cookie, old_page)
     assert out.json()["ops"] == [{"op": "reload"}] and ran == [7]
     assert "user None" in visit(asgi, next_cookie(cookie, out))[1]
