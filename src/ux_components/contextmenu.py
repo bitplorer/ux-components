@@ -1,170 +1,101 @@
-"""Drop-in context menu — click or longpress on the same control.
+"""A menu that opens on a click or a long press on something.
 
-Host seam: constructor slots or a subclass. ``render(slot=...)`` is for that render only.
-Accepted: ``items`` (same type as the matching class const / attr); ``shell`` (bool; ``False`` renders only the interactive unit, no demo kicker/title/lede card).
-Instance attrs win over class consts.
-Style: edit the ``class_*`` Tailwind strings. No companion CSS.
-
-MorphState: ``open``, ``dirty``. RefState: ``ran``. Caps: none.
-A11y (APG Menu): trigger ``aria-haspopup=menu`` ``aria-expanded``
-``aria-controls``; panel ``role=menu`` ``menuitem``. Escape or a click outside closes it,
-and so does the trigger.
-Longpress lives on the *trigger*, not the host, so menu items do not
-inherit it. The menu is a floating panel (list-none), not a native tab/list.
+State: ``open``, for each visitor. Caps: none.
+A11y (APG Menu): the thing is a button that says if its menu is open. Tab goes from one item to the
+next. Escape, a click outside or another click on the button closes the menu.
 """
 
-from __future__ import annotations
+from collections.abc import Callable, Mapping, Sequence
 
-from ux_compose.component import Component
-from ux_compose.arrange import arrange_slots, wrap_in_card
-from ux_compose import (
-    MorphState,
-    RefState,
-    action,
-    bind,
-    notify,
-    update_with,
-    button,
-    div,
-    h2,
-    li,
-    p,
-    span,
-    ul,
-)
-
-
-def _plan(name: str, target: str, *, ms: int = 120):
-    try:
-        from ux_compose import scene, rise
-
-        if scene is None or rise is None:
-            return None
-        return scene(name).enter(target, rise.enter(ms=ms))
-    except Exception:
-        return None
+from ux_compose import Component, Content, MorphState, action, bind, button, div, notify
 
 
 class ContextMenu(Component):
-    """Hold or click the canvas. Items are named keys."""
-
-    id = "contextmenu"
-    _SEAMS = {'items': 'ITEMS'}
-
-    class_card = (
-        "[grid-area:card] self-start relative mx-auto flex w-full max-w-xl flex-col gap-4 rounded-3xl border "
-        "border-stone-200 bg-white p-6 text-stone-900 shadow-sm"
-    )
-    class_kicker = "text-xs font-medium uppercase tracking-widest text-stone-400"
-    class_title = "m-0 font-serif text-2xl font-semibold tracking-tight"
-    class_lede = "m-0 text-sm leading-relaxed text-stone-500"
-    class_stage = "relative"
-    class_canvas = (
-        "flex min-h-40 w-full cursor-pointer flex-col items-center justify-center gap-1 "
-        "rounded-2xl border border-dashed border-stone-300 bg-stone-50 px-4 text-center "
-        "select-none"
-    )
-    class_menu = (
-        "absolute left-1/2 top-1/2 z-30 m-0 flex w-56 list-none "
-        "-translate-x-1/2 -translate-y-1/2 flex-col rounded-2xl "
-        "border border-stone-200 bg-white p-1.5 shadow-xl"
-    )
-    class_item = "m-0 block list-none p-0"
-    class_row = (
-        "flex min-h-11 w-full cursor-pointer items-center rounded-xl border-0 "
-        "bg-transparent px-3 text-left text-sm text-stone-900 hover:bg-stone-100 "
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900/15"
-    )
-    class_choice = "m-0 text-sm text-stone-500"
-
-    ITEMS = (
-        ("rename", "Rename"),
-        ("duplicate", "Duplicate"),
-        ("inspect", "Inspect"),
-    )
-
     open = MorphState(False)
-    ran = RefState("")
-    dirty = MorphState("idle")
 
-    def on_run(self, key: str) -> str:
-        return key.replace("-", " ")
+    def __init__(
+        self,
+        items: Sequence[tuple[str, Content]] = (("one", "One"), ("two", "Two")),
+        trigger: Content = "Hold or click",
+        label: str = "Actions",
+        on_run: Callable[[str], str | None] | None = None,
+        *,
+        id: str = "",
+        class_name: str = "relative w-full text-stone-900",
+        class_trigger: str = (
+            "flex min-h-40 w-full cursor-pointer select-none flex-col items-center justify-center gap-1 "
+            "rounded-2xl border border-dashed border-stone-300 bg-stone-50 px-4 text-center text-sm"
+        ),
+        class_menu: str = (
+            "absolute left-1/2 top-1/2 z-30 flex w-56 -translate-x-1/2 -translate-y-1/2 flex-col "
+            "rounded-2xl border border-stone-200 bg-white p-1.5 shadow-xl"
+        ),
+        class_item: str = (
+            "flex min-h-11 w-full cursor-pointer items-center rounded-xl border-0 "
+            "bg-transparent px-3 text-left text-sm text-stone-900 hover:bg-stone-100 "
+            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900/15"
+        ),
+        attrs: Mapping[str, object] | None = None,
+    ) -> None:
+        """``items``: (key, what the item shows). ``trigger``: what the menu belongs to, such as a picture.
 
-    def _mark_dirty(self):
-        self.dirty = "b" if self.dirty == "a" else "a"
+        ``on_run(key)`` does the work, with a key of ``items``. It needs no right, so check there what this
+        visitor may do. A text that it returns is shown as a notice.
+        """
+        super().__init__(id=id)
+        self.items = items
+        self.trigger = trigger
+        self.label = label
+        self.on_run = on_run
+        self.class_name = class_name
+        self.class_trigger = class_trigger
+        self.class_menu = class_menu
+        self.class_item = class_item
+        self.attrs = attrs or {}
 
-    def render(self, *, shell=None, **slots):
-        arrange_slots(self, seams=getattr(self, '_SEAMS', {}), shell=shell, **slots)
-        is_open = bool(self.open)
-        ran = str(self.ran or "")
-        menu_id = f"{self.id}-menu"
-        layer = []
-        if is_open:
-            rows = [
-                li(
-                    button(
-                        label,
-                        type="button",
-                        role="menuitem",
-                        className=self.class_row,
-                        **bind(self.run, key=key),
-                    ),
-                    className=self.class_item,
-                )
-                for key, label in self.ITEMS
-            ]
-            layer = [ul(*rows, id=menu_id, data_channel_popover=f"{self.id}-trigger", className=self.class_menu, role="menu")]
-        return wrap_in_card(self,
-            p(
-                "The trigger accepts both pointers. Items stay on click only.",
-                className=self.class_lede,
+    def render(self):
+        trigger_id, menu_id = f"{self.id}-trigger", f"{self.id}-menu"
+        rows = [
+            button(shown, type="button", role="menuitem", className=self.class_item, **bind(self.run, key=key))
+            for key, shown in self.items
+        ]
+        return div(
+            button(
+                self.trigger,
+                type="button",
+                id=trigger_id,
+                className=self.class_trigger,
+                aria_haspopup="menu",
+                aria_expanded="true" if self.open else "false",
+                aria_controls=menu_id,
+                data_channel_on="click longpress delay:480",  # not on the outer tag: the items would get it too
+                **bind(self.close if self.open else self.open_menu),
             ),
-            p(f"Ran · {ran}" if ran else "No command yet.", className=self.class_choice),
             div(
-                button(
-                    span("Hold · or click", className="text-sm font-medium text-stone-700"),
-                    span("Opens the same menu.", className="text-xs text-stone-400"),
-                    type="button",
-                    id=f"{self.id}-trigger",
-                    className=self.class_canvas,
-                    aria_haspopup="menu",
-                    aria_expanded="true" if is_open else "false",
-                    aria_controls=menu_id,
-                    data_channel_on="click longpress delay:480",
-                    **bind(self.close if is_open else self.open_menu),
-                ),
-                *layer,
-                className=self.class_stage,
-            ),
+                *rows,
+                id=menu_id,
+                className=self.class_menu,
+                role="menu",
+                aria_label=self.label,
+                data_channel_popover=trigger_id,
+            ) if self.open else "",
             id=self.id,
-            className=self.class_card,
-            role="region",
-            data_open="1" if is_open else "0",
-            data_channel_id=self.id,
-            heading=(
-                span("Hold or click", className=self.class_kicker),
-                h2("Context menu", className=self.class_title),
-            ),
+            className=self.class_name,
+            **self.attrs,
         )
 
-    @action(caps=())
+    @action
     def open_menu(self):
         self.open = True
-        self._mark_dirty()
-        return update_with(self, _plan("ctx-open", f"#{self.id}"))
 
-    @action(caps=())
+    @action
     def close(self):
         self.open = False
-        self._mark_dirty()
-        return update_with(self)
 
-    @action(caps=())
+    @action
     def run(self, key: str = ""):
-        keys = {row[0] for row in self.ITEMS}
-        if key not in keys:
-            return update_with(self)
-        self.ran = key
+        if key not in {known for known, _ in self.items}:
+            return None
+        said = self.on_run(key) if self.on_run else "Not set up yet, so nothing was done."
         self.open = False
-        self._mark_dirty()
-        return update_with(self, extra_ops=[notify(self.on_run(key))])
+        return notify(said) if said else None

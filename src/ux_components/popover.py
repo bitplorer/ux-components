@@ -1,108 +1,77 @@
-"""Drop-in popover — non-modal disclosure anchored to a trigger.
+"""A small panel at a button. The page around it stays usable.
 
-Host seam: constructor slots or a subclass. ``render(slot=...)`` is for that render only.
-Accepted: ``title``, ``body``, ``trigger`` (str — panel/trigger copy);
-``shell`` (bool; ``False`` renders only the interactive unit, no demo kicker/title/lede card).
-Instance attrs win over class consts.
-Style: edit the ``class_*`` Tailwind strings. No companion CSS.
-
-MorphState: ``open``. Caps: none. A11y (APG Popover): trigger
-``aria-expanded`` ``aria-controls`` ``aria-haspopup=dialog``. Panel
-``role=dialog`` without ``aria-modal`` (non-modal). Escape or a click outside closes it.
-Not OverlayEdge — no focus trap; dialogs own that.
+State: ``open``, for each visitor. Caps: none.
+A11y (APG Disclosure): the button says if the panel is open and which one it is. The panel is a
+``dialog`` that is not modal, named by its title. Escape or a click outside closes it.
 """
 
-from __future__ import annotations
+from collections.abc import Mapping
 
-from ux_compose.component import Component
-from ux_compose.arrange import arrange_slots, wrap_in_card
-from ux_compose.arrange import build_heading
-from ux_compose import (
-    MorphState,
-    action,
-    bind,
-    update_with,
-    button,
-    div,
-    h2,
-    p,
-    span,
-)
+from ux_compose import Component, Content, MorphState, action, bind, button, div, h2
 
 
 class Popover(Component):
-    """Light overlay. Presence is MorphState. Resting trigger stays in flow."""
-
-    id = "popover"
-    _SEAMS = {"title": "TITLE", "body": "BODY", "trigger": "TRIGGER"}
-
-    class_card = (
-        "[grid-area:card] self-start relative mx-auto flex w-full max-w-xl flex-col gap-4 "
-        "rounded-3xl border border-stone-200 bg-white p-6 text-stone-900 shadow-sm"
-    )
-    class_kicker = "text-xs font-medium uppercase tracking-widest text-stone-400"
-    class_title = "m-0 font-serif text-2xl font-semibold tracking-tight"
-    class_lede = "m-0 text-sm leading-relaxed text-stone-500"
-    class_btn = (
-        "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
-        "border-0 bg-stone-800 px-5 text-sm font-medium text-stone-50 hover:bg-stone-700"
-    )
-    class_wrap = "relative z-20 inline-flex"
-    class_panel = (
-        "absolute left-0 top-[calc(100%+0.5rem)] z-30 w-72 rounded-2xl border "
-        "border-stone-200 bg-white p-4 shadow-lg"
-    )
-    class_sr = "sr-only"
-
-    TITLE = "Winter restock"
-    BODY = "Linen and oak land Thursday. Closing is public Morph."
-    TRIGGER = "What's new"
-
     open = MorphState(False)
 
-    def content(self):
-        """Host seam. A component or tags to stand here instead of ``body``: docs/guides/UI.md of ux-compose."""
-        return None
+    def __init__(
+        self,
+        title: Content = "Title",
+        body: Content = "Text",
+        trigger: Content = "Open",
+        *,
+        id: str = "",
+        class_name: str = "relative z-20 inline-flex",
+        class_trigger: str = (
+            "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
+            "border-0 bg-stone-800 px-5 text-sm font-medium text-stone-50 hover:bg-stone-700"
+        ),
+        class_panel: str = (
+            "absolute left-0 top-[calc(100%+0.5rem)] z-30 w-72 rounded-2xl border "
+            "border-stone-200 bg-white p-4 text-stone-900 shadow-lg"
+        ),
+        class_title: str = "m-0 text-sm font-semibold",
+        class_body: str = "mt-1 text-sm leading-relaxed text-stone-500",
+        attrs: Mapping[str, object] | None = None,
+    ) -> None:
+        """``body``: a text, tags or a component, such as a form."""
+        super().__init__(id=id)
+        self.title = title
+        self.body = body
+        self.trigger = trigger
+        self.class_name = class_name
+        self.class_trigger = class_trigger
+        self.class_panel = class_panel
+        self.class_title = class_title
+        self.class_body = class_body
+        self.attrs = attrs or {}
 
-    def render(self, *, shell=None, **slots):
-        arrange_slots(self, seams=getattr(self, '_SEAMS', {}), shell=shell, **slots)
-        is_open = bool(self.open)
-        title_id = f"{self.id}-title"
-        content = self.content() if is_open else None
-        panel = (
+    def render(self):
+        trigger_id, panel_id, title_id = f"{self.id}-trigger", f"{self.id}-panel", f"{self.id}-title"
+        return div(
+            button(
+                self.trigger,
+                type="button",
+                id=trigger_id,
+                className=self.class_trigger,
+                aria_expanded="true" if self.open else "false",
+                aria_haspopup="dialog",
+                aria_controls=panel_id,
+                **bind(self.toggle),
+            ),
             div(
-                h2(self.TITLE, id=title_id, className="m-0 text-sm font-semibold"),
-                p(self.BODY, className=self.class_lede + " mt-1") if content is None else content,
-                id=f"{self.id}-panel",
-                data_channel_popover=f"{self.id}-trigger",
+                h2(self.title, id=title_id, className=self.class_title),
+                div(self.body, className=self.class_body),
+                id=panel_id,
                 className=self.class_panel,
                 role="dialog",
                 aria_labelledby=title_id,
-            )
-            if is_open else span("", className=self.class_sr)
-        )
-        return wrap_in_card(self,
-            div(
-                button(
-                    self.TRIGGER,
-                    type="button",
-                    id=f"{self.id}-trigger",
-                    className=self.class_btn,
-                    aria_expanded="true" if is_open else "false",
-                    aria_haspopup="dialog",
-                    aria_controls=f"{self.id}-panel",
-                    **bind(self.toggle),
-                ),
-                panel,
-                className=self.class_wrap,
-            ),
+                data_channel_popover=trigger_id,
+            ) if self.open else "",
             id=self.id,
-            className=self.class_card,
-            data_open="1" if is_open else "0",
-            heading=build_heading("Hint", "A quiet note", "Not a modal. Focus stays in the page.", owner=self),
+            className=self.class_name,
+            **self.attrs,
         )
 
-    @action(caps=())
+    @action
     def toggle(self):
-        self.open = not bool(self.open)
-        return update_with(self)
+        self.open = not self.open
