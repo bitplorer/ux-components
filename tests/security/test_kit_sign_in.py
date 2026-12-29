@@ -77,6 +77,16 @@ def test_only_none_accepts_a_code(card, code):
             assert bool(inst.ok) is good
 
 
+@pytest.mark.parametrize("card, code", [(Otp, "12345\u00b2"), (Otp, "12345\u0966"), (OtpGate, "246\u00b2")])
+def test_on_verify_gets_only_the_digits_0_to_9(card, code):
+    asked = []
+    mine = type("Mine", (card,), {"id": card.id, "on_verify": lambda self, code: asked.append(code)})
+    _app, asgi, _inst = boot(mine)
+    cookie, _ = visit(asgi)
+    r = browser_post(asgi, cookie, f"{card.id}.verify", typed={"code": code})
+    assert r.status_code == 422 and "Enter all" in r.text and asked == []
+
+
 def test_nobody_signs_in_until_authenticate_is_written(caplog):
     _app, asgi, _inst = boot(Login)
     cookie, _ = visit(asgi)

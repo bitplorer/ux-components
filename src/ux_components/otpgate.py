@@ -85,7 +85,7 @@ class OtpGate(Component):
 
     @action(caps=("auth.verify",))
     def verify(self, code: str = ""):
-        digits = "".join(ch for ch in str(code or "") if ch.isdigit())[:4]  # this request only
+        digits = "".join(ch for ch in str(code or "") if ch in "0123456789")[:4]  # this request only
         self.ok = False
         if len(digits) != 4:
             raise ValidationError("Check the code", fields={"code": "Enter all four digits."})
