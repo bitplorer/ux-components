@@ -110,7 +110,7 @@ CASES = [
     (MultiSelect, [("multiselect.toggle_open", {}, {}), ("multiselect.toggle", {"key": "one"}, {}),
                    ("multiselect.toggle", {"key": "two"}, {})], _on('aria-selected="true"', "key", "two")),
     (DataTable, [("table.toggle_row", {"sku": "oak-02"}, {}), ("table.toggle_row", {"sku": "wool-03"}, {})], "2 selected"),
-    (Table, [("table.toggle_row", {"key": "one"}, {}), ("table.toggle_row", {"key": "two"}, {})], "2 selected"),
+    (Table, [("table.select_row", {"key": "one"}, {}), ("table.select_row", {"key": "two"}, {})], "2 selected"),
     (ColorPicker, [("colorpicker.set_field", {}, {"hex": "#123abc"})], "#123abc"),
     (DateField, [("datefield.set_window", {"key": "week"}, {})], "2026-08-27"),
     (InlineEdit, [("inline.edit", {}, {}), ("inline.save", {}, {"text": "Zzshirt"})], "Zzshirt"),
@@ -322,7 +322,7 @@ def test_table_stores_the_keys_of_rows_not_rows(tmp_path):
     rows = (("oak-02", ("Serving board", "zz72")), ("wool-03", ("Throw", "zz96")))
     _app, asgi, _inst = visitor_flow.boot(Table(rows=rows), "TableStore")
     alice, _ = visitor_flow.visit(asgi)
-    alice = _click(asgi, alice, "table.toggle_row", {"key": "oak-02"})
+    alice = _click(asgi, alice, "table.select_row", {"key": "oak-02"})
     page = visitor_flow.visit(asgi, alice)[1]
     assert "1 selected" in page and "zz96" in page
     store = b"".join(p.read_bytes() for p in tmp_path.glob("state.sqlite*"))

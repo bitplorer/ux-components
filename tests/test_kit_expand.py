@@ -189,10 +189,10 @@ def test_a11y_smoke_roles_and_labels():
     assert 'role="checkbox"' in table
     assert "aria-checked" in table
     assert 'aria-label="Select One"' in table
-    assert "table.toggle_all" in table
-    assert "table.toggle_row" in table
+    assert "table.select_all" in table
+    assert "table.select_row" in table
     row_tag = table[table.find('id="row-oak-02"'):table.find(">", table.find('id="row-oak-02"'))]
-    assert "table.toggle_row" not in row_tag
+    assert "table.select_row" not in row_tag
 
     login = _html(app, "login")
     assert 'for="login-email"' in login or "html_for" in login
@@ -261,13 +261,13 @@ def test_a11y_smoke_roles_and_labels():
 def test_table_row_click_is_not_select_all():
     Table = _cls("table")
     app = _boot(Table, strict_caps=False)
-    app.dispatch("table.toggle_row", key="two")
+    app.dispatch("table.select_row", key="two")
     inst = app.behavior.get("table")
     assert tuple(inst.selected or ()) == ("two",)
-    app.dispatch("table.toggle_all")
+    app.dispatch("table.select_all")
     selected = set(inst.selected or ())
     assert selected == {"one", "two", "three"}
-    app.dispatch("table.toggle_row", key="two")
+    app.dispatch("table.select_row", key="two", on=False)
     assert "two" not in set(inst.selected or ())
     assert "one" in set(inst.selected or ())
     html = _html(app, "table")
@@ -275,10 +275,10 @@ def test_table_row_click_is_not_select_all():
     assert 'id="table-two"' in html
     assert 'role="checkbox"' in html
     assert 'aria-checked="true"' in html
-    assert "table.toggle_all" in html
-    assert "table.toggle_row" in html
+    assert "table.select_all" in html
+    assert "table.select_row" in html
     row_tag = html[html.find('id="table-two"'):html.find(">", html.find('id="table-two"'))]
-    assert "table.toggle_row" not in row_tag
+    assert "table.select_row" not in row_tag
 
 
 @pytest.mark.skipif(not HAS_DOM, reason="ux-dom")
