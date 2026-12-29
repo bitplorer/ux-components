@@ -42,18 +42,6 @@ pricingsection
 testimonials
 
 # Batch 4: layout
-appshell
-bottomnav
-carousel
-descriptionlist
-fieldset
-masterdetail
-navbar
-resizable
-scrollarea
-separator
-sidebar
-toolbar
 
 # Batch 5: data
 avatar

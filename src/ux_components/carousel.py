@@ -1,230 +1,118 @@
-"""Drop-in carousel — named slides, never a quantity MorphState.
+"""One slide of a few, with buttons and dots to go to another one.
 
-Host seam: constructor slots or a subclass. ``render(slot=...)`` is for that render only.
-Accepted: ``slides`` (same type as the matching class const / attr); ``shell`` (bool; ``False`` renders only the interactive unit, no demo kicker/title/lede card).
-Instance attrs win over class consts.
-Style: edit the ``class_*`` Tailwind strings. No companion CSS.
-
-Live: the root ``id`` is the region. Channel picks it up.
-Host ``swipe.horizontal``. Prev accepts ``click swipe.right``,
-Next accepts ``click swipe.left`` — same synthesizer as PullRefresh,
-no extra JS and no second attribute family.
-
-Chrome: Prev / Next sit on the stage (left / right), not in a wrapping
-rail. Dots overlay the stage on a locked height so unequal title wrap
-cannot shift the rail. One thumb translates across equal slots — the
-active pip coalesces into the next, it does not jump.
+State: ``value``, the key of the slide, for each visitor. Caps: none.
+A11y (APG Carousel): a region named ``label``. A screen reader says the new slide. The dot of this slide is
+marked. A swipe to the left or right does the same as the two buttons.
 """
 
-from __future__ import annotations
+from collections.abc import Callable, Mapping, Sequence
 
-from ux_compose.component import Component
-from ux_compose.arrange import arrange_slots, wrap_in_card
-from ux_compose import (
-    MorphState,
-    action,
-    bind,
-    notify,
-    update_with,
-    button,
-    div,
-    h2,
-    p,
-    path,
-    span,
-    svg,
-)
-
-
-def _chevron(direction: str):
-    """24px stroke chevron. ``direction`` is ``left`` or ``right``."""
-    d = "M15 6 9 12l6 6" if direction == "left" else "M9 6l6 6-6 6"
-    return svg(
-        path(
-            d=d,
-            fill="none",
-            stroke="currentColor",
-            **{
-                "stroke-width": "1.75",
-                "stroke-linecap": "round",
-                "stroke-linejoin": "round",
-            },
-        ),
-        **{
-            "viewBox": "0 0 24 24",
-            "aria-hidden": "true",
-            "focusable": "false",
-        },
-        className="pointer-events-none block h-5 w-5",
-    )
+from ux_compose import Component, Content, MorphState, action, bind, button, div, notify, span
 
 
 class Carousel(Component):
-    """One named slide at a time.
+    value = MorphState("")
 
-    ``SLIDES`` is ``(key, kicker, title, body)``. Override on the copy.
+    def __init__(
+        self,
+        items: Sequence[tuple[str, str, Content]] = (
+            ("one", "One", "The first slide"),
+            ("two", "Two", "The second slide"),
+            ("three", "Three", "The third slide"),
+        ),
+        value: str = "",
+        label: str = "Slides",
+        back_label: str = "Previous slide",
+        next_label: str = "Next slide",
+        on_change: Callable[[str], str | None] | None = None,
+        *,
+        id: str = "",
+        class_name: str = (
+            "relative h-72 w-full min-w-0 touch-pan-y select-none overflow-hidden rounded-2xl bg-stone-50 text-stone-900"
+        ),
+        class_slide: str = "h-full overflow-y-auto px-16 pb-14 pt-8",
+        class_back: str = (
+            "absolute left-3 top-1/2 inline-flex size-11 -translate-y-1/2 cursor-pointer items-center justify-center "
+            "rounded-full border-0 bg-white text-xl text-stone-900 shadow-sm hover:shadow"
+        ),
+        class_next: str = (
+            "absolute right-3 top-1/2 inline-flex size-11 -translate-y-1/2 cursor-pointer items-center justify-center "
+            "rounded-full border-0 bg-white text-xl text-stone-900 shadow-sm hover:shadow"
+        ),
+        class_dots: str = "absolute inset-x-0 bottom-1 flex justify-center",
+        class_dot: str = (
+            "group inline-flex h-11 w-7 cursor-pointer items-center justify-center border-0 bg-transparent p-0"
+        ),
+        class_pip: str = "block h-2 w-2 rounded-full bg-stone-400 group-aria-[current=true]:w-5 group-aria-[current=true]:bg-stone-800",
+        attrs: Mapping[str, object] | None = None,
+    ) -> None:
+        """``items``: (key, name of the slide, the slide). ``value``: the key each visitor starts with, ``""`` for the first.
 
-    Swipe on the stage is a synthesizer: finger or pointer, same Intent
-    path as Prev / Next. Dots are named jumps. Each pip keeps a fixed
-    slot. The thumb is one node (``{id}-thumb``) whose transform morphs,
-    so the pill slides instead of the active class jumping. Stage height
-    is locked; the rail overlays it, so wrap cannot translate the dots.
-    """
+        ``on_change(key)`` runs after a move, which needs no Cap. A text that it returns is shown as a notice.
+        """
+        super().__init__(id=id)
+        self.items = items
+        self.value = value
+        self.label = label
+        self.back_label = back_label
+        self.next_label = next_label
+        self.on_change = on_change
+        self.class_name = class_name
+        self.class_slide = class_slide
+        self.class_back = class_back
+        self.class_next = class_next
+        self.class_dots = class_dots
+        self.class_dot = class_dot
+        self.class_pip = class_pip
+        self.attrs = attrs or {}
 
-    id = "carousel"
-    _SEAMS = {'slides': 'SLIDES'}
-
-    class_card = (
-        "[grid-area:card] relative mx-auto flex w-full min-w-0 max-w-xl flex-col gap-4 self-start "
-        "overflow-hidden rounded-3xl border border-stone-200 bg-white p-5 text-stone-900 shadow-sm"
-    )
-    class_kicker = "text-xs font-medium uppercase tracking-widest text-stone-400"
-    class_title = "m-0 font-serif text-3xl font-semibold tracking-tight"
-    class_lede = "m-0 max-w-sm text-sm leading-relaxed text-stone-500"
-    class_stage = (
-        "relative flex h-72 touch-pan-y select-none flex-col justify-end overflow-hidden "
-        "rounded-2xl bg-stone-50 px-16 pb-14 pt-8"
-    )
-    class_copy = "relative z-[1] flex min-h-0 flex-col gap-3 overflow-hidden"
-    class_index = (
-        "pointer-events-none absolute right-5 top-4 z-0 font-serif text-6xl font-medium "
-        "leading-none tracking-tight text-stone-200"
-    )
-    class_nav = (
-        "absolute top-1/2 z-10 inline-flex size-11 -translate-y-1/2 cursor-pointer items-center "
-        "justify-center rounded-full border-0 bg-white/90 text-stone-900 shadow-sm "
-        "backdrop-blur-sm hover:bg-white hover:shadow "
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900/20"
-    )
-    class_nav_prev = "left-3"
-    class_nav_next = "right-3"
-    class_dots_row = "absolute inset-x-0 bottom-1 z-10 flex justify-center"
-    class_dots = "relative inline-flex flex-nowrap items-center"
-    class_thumb = (
-        "pointer-events-none absolute left-0 top-1/2 z-[1] h-2 w-6 -mt-1 rounded-full "
-        "bg-stone-800 transition-transform duration-300 ease-out motion-reduce:transition-none"
-    )
-    class_dot = (
-        "relative z-0 inline-flex h-11 w-6 shrink-0 cursor-pointer items-center justify-center "
-        "rounded-full border-0 bg-transparent p-0 "
-        "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900/15"
-    )
-    class_pip = "pointer-events-none block h-2 w-2 rounded-full bg-stone-300"
-    class_sr = "sr-only"
-
-    SLIDES = (
-        ("linen", "Cloth", "Linen work shirt", "Cut to the shoulder. One region morphs."),
-        ("oak", "Wood", "Oak serving board", "Wax, then rest. The key is a name."),
-        ("wool", "Cloth", "Wool throw", "Winter weight. Caps stay off this control."),
-        ("clay", "Earth", "Clay pourer", "Brush, never soak. Neighbor keys, not +1."),
-    )
-
-    slide = MorphState("linen")
-
-    def _slides(self):
-        return tuple(self.SLIDES)
-
-    def _current(self):
-        rows = self._slides()
-        keys = [row[0] for row in rows]
-        cur = str(self.slide or keys[0])
-        if cur not in keys:
-            cur = keys[0]
-        return keys.index(cur), cur, rows, keys
-
-    def _nav(self, direction: str, fn, label: str):
-        side = self.class_nav_prev if direction == "left" else self.class_nav_next
-        signal = "click swipe.right" if direction == "left" else "click swipe.left"
-        slot = "prev" if direction == "left" else "next"
+    def _step(self, part: str, shown: str, name: str, look: str, swipe: str, key: str):
         return button(
-            span(label, className=self.class_sr),
-            _chevron(direction),
+            span(shown, aria_hidden="true"),
             type="button",
-            id=f"{self.id}-{slot}",
-            className=f"{self.class_nav} {side}",
-            aria_label=label,
-            data_channel_on=signal,
-            **bind(fn),
+            id=f"{self.id}-{part}",
+            className=look,
+            aria_label=name,
+            data_channel_on=f"click {swipe}",
+            **bind(self.goto, key=key),
         )
 
-    def render(self, *, shell=None, **slots):
-        arrange_slots(self, seams=getattr(self, '_SEAMS', {}), shell=shell, **slots)
-        idx, cur, rows, keys = self._current()
-        _key, kicker, title, body = rows[idx]
-        n = len(keys)
+    def render(self):
+        keys = [key for key, _, _ in self.items]
+        at = keys.index(self.value) if self.value in keys else 0
         dots = [
             button(
-                span(ttl, className=self.class_sr),
                 span("", className=self.class_pip),
                 type="button",
-                id=f"{self.id}-dot-{k}",
                 className=self.class_dot,
-                aria_label=ttl,
-                **({"aria_current": "true"} if k == cur else {}),
-                **bind(self.goto, key=k),
+                aria_label=name,
+                aria_current="true" if number == at else None,
+                **bind(self.goto, key=key),
             )
-            for k, _lab, ttl, _b in rows
+            for number, (key, name, _) in enumerate(self.items)
         ]
-        return wrap_in_card(self,
-            div(
-                span(
-                    f"{idx + 1:02d}",
-                    className=self.class_index,
-                    aria_hidden="true",
-                ),
-                div(
-                    span(kicker, className=self.class_kicker),
-                    h2(title, className=self.class_title, id=f"{self.id}-title"),
-                    p(body, className=self.class_lede),
-                    className=self.class_copy,
-                    aria_live="polite",
-                ),
-                self._nav("left", self.prev, "Previous slide"),
-                self._nav("right", self.next, "Next slide"),
-                div(
-                    div(
-                        span(
-                            "",
-                            id=f"{self.id}-thumb",
-                            className=self.class_thumb,
-                            aria_hidden="true",
-                            style=f"transform: translate3d({idx * 1.5:g}rem,0,0)",
-                        ),
-                        *dots,
-                        className=self.class_dots,
-                        id=f"{self.id}-dots",
-                        role="group",
-                        aria_label="Slides",
-                    ),
-                    className=self.class_dots_row,
-                ),
-                className=self.class_stage,
-            ),
+        moves = [
+            self._step("back", "‹", self.back_label, self.class_back, "swipe.right", keys[at - 1]),
+            self._step("next", "›", self.next_label, self.class_next, "swipe.left", keys[(at + 1) % len(keys)]),
+            div(*dots, className=self.class_dots, role="group", aria_label=self.label),
+        ] if len(keys) > 1 else []
+        return div(
+            div(*[slide for _, _, slide in self.items[at : at + 1]], className=self.class_slide, aria_live="polite"),
+            *moves,
             id=self.id,
-            className=self.class_card,
+            className=self.class_name,
             role="region",
             aria_roledescription="carousel",
-            aria_labelledby=f"{self.id}-title",
-            data_slide=cur,
-            data_of=str(n),
+            aria_label=self.label,
             data_channel_id=self.id,
             data_channel_on="swipe.horizontal threshold:48",
+            **self.attrs,
         )
 
-    @action(caps=())
+    @action
     def goto(self, key: str = ""):
-        keys = {row[0] for row in self._slides()}
-        self.slide = key if key in keys else self._slides()[0][0]
-        return update_with(self, extra_ops=[notify(str(self.slide))])
-
-    @action(caps=())
-    def next(self):
-        idx, _cur, _rows, keys = self._current()
-        self.slide = keys[(idx + 1) % len(keys)]
-        return update_with(self)
-
-    @action(caps=())
-    def prev(self):
-        idx, _cur, _rows, keys = self._current()
-        self.slide = keys[(idx - 1) % len(keys)]
-        return update_with(self)
+        if key not in {known for known, _, _ in self.items}:
+            return None
+        self.value = key
+        said = self.on_change(key) if self.on_change else None
+        return notify(said) if said else None

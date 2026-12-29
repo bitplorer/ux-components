@@ -1,97 +1,74 @@
-"""Drop-in fieldset — grouped named choices under a legend.
+"""One choice out of a few under each other, with a title in the frame.
 
-Host seam: constructor slots or a subclass. ``render(slot=...)`` is for that render only.
-Accepted: ``options`` (same type as the matching class const / attr); ``shell`` (bool; ``False`` renders only the interactive unit, no demo kicker/title/lede card).
-Instance attrs win over class consts.
-Style: edit the ``class_*`` Tailwind strings. No companion CSS.
-
-MorphState: ``value``. Caps: none. A11y: native ``fieldset`` + ``legend``,
-radiogroup ``role`` with ``aria-labelledby``. Each radio labelled.
+State: ``value``, the key of the choice, for each visitor. Caps: none.
+A11y (APG Radio Group): a radio group named by its legend. Tab reaches each choice.
 """
 
-from __future__ import annotations
+from collections.abc import Callable, Mapping, Sequence
 
-from ux_compose.component import Component
-from ux_compose.arrange import arrange_slots, wrap_in_card
-from ux_compose.arrange import build_heading
-from ux_compose import (
-    MorphState,
-    action,
-    bind,
-    notify,
-    update_with,
-    button,
-    fieldset,
-    legend,
-)
+from ux_compose import Component, Content, MorphState, action, bind, button, fieldset, legend, notify
 
 
 class Fieldset(Component):
-    """One named choice in a group. The legend is the accessible name."""
+    value = MorphState("")
 
-    id = "fieldset"
-    _SEAMS = {'options': 'OPTIONS'}
+    def __init__(
+        self,
+        items: Sequence[tuple[str, Content]] = (("one", "One"), ("two", "Two"), ("three", "Three")),
+        value: str = "one",
+        label: Content = "Choose one",
+        on_change: Callable[[str], str | None] | None = None,
+        *,
+        id: str = "",
+        class_name: str = "m-0 flex min-w-0 flex-col gap-2 rounded-2xl border border-stone-200 p-4 text-stone-900",
+        class_label: str = "px-1 text-sm font-medium",
+        class_item: str = (
+            "flex min-h-11 cursor-pointer items-center rounded-xl border-0 bg-transparent px-3 text-left text-sm "
+            "hover:bg-stone-50 aria-checked:bg-stone-100 aria-checked:font-medium"
+        ),
+        attrs: Mapping[str, object] | None = None,
+    ) -> None:
+        """``items``: (key, what is shown). ``value``: the key each visitor starts with, ``""`` for none.
 
-    class_card = (
-        "[grid-area:card] self-start relative mx-auto flex w-full max-w-xl flex-col gap-4 "
-        "rounded-3xl border border-stone-200 bg-white p-6 text-stone-900 shadow-sm"
-    )
-    class_kicker = "text-xs font-medium uppercase tracking-widest text-stone-400"
-    class_title = "m-0 font-serif text-2xl font-semibold tracking-tight"
-    class_lede = "m-0 text-sm leading-relaxed text-stone-500"
-    class_set = "m-0 flex flex-col gap-2 rounded-2xl border border-stone-200 p-4"
-    class_legend = "px-1 text-sm font-medium"
-    class_opt = (
-        "flex min-h-11 cursor-pointer items-center rounded-xl border-0 bg-transparent "
-        "px-3 text-left text-sm hover:bg-stone-50"
-    )
-    class_opt_on = (
-        "flex min-h-11 cursor-pointer items-center rounded-xl border-0 bg-stone-100 "
-        "px-3 text-left text-sm font-medium"
-    )
+        ``on_change(key)`` runs after a choice, which needs no Cap. A text that it returns is shown as a notice.
+        """
+        super().__init__(id=id)
+        self.items = items
+        self.value = value
+        self.label = label
+        self.on_change = on_change
+        self.class_name = class_name
+        self.class_label = class_label
+        self.class_item = class_item
+        self.attrs = attrs or {}
 
-    OPTIONS = (
-        ("linen", "Linen"),
-        ("oak", "Oak"),
-        ("wool", "Wool"),
-    )
-
-    value = MorphState("linen")
-
-    def _options(self):
-        return tuple(self.OPTIONS)
-
-    def render(self, *, shell=None, **slots):
-        arrange_slots(self, seams=getattr(self, '_SEAMS', {}), shell=shell, **slots)
-        val = str(self.value or self._options()[0][0])
-        legend_id = f"{self.id}-legend"
-        opts = [
+    def render(self):
+        label_id = f"{self.id}-label"
+        choices = [
             button(
-                lab,
+                shown,
                 type="button",
                 role="radio",
-                aria_checked="true" if key == val else "false",
-                className=self.class_opt_on if key == val else self.class_opt,
+                aria_checked="true" if key == self.value else "false",
+                className=self.class_item,
                 **bind(self.choose, key=key),
             )
-            for key, lab in self._options()
+            for key, shown in self.items
         ]
-        return wrap_in_card(self,
-            fieldset(
-                legend("Material", id=legend_id, className=self.class_legend),
-                *opts,
-                className=self.class_set,
-                role="radiogroup",
-                aria_labelledby=legend_id,
-            ),
+        return fieldset(
+            legend(self.label, id=label_id, className=self.class_label),
+            *choices,
             id=self.id,
-            className=self.class_card,
-            data_value=val,
-            heading=build_heading("Group", "Finish", "A fieldset names the group. The value is a name.", owner=self),
+            className=self.class_name,
+            role="radiogroup",
+            aria_labelledby=label_id,
+            **self.attrs,
         )
 
-    @action(caps=())
+    @action
     def choose(self, key: str = ""):
-        keys = {k for k, _ in self._options()}
-        self.value = key if key in keys else self._options()[0][0]
-        return update_with(self, extra_ops=[notify(str(self.value))])
+        if key not in {known for known, _ in self.items}:
+            return None
+        self.value = key
+        said = self.on_change(key) if self.on_change else None
+        return notify(said) if said else None
