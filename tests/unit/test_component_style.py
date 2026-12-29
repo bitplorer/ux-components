@@ -125,6 +125,10 @@ def test_it_has_a_test_of_its_own_that_checks_all_inputs(stem):
         assert not name.startswith("on_") or name in text, f"{name} has no test"
 
 
+# sign_in() and sign_out() need the request of a visitor, and run after ``on_...``.
+REFUSED = (ValidationError, RuntimeError)
+
+
 def _heard(stem):
     """The component in an app, its actions as ``(name, parameters)``, and what its ``on_...`` get."""
     cls, got = _class(stem), []
@@ -154,6 +158,8 @@ def test_a_deed_needs_what_is_open(stem):
     if getattr(component, "open", None) is not False:
         return
     for name, _ in actions:
+        if inspect.getattr_static(type(component), name)._ux_behavior_caps == ("auth.logout",):  # must work from any page
+            continue
         component.open = False
         app.dispatch(f"{component.id}.{name}")
     assert [call for call in got if call[0] != "on_change"] == []
@@ -165,7 +171,7 @@ def test_the_app_gets_no_text_without_a_limit(stem):
     for name, params in actions * 2:  # the first round opens
         try:
             app.dispatch(f"{component.id}.{name}", **{param: "zz" + "x" * 5000 for param in params})
-        except ValidationError:
+        except REFUSED:
             pass
     assert len(max(map(str, got), key=len, default="")) < 5000
 

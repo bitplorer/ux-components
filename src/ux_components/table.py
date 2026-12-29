@@ -79,6 +79,7 @@ class Table(Component):
 
         ``rows`` may be a function. It runs at each paint and each action, for the visitor who asks:
         use it for rows that change, or that are not the same for everybody.
+        Give a long list one page at a time: the answer to a click has the whole table in it.
         ``sort``: the key of the column to start with, ``""`` for the order of ``rows``.
         ``on_archive(keys)`` does the work, and needs the Cap ``items.archive``. It gets only keys that
         are in this visitor's ``rows``, and that the page of the button showed as selected.
