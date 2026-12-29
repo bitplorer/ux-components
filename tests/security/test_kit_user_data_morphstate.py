@@ -15,7 +15,7 @@ from contextlib import suppress
 import pytest
 
 from tests import visitor_flow
-from ux_compose import App, ValidationError
+from ux_compose import App, ValidationError, MorphState
 from ux_components.actionsheet import ActionSheet
 from ux_components.attachment import Attachment
 from ux_components.autosave import Autosave
@@ -256,7 +256,7 @@ class _Gate(Login):
     """Only an address the form accepts gets as far as ``authenticate``."""
 
     id = "login"
-    asked = False
+    asked = MorphState(False)
 
     def authenticate(self, **_given):
         self.asked = True

@@ -1,0 +1,99 @@
+"""The style of CONTRIBUTING.md, for every component that is not in ``tests/to_convert.txt`` any more."""
+from __future__ import annotations
+
+import ast
+import importlib
+import inspect
+import re
+from pathlib import Path
+
+import pytest
+
+import ux_components
+from tests.component_inputs import page_of
+from ux_compose import Component
+
+ROOT = Path(ux_components.__file__).parent
+TODO = [line for line in (Path(__file__).parents[1] / "to_convert.txt").read_text(encoding="utf-8").split("\n")
+        if line and not line.startswith("#")]
+STEMS = sorted({path.stem for path in ROOT.glob("*.py")} - {"__init__", "_ports", "catalog", "overlay"})
+DONE = [stem for stem in STEMS if stem not in TODO]
+OLD = {"control", "act", "ui", "field", "status", "mark_dirty", "optional_plan", "arrange_slots", "wrap_in_card", "build_heading"}
+each = pytest.mark.parametrize("stem", DONE)
+
+
+def _class(stem):
+    module = importlib.import_module(f"ux_components.{stem}")
+    (cls,) = [c for c in vars(module).values()
+              if isinstance(c, type) and issubclass(c, Component) and c.__module__ == module.__name__]
+    return cls
+
+
+def _tree(stem):
+    return ast.parse((ROOT / f"{stem}.py").read_text(encoding="utf-8"))
+
+
+def test_the_list_only_gets_shorter():
+    assert len(TODO) == len(set(TODO)) and set(TODO) <= set(STEMS)
+    assert len(TODO) <= 129
+
+
+@each
+def test_it_uses_none_of_the_old_forms(stem):
+    tree = _tree(stem)
+    froms = [node.module for node in ast.walk(tree) if isinstance(node, ast.ImportFrom)]
+    assert froms.count("ux_compose") == 1
+    assert not [m for m in froms if m.startswith(("ux_dom", "ux_behavior", "ux_motion", "ux_channel", "ux_compose."))]
+    calls = [node for node in ast.walk(tree) if isinstance(node, ast.Call)]
+    assert not OLD & {getattr(call.func, "id", getattr(call.func, "attr", "")) for call in calls}
+    bound = [call.args[0] for call in calls if getattr(call.func, "id", "") == "bind"]
+    assert not [arg for arg in bound if isinstance(arg, ast.Constant)], "bind takes the method, not its name"
+    names = {node.id for node in ast.walk(tree) if isinstance(node, ast.Name)}
+    assert not names & {"dirty", "_SEAMS", "shell"}
+
+
+@each
+def test_its_inputs_are_in_the_constructor(stem):
+    cls = _class(stem)
+    inputs = inspect.signature(cls).parameters
+    names = list(inputs)
+    keyword = [name for name in names if inputs[name].kind is inspect.Parameter.KEYWORD_ONLY]
+    assert keyword[0] == "id" and keyword[-1] == "attrs" and "class_name" in keyword
+    assert all(name.startswith("class_") for name in keyword[1:-1])
+    assert not [name for name in names if name.startswith("class_") and name not in keyword]
+    for name, param in inputs.items():
+        assert param.annotation is not param.empty, name
+        assert _fixed(param.default), f"{name}: a page could change this default for everybody"
+    assert not [n for n in vars(cls) if n.startswith("class_") or (n.isupper() and not n.startswith("_"))]
+
+
+def _fixed(value):
+    if isinstance(value, tuple):
+        return all(map(_fixed, value))
+    return value is None or isinstance(value, (str, int, float, bool))
+
+
+@each
+def test_it_paints_without_an_input_and_takes_an_id(stem):
+    cls = _class(stem)
+    for page, id in ((page_of(cls), cls.id), (page_of(cls, id="second_one"), "second_one")):
+        assert re.match(rf'<\w+ [^>]*\bid="{id}"', page) and "data-ux-placeholder" not in page
+        assert len(re.findall(rf'\sid="{id}"', page)) == 1
+
+
+@each
+def test_a_wrong_name_and_a_render_input_fail(stem):
+    cls = _class(stem)
+    with pytest.raises(TypeError, match="unexpected keyword argument 'itmes'"):
+        cls(itmes=())
+    with pytest.raises(TypeError):
+        cls().render(shell=False)
+
+
+@each
+def test_it_has_a_test_of_its_own_that_checks_all_inputs(stem):
+    path = Path(__file__).parents[1] / "components" / f"test_{stem}.py"
+    text = path.read_text(encoding="utf-8")
+    assert re.search(rf"check_inputs\(\s*{_class(stem).__name__}\b", text)
+    for name in inspect.signature(_class(stem)).parameters:
+        assert not name.startswith("on_") or name in text, f"{name} has no test"

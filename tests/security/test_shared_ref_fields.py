@@ -204,16 +204,16 @@ def test_can_moderate_can_decide_from_the_visitor_on_page_get_and_action():
     class ByVisitor(Comments):
         id = "comments"
         moderator = None
-        seen: list = []
+        SEEN = []
 
         def can_moderate(self):
             sub = current_subject()
-            type(self).seen.append(sub)
+            self.SEEN.append(sub)
             return sub is not None and sub == type(self).moderator
 
     _app, asgi, inst = _boot(ByVisitor, None)
     assert "comments.moderate" not in _get(asgi, _CLIENT_A).text  # fail-closed
-    ByVisitor.moderator = ByVisitor.seen[-1]
+    ByVisitor.moderator = ByVisitor.SEEN[-1]
     assert ByVisitor.moderator is not None
     assert "comments.moderate" in _get(asgi, _CLIENT_A).text
     assert "comments.moderate" not in _get(asgi, _CLIENT_B).text

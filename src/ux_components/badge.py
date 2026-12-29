@@ -10,7 +10,6 @@ from ux_compose import Component, Content, MorphState, action, bind, button, div
 
 
 class Badge(Component):
-    id = "badge"
     value = MorphState("")
 
     def __init__(
@@ -20,6 +19,7 @@ class Badge(Component):
         label: str = "Badges",
         on_change: Callable[[str], str | None] | None = None,
         *,
+        id: str = "",
         class_name: str = "flex flex-wrap gap-2",
         class_item: str = (
             "inline-flex min-h-8 cursor-pointer items-center rounded-full border border-stone-200 "
@@ -32,7 +32,7 @@ class Badge(Component):
 
         ``on_change(key)`` runs after a choice. A text that it returns is shown as a notice.
         """
-        super().__init__()
+        super().__init__(id=id)
         self.items = items
         self.value = value
         self.label = label

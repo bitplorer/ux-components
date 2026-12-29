@@ -10,7 +10,6 @@ from ux_compose import Component, Content, MorphState, action, bind, button, div
 
 
 class Counter(Component):
-    id = "counter"
     value = MorphState(0)
 
     def __init__(
@@ -22,6 +21,7 @@ class Counter(Component):
         reset_label: Content = "Reset",
         on_change: Callable[[int], str | None] | None = None,
         *,
+        id: str = "",
         class_name: str = "flex items-center gap-3 text-stone-900",
         class_value: str = "min-w-8 text-center text-2xl font-semibold tabular-nums",
         class_button: str = (
@@ -35,7 +35,7 @@ class Counter(Component):
         ``reset_label=""``: no reset button. ``on_change(value)`` runs after a change. A text that it
         returns is shown as a notice.
         """
-        super().__init__()
+        super().__init__(id=id)
         self.start = value
         self.value = value
         self.step = step

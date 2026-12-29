@@ -28,7 +28,6 @@ from ux_compose import (
 
 
 class Dialog(Component):
-    id = "dialog"
     open = MorphState(False)
     target = MorphState("", validate=lambda id: str(id)[:200])  # a reload still shows what is asked
 
@@ -41,6 +40,7 @@ class Dialog(Component):
         close_label: Content = "Close",
         on_confirm: Callable[[str], str | None] | None = None,
         *,
+        id: str = "",
         class_name: str = "",
         class_panel: str = (
             "fixed inset-0 z-50 m-auto h-fit w-[min(28rem,calc(100vw-2rem))] flex-col gap-3 "
@@ -61,12 +61,13 @@ class Dialog(Component):
     ) -> None:
         """``title`` and ``body`` may be a function: it gets the target at each paint, and gives what to show.
 
-        ``trigger=""``: no button of its own, the page has one with ``bind(Dialog().ask, id=...)``.
+        ``trigger=""``: no button of its own. The page has one, with ``bind(ask_delete.ask, id=...)`` for
+        ``ask_delete = Dialog(id="ask_delete", ...)``, the object that was added to the app.
         ``confirm_label=""``: nothing to confirm, only a panel, such as one around a form.
         ``on_confirm(target)`` does the work. A text that it returns is shown as a notice. The target
         comes from the visitor's request, so check there that this visitor may do it.
         """
-        super().__init__()
+        super().__init__(id=id)
         self.title = title
         self.body = body
         self.trigger = trigger

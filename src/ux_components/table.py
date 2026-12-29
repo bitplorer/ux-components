@@ -38,7 +38,6 @@ def _in_order(cell: Content) -> list[int | str]:
 
 
 class Table(Component):
-    id = "table"
     sort = MorphState("")
     selected = MorphState(())
 
@@ -55,6 +54,7 @@ class Table(Component):
         archive_label: Content = "Archive",
         on_archive: Callable[[tuple[str, ...]], str | None] | None = None,
         *,
+        id: str = "",
         class_name: str = "flex w-full flex-col gap-4 overflow-x-auto text-stone-900",
         class_table: str = "w-full min-w-[28rem] border-separate border-spacing-y-0.5 text-left",
         class_head: str = (
@@ -82,7 +82,7 @@ class Table(Component):
         ``on_archive(keys)`` does the work, and gets only keys that are in this visitor's ``rows``.
         A text that it returns is shown as a notice.
         """
-        super().__init__()
+        super().__init__(id=id)
         self.columns = columns
         self.rows = rows
         self.sort = sort

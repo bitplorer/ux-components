@@ -30,7 +30,6 @@ LONGEST = 64  # characters of one name
 
 
 class TagsInput(Component):
-    id = "tagsinput"
     items = MorphState(())
     draft = MorphState("", validate=lambda text: str(text)[:LONGEST])
 
@@ -45,6 +44,7 @@ class TagsInput(Component):
         max_items: int = 20,
         on_change: Callable[[tuple[str, ...]], str | None] | None = None,
         *,
+        id: str = "",
         class_name: str = "flex w-full flex-col gap-4 text-stone-900",
         class_items: str = "m-0 flex list-none flex-wrap gap-2 p-0",
         class_item: str = (
@@ -65,7 +65,7 @@ class TagsInput(Component):
         ``on_change(items)`` gets the whole list after an add or a remove. A text that it returns
         is shown as a notice.
         """
-        super().__init__()
+        super().__init__(id=id)
         self.items = items
         self.label = label
         self.placeholder = placeholder
