@@ -26,6 +26,11 @@ sys.path.insert(0, str(ROOT))
 from tests.chrome import Chrome, free_port  # noqa: E402
 
 NOT_COMPONENTS = {"catalog", "overlay"}
+NO_CSS = """(() => {
+  const css = [...document.styleSheets].flatMap(sheet => [...sheet.cssRules]).map(rule => rule.cssText).join(" ");
+  const names = new Set([...document.querySelectorAll("#ID, #ID [class]")].flatMap(tag => [...tag.classList]));
+  return [...names].filter(name => !css.includes("." + CSS.escape(name))).join(" ") || "none";
+})()"""
 
 
 def changed() -> list[str]:
@@ -113,7 +118,7 @@ def main(out: Path) -> None:
                         chrome.evaluate(f"{button}.click()")
                         time.sleep(1)  # the answer and the motion
                         picture(chrome, out / f"{name}-click.png")
-                    print(f"look: {name}")
+                    print(f"look: {name}, classes without CSS: {chrome.evaluate(NO_CSS.replace('ID', cls.id))}", flush=True)
                 except RuntimeError as error:
                     broken.append(f"{name}: {error}")
         finally:
