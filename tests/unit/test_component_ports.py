@@ -89,4 +89,4 @@ def test_add_list_shows_ports(capsys):
 
     main(["add", "--list"])
     out = capsys.readouterr().out
-    assert "example ports" in out and "wizard" in out and "counter" in out
+    assert "more components" in out and "wizard" in out and "counter" in out
