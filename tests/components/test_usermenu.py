@@ -29,7 +29,8 @@ class Desk(Component):
         return sign_in(7)
 
 
-def test_the_button_signs_out_of_the_whole_app():
+def test_the_button_signs_out_of_the_whole_app_also_from_an_old_page():
+    ran.clear()
     app, asgi, _ = boot(Desk)
     app.add(menu)
     cookie, page = visit(asgi)
@@ -39,8 +40,7 @@ def test_the_button_signs_out_of_the_whole_app():
     assert browser_post(asgi, cookie, "usermenu.toggle").status_code == 200
     old_page = browser_intent(visit(asgi, cookie)[1], "usermenu.sign_out")
     browser_post(asgi, cookie, "usermenu.toggle")
-    assert "look again" in post(asgi, cookie, old_page).text and ran == []
-    browser_post(asgi, cookie, "usermenu.toggle")
-    out = browser_post(asgi, cookie, "usermenu.sign_out")
+    assert "usermenu.sign_out" not in visit(asgi, cookie)[1]  # closed in another tab
+    out = post(asgi, cookie, old_page)
     assert out.json()["ops"] == [{"op": "reload"}] and ran == [7]
     assert "user None" in visit(asgi, next_cookie(cookie, out))[1]

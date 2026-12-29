@@ -7,7 +7,7 @@ Escape or a click outside closes it.
 
 from collections.abc import Callable, Mapping, Sequence
 
-from ux_compose import Component, Content, MorphState, a, action, bind, button, div, notify, sign_out, span, update_with
+from ux_compose import Component, Content, MorphState, a, action, bind, button, div, sign_out, span
 
 
 class UserMenu(Component):
@@ -97,8 +97,7 @@ class UserMenu(Component):
 
     @action(caps=("auth.logout",))
     def sign_out(self):
-        if not self.open:  # this page still has it open, and must not look signed out
-            return update_with(self, extra_ops=[notify("This has changed, look again.")])
+        # Also from an old page with the panel closed: refused, the visitor would stay signed in.
         if self.on_sign_out:
             self.on_sign_out()
         self.open = False
