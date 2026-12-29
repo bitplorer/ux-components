@@ -27,6 +27,7 @@ from tests.chrome import Chrome, free_port  # noqa: E402
 
 NOT_COMPONENTS = {"catalog", "overlay"}
 NO_CSS = """(() => {
+  if (!document.querySelector("#ID")) throw new Error("no #ID on the page");
   const css = [...document.styleSheets].flatMap(sheet => [...sheet.cssRules]).map(rule => rule.cssText).join(" ");
   const names = new Set([...document.querySelectorAll("#ID, #ID [class]")].flatMap(tag => [...tag.classList]));
   return [...names].filter(name => !css.includes("." + CSS.escape(name))).join(" ") || "none";
@@ -46,6 +47,17 @@ def component(name: str) -> type:
     (cls,) = [c for c in vars(module).values()
               if isinstance(c, type) and c.__module__ == module.__name__ and hasattr(c, "render")]
     return cls
+
+
+def one_of_each_id(names: list[str]) -> dict[str, type]:
+    """``table`` and ``datatable`` have one id, and an app takes it once. The one that is called like it goes first."""
+    classes: dict[str, type] = {}
+    for name, cls in sorted(((name, component(name)) for name in names), key=lambda pair: pair[0] != pair[1].id):
+        if cls.id in {known.id for known in classes.values()}:
+            print(f"look: no picture of {name}, as another component here has its id, {cls.id}")
+        else:
+            classes[name] = cls
+    return classes
 
 
 def write_app(folder: Path, classes: dict[str, type]) -> Path:
@@ -94,7 +106,7 @@ def width(chrome: Chrome, pixels: int) -> None:
 
 def main(out: Path) -> None:
     out.mkdir(parents=True, exist_ok=True)
-    classes = {name: component(name) for name in changed()}
+    classes = one_of_each_id(changed())
     broken = []
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
         app = write_app(Path(folder), classes)
