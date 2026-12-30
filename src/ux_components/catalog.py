@@ -79,7 +79,7 @@ CATALOG: dict[str, KitEntry] = {
         "module": "ux_components.toast",
         "stem": "toast",
         "exports": ["Toast"],
-        "description": "Messages in the corner that stay until closed: success, info or error. The button signs its message.",
+        "description": "Messages in the corner that stay until closed: success, info or error. The button signs its message (sealed args).",
         "css": False,
         "page": True,
     },

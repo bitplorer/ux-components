@@ -24,6 +24,10 @@ checks what a test can check. `tests/to_convert.txt` has the components that are
 `render` takes none because an action paints the component again by itself, and then nobody is there to give them.
 
 ```python
+Part = Literal["item"]
+ITEM = "rounded-full px-3 text-xs aria-pressed:bg-stone-900 ..."
+
+
 class Badge(Component):
     value = MorphState("")
 
@@ -36,7 +40,7 @@ class Badge(Component):
         *,
         id: str = "",
         class_name: str = "flex flex-wrap gap-2",
-        classes: Mapping[Literal["item"], str] | None = None,
+        classes: Mapping[Part, str] | None = None,
         attrs: Mapping[str, object] | None = None,
     ) -> None:
         """``items``: (key, what the chip shows). ``on_change(key)``: a text that it returns is a notice."""
@@ -44,13 +48,13 @@ class Badge(Component):
         self.items = items
         self.value = value
         self.class_name = class_name
-        self.classes = classes or {}
+        self.classes = known_parts(classes, Part)
         self.attrs = attrs or {}
         ...
 
     def render(self):
         chips = [
-            button(shown, className=self.classes.get("item", "rounded-full px-3 text-xs aria-pressed:bg-stone-900"), ...)
+            button(shown, className=self.classes.get("item", ITEM), ...)
             ...
         ]
         return div(*chips, id=self.id, className=self.class_name, role="group", aria_label=self.label, **self.attrs)
@@ -67,8 +71,9 @@ class Badge(Component):
 The outer tag always has these three: `id`, `className=self.class_name` and `**self.attrs`.
 
 **Classes** stand in `render`, at their tag. An app that wants others gives them by the name of the part, such as
-`Badge(classes={"item": "rounded px-2"})`, and they replace the default ones. The `Literal` has every name, so an editor
-offers them. Only a type checker such as mypy finds a wrong one: the app runs, and shows the default classes. A long text that a file needs twice is one constant of its module.
+`Badge(classes={"item": "rounded px-2"})`, and they replace the default ones. `Part` has every name, so an editor
+offers them, and `known_parts()` of `ux_components.parts` raises a `TypeError` for any other. A text that does not fit on the
+line of its tag, or that a file needs twice, is a constant above the class, with the name of the part: `ITEM`.
 Components do not share one. Older components still have `class_<part>` inputs: a new one does not.
 
 - **Order:** what it shows, the start value, labels, `on_...`, then `*`, `id`, `class_name`, `classes`, `attrs`.

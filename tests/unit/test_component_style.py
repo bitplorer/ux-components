@@ -18,7 +18,7 @@ from ux_behavior.validate import action_signature
 from ux_compose import App, Component, Content, MorphState, RefState, ValidationError, div, raw
 
 ROOT = Path(ux_components.__file__).parent
-STEMS = sorted({path.stem for path in ROOT.glob("*.py")} - {"__init__", "_ports", "catalog", "overlay", "radios", "months"})
+STEMS = sorted({path.stem for path in ROOT.glob("*.py")} - {"__init__", "_ports", "catalog", "overlay", "radios", "months", "parts"})
 DONE = [stem for stem in STEMS if stem not in TODO]
 OLD = {"control", "act", "ui", "field", "status", "mark_dirty", "optional_plan", "arrange_slots", "wrap_in_card", "build_heading"}
 each = pytest.mark.parametrize("stem", DONE)
@@ -139,6 +139,9 @@ def test_a_wrong_name_and_a_render_input_fail(stem):
         cls(itmes=())
     with pytest.raises(TypeError):
         cls().render(shell=False)
+    if parts := class_parts(cls):
+        with pytest.raises(TypeError, match=f"classes has no 'pannel', only {', '.join(parts)}"):
+            cls(classes={"pannel": "p-2"})
 
 
 @each
