@@ -1,5 +1,3 @@
-import threading
-
 import pytest
 
 from tests.component_inputs import check_inputs
