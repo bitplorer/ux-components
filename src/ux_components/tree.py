@@ -1,129 +1,113 @@
-"""Drop-in tree — APG treeview of named nodes.
+"""Things in things, such as folders. The visitor opens them and chooses one.
 
-Host seam: constructor slots or a subclass. ``render(slot=...)`` is for that render only.
-Accepted: ``nodes`` (same type as the matching class const / attr); ``shell`` (bool; ``False`` renders only the interactive unit, no demo kicker/title/lede card).
-Instance attrs win over class consts.
-Style: edit the ``class_*`` Tailwind strings. No companion CSS.
-
-MorphState: ``expanded`` (tuple of names), ``selected``. Caps: none.
-A11y (APG Tree View): ``role=tree`` / ``treeitem`` ``aria-expanded``
-``aria-selected``.
+State, for each visitor: ``open``, the keys that are open, and ``value``, the key of the choice. Caps: none.
+A11y (APG Disclosure): nested lists. A button says if its list is open, and the choice is the current one.
+It is no ``role="tree"``: that promises arrow keys. Tab reaches each button.
 """
 
-from __future__ import annotations
+from collections.abc import Callable, Mapping, Sequence
 
-from ux_compose.component import Component
-from ux_compose.arrange import arrange_slots, wrap_in_card
-from ux_compose import (
-    MorphState,
-    action,
-    bind,
-    notify,
-    update_with,
-    button,
-    h2,
-    li,
-    p,
-    span,
-    ul,
-)
+from ux_compose import Component, Content, MorphState, action, bind, button, div, li, notify, span, ul, update_with
+
+type Items = Sequence[tuple[str, str, Content]]
 
 
 class Tree(Component):
-    """House → rooms. Expanded ids are a set of names.
+    open = MorphState(())
+    value = MorphState("")
 
-    ``NODES`` is ``(key, parent_or_None, label)``.
-    """
+    def __init__(
+        self,
+        items: Items | Callable[[], Items] = (("one", "", "One"), ("two", "one", "Two"), ("three", "one", "Three")),
+        value: str = "",
+        open: Sequence[str] = ("one",),
+        label: str = "Choose one",
+        on_change: Callable[[str], str | None] | None = None,
+        *,
+        id: str = "",
+        class_name: str = "w-full max-w-xl text-sm text-stone-900",
+        class_list: str = "m-0 flex list-none flex-col p-0 [&_ul]:pl-6",
+        class_toggle: str = (
+            "group inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border-0 bg-transparent "
+            "text-inherit hover:bg-stone-100"
+        ),
+        class_item: str = (
+            "min-h-11 min-w-0 flex-1 cursor-pointer rounded-xl border-0 bg-transparent px-3 text-left text-sm text-inherit "
+            "wrap-anywhere hover:bg-stone-100 aria-[current=true]:bg-stone-100 aria-[current=true]:font-medium"
+        ),
+        attrs: Mapping[str, object] | None = None,
+    ) -> None:
+        """``items``: (key, key of what it is in, what is shown), or a function that gives them at each paint.
 
-    id = "tree"
-    _SEAMS = {'nodes': 'NODES'}
+        The second one is ``""`` for what stands at the top. ``value`` and ``open``: the choice and the open keys
+        that each visitor starts with. ``on_change(key)`` runs before the choice is kept. It needs no Cap, and
+        refuses with a ``ValidationError``. A text that it returns is shown as a notice.
+        """
+        super().__init__(id=id)
+        self.items = items
+        self.value = value
+        self.open = tuple(open)
+        self.label = label
+        self.on_change = on_change
+        self.class_name = class_name
+        self.class_list = class_list
+        self.class_toggle = class_toggle
+        self.class_item = class_item
+        self.attrs = attrs or {}
 
-    class_card = (
-        "[grid-area:card] self-start relative mx-auto flex w-full max-w-xl flex-col gap-4 "
-        "rounded-3xl border border-stone-200 bg-white p-6 text-stone-900 shadow-sm"
-    )
-    class_kicker = "text-xs font-medium uppercase tracking-widest text-stone-400"
-    class_title = "m-0 font-serif text-2xl font-semibold tracking-tight"
-    class_lede = "m-0 text-sm leading-relaxed text-stone-500"
-    class_list = "m-0 flex list-none flex-col gap-1 p-0"
-    class_item = "flex min-h-11 items-center gap-2 rounded-xl px-2 text-sm"
-    class_btn = "min-h-11 cursor-pointer rounded-lg border-0 bg-transparent px-2 text-left text-sm"
+    def _items(self) -> Items:
+        return self.items() if callable(self.items) else self.items
 
-    NODES = (
-        ("house", None, "House"),
-        ("linen", "house", "Linen"),
-        ("oak", "house", "Oak"),
-        ("wool", "house", "Wool"),
-    )
+    def _list(self, inside: dict[str, list[tuple[str, Content]]], parent: str, **attrs: str):
+        return ul(*(self._item(inside, key, shown) for key, shown in inside.get(parent, ())), role="list", **attrs)
 
-    expanded = MorphState(("house",))
-    selected = MorphState("linen")
-
-    def _nodes(self):
-        return tuple(self.NODES)
-
-    def render(self, *, shell=None, **slots):
-        arrange_slots(self, seams=getattr(self, '_SEAMS', {}), shell=shell, **slots)
-        opened = set(self.expanded or ())
-        sel = str(self.selected or "")
-        items = []
-        for key, parent, lab in self._nodes():
-            if parent and parent not in opened:
-                continue
-            is_parent = any(p == key for _k, p, _l in self._nodes())
-            kids = []
-            if is_parent:
-                kids.append(
-                    button(
-                        "Close" if key in opened else "Open",
-                        type="button",
-                        className=self.class_btn,
-                        **bind(self.toggle, key=key),
-                    )
-                )
-            kids.append(
-                button(
-                    lab,
-                    type="button",
-                    className=self.class_btn + (" font-medium" if key == sel else ""),
-                    **bind(self.select, key=key),
-                )
-            )
-            items.append(
-                li(
-                    *kids,
-                    id=f"{self.id}-n-{key}",
-                    role="treeitem",
-                    aria_selected="true" if key == sel else "false",
-                    **({"aria_expanded": "true" if key in opened else "false"} if is_parent else {}),
-                    className=self.class_item + (" pl-6" if parent else ""),
-                )
-            )
-        return wrap_in_card(self,
-            p(f"Selected · {sel}. Opening is public.", className=self.class_lede),
-            ul(*items, className=self.class_list, role="tree", aria_label="House"),
-            id=self.id,
-            className=self.class_card,
-            data_selected=sel,
-            heading=(
-                span("House", className=self.class_kicker),
-                h2("Rooms", className=self.class_title),
-            ),
+    def _item(self, inside: dict[str, list[tuple[str, Content]]], key: str, shown: Content):
+        item_id, list_id, is_open = f"{self.id}-item-{key}", f"{self.id}-in-{key}", key in self.open
+        toggle = button(
+            span("▸", className="transition-transform group-aria-expanded:rotate-90", aria_hidden="true"),
+            type="button",
+            id=f"{self.id}-toggle-{key}",
+            aria_labelledby=item_id,
+            aria_expanded="true" if is_open else "false",
+            aria_controls=list_id if is_open else None,
+            className=self.class_toggle,
+            **bind(self.show, key=key, on=not is_open),
+        )
+        choice = button(
+            shown,
+            type="button",
+            id=item_id,
+            aria_current="true" if key == self.value else None,
+            className=self.class_item,
+            **bind(self.choose, key=key),
+        )
+        return li(
+            div(toggle if key in inside else span(className="w-11 shrink-0"), choice, className="flex items-center"),
+            self._list(inside, key, id=list_id) if is_open and key in inside else "",
         )
 
-    @action(caps=())
-    def toggle(self, key: str = ""):
-        cur = set(self.expanded or ())
-        if key in cur:
-            cur.remove(key)
-        elif key in {row[0] for row in self._nodes()}:
-            cur.add(key)
-        self.expanded = tuple(sorted(cur))
+    def render(self):
+        inside: dict[str, list[tuple[str, Content]]] = {}
+        for key, parent, shown in self._items():
+            inside.setdefault(parent, []).append((key, shown))
+        return div(
+            self._list(inside, "", aria_label=self.label, className=self.class_list),
+            id=self.id,
+            className=self.class_name,
+            **self.attrs,
+        )
+
+    @action
+    def show(self, key: str = "", on: bool = True):
+        if key in {parent for _, parent, _ in self._items()} - {""}:
+            others = [known for known in self.open if known != key]
+            self.open = (*others, key) if on else tuple(others)
         return update_with(self)
 
-    @action(caps=())
-    def select(self, key: str = ""):
-        keys = {row[0] for row in self._nodes()}
-        if key in keys:
-            self.selected = key
-        return update_with(self, extra_ops=[notify(str(self.selected))])
+    @action
+    def choose(self, key: str = ""):
+        if key == self.value or key not in {known for known, _, _ in self._items()}:
+            return update_with(self)
+        said = self.on_change(key) if self.on_change else None
+        self.value = key
+        return notify(said) if said else None

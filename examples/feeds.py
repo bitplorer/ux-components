@@ -30,12 +30,12 @@ from ux_components.timeline import Timeline
 def demo() -> None:
     app = App.boot("Feeds")
     app.add(Carousel, Comments, Timeline, EmptyRetry, ReorderList, ActivityFeed)
-    print("car", app.dispatch("carousel.next"))
+    print("car", app.dispatch("carousel.goto", key="two"))
     with app.trust():
         print("cmt", app.dispatch("comments.post", text="held"))
-    print("tl", app.dispatch("timeline.choose", key="cut"))
+    print("tl", app.dispatch("timeline.choose", key="two"))
     print("empty", app.dispatch("emptyretry.load"))
-    print("ord", app.dispatch("reorder.up", sku="oak"))
+    print("ord", app.dispatch("reorderlist.move", key="two", before="one"))
     print("feed", app.dispatch("actfeed.more"))
     strict = App.boot("Feeds", strict_caps=True)
     strict.add(Comments)

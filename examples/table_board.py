@@ -28,7 +28,7 @@ def demo() -> None:
     app.add(DataTable, Kanban)
     print("sort", app.dispatch("table.sort_by", key="price"))
     print("sel", app.dispatch("table.toggle_row", sku="oak-02"))
-    print("move", app.dispatch("kanban.move", sku="linen-01", to="make"))
+    print("move", app.dispatch("kanban.move", key="a", to="two"))
     strict = App.boot("Board", strict_caps=True)
     strict.add(DataTable)
     try:

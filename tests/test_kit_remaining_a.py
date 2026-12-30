@@ -121,46 +121,6 @@ def test_presence_a_render_document_trees():
         assert "ux_channel" not in html
 
 
-def test_toolbar_apg_and_run():
-    Toolbar = _cls("toolbar")
-    app = _boot(Toolbar, strict_caps=False)
-    html = _html(app, "toolbar")
-    assert 'role="toolbar"' in html
-    assert "aria-label" in html
-    assert 'role="separator"' in html
-    assert 'role="group"' in html
-    assert "toolbar.run" in html
-    assert "New" in html
-
-    app.dispatch("toolbar.run", key="undo")
-    inst = app.behavior.get("toolbar")
-    assert str(inst.value) == "undo"
-    html = _html(app, "toolbar")
-    assert 'data-value="undo"' in html
-    assert "aria-pressed" not in html
-    assert 'aria-current="true"' in html
-
-
-def test_togglegroup_radiogroup_exclusive():
-    ToggleGroup = _cls("togglegroup")
-    app = _boot(ToggleGroup, strict_caps=False)
-    html = _html(app, "togglegroup")
-    assert 'role="radiogroup"' in html
-    assert 'role="radio"' in html
-    assert "aria-checked" in html
-    assert "aria-labelledby" in html
-    assert 'id="togglegroup-opt-week"' in html or "Week" in html
-
-    app.dispatch("togglegroup.choose", key="month")
-    inst = app.behavior.get("togglegroup")
-    assert str(inst.value) == "month"
-    html = _html(app, "togglegroup")
-    assert 'aria-checked="true"' in html
-    assert 'data-value="month"' in html
-    app.dispatch("togglegroup.choose", key="nope")
-    assert str(inst.value) == "day"
-
-
 def test_spinbutton_refstate_not_morph_quantity():
     SpinButton = _cls("spinbutton")
     app = _boot(SpinButton, strict_caps=False)
@@ -186,24 +146,6 @@ def test_spinbutton_refstate_not_morph_quantity():
     assert int(inst.value) == 9
     app.dispatch("spinbutton.inc")
     assert int(inst.value) == 9
-
-
-def test_themeswitch_named_not_boolean_switch():
-    ThemeSwitch = _cls("themeswitch")
-    app = _boot(ThemeSwitch, strict_caps=False)
-    html = _html(app, "themeswitch")
-    assert 'role="radiogroup"' in html
-    assert 'role="radio"' in html
-    assert 'role="switch"' not in html
-    assert "Light" in html and "Dark" in html and "System" in html
-    assert 'data-theme="light"' in html
-
-    app.dispatch("themeswitch.choose", key="dark")
-    inst = app.behavior.get("themeswitch")
-    assert str(inst.value) == "dark"
-    html = _html(app, "themeswitch")
-    assert 'data-theme="dark"' in html
-    assert 'aria-checked="true"' in html
 
 
 def test_filterbar_labeled_query_and_named_filter():
@@ -234,24 +176,10 @@ def test_filterbar_labeled_query_and_named_filter():
 
 def test_a11y_smoke_presence_a():
     app = _boot(*[_cls(s) for s in CHROME_A], strict_caps=False)
-    toolbar = _html(app, "toolbar")
-    assert 'role="toolbar"' in toolbar
-    assert 'role="separator"' in toolbar
-    assert "aria-pressed" not in toolbar
-
-    group = _html(app, "togglegroup")
-    assert 'role="radiogroup"' in group
-    assert 'role="radio"' in group
-    assert "aria-labelledby" in group
-
     spin = _html(app, "spinbutton")
     assert 'role="spinbutton"' in spin
     assert 'id="spinbutton-value"' in spin
     assert "aria-valuenow" in spin
-
-    theme = _html(app, "themeswitch")
-    assert 'role="radiogroup"' in theme
-    assert 'role="switch"' not in theme
 
     filt = _html(app, "filterbar")
     assert 'id="filterbar-q"' in filt

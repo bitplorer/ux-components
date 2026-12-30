@@ -1,166 +1,93 @@
-"""Drop-in sidebar — collapsible rail, one active key.
+"""Links to the pages of an app, at the side. The visitor can fold it: then only the short marks are shown.
 
-Host seam: constructor slots or a subclass. ``render(slot=...)`` is for that render only.
-Accepted: ``items`` (same type as the matching class const / attr); ``shell`` (bool; ``False`` renders only the interactive unit, no demo kicker/title/lede card).
-Instance attrs win over class consts.
-Style: edit the ``class_*`` Tailwind strings. No companion CSS.
-
-MorphState: ``active``, ``collapsed``. Caps: none. A11y: ``nav`` ``aria-label``,
-``aria-current=page`` on the active item, ``aria-expanded`` on Fold.
+State: ``folded``, for each visitor, also on the next page. Caps: none.
+A11y: a navigation named ``label``, and the link to this page is marked. Folded, each link keeps its name.
 """
 
-from __future__ import annotations
+from collections.abc import Mapping, Sequence
 
-from ux_compose.component import Component
-from ux_compose.arrange import arrange_slots, wrap_in_card
-from ux_compose import (
-    MorphState,
-    action,
-    bind,
-    notify,
-    update_with,
-    button,
-    div,
-    h2,
-    nav,
-    p,
-    span,
-)
+from ux_compose import Component, Content, MorphState, a, action, bind, button, nav, span, update_with
 
 
 class Sidebar(Component):
-    """App rail. Active key is MorphState. Collapse is presence.
+    folded = MorphState(False)
 
-    ``ITEMS`` is ``(key, label, title, body)``. Override on the copy.
-    """
+    def __init__(
+        self,
+        items: Sequence[tuple[str, Content, str]] = (("#one", "1", "One"), ("#two", "2", "Two"), ("#three", "3", "Three")),
+        value: str = "",
+        title: Content = "Name",
+        label: str = "Pages",
+        fold_label: str = "Fold",
+        unfold_label: str = "Unfold",
+        *,
+        id: str = "",
+        class_name: str = (
+            "group flex min-h-full w-52 shrink-0 flex-col gap-1 border-r border-stone-200 bg-stone-50 p-3 "
+            "text-stone-900 data-folded:w-18"
+        ),
+        class_title: str = "px-3 py-2 text-xs font-medium uppercase tracking-widest text-stone-500 group-data-folded:hidden",
+        class_item: str = (
+            "flex min-h-11 items-center gap-3 rounded-2xl px-3 text-sm text-stone-600 no-underline hover:bg-white "
+            "group-data-folded:justify-center aria-[current=page]:bg-white aria-[current=page]:font-medium "
+            "aria-[current=page]:text-stone-900 aria-[current=page]:shadow-sm"
+        ),
+        class_mark: str = "flex w-5 shrink-0 justify-center",
+        class_text: str = "min-w-0 group-data-folded:sr-only",
+        class_fold: str = (
+            "mt-auto flex min-h-11 cursor-pointer items-center gap-3 rounded-2xl border-0 bg-transparent px-3 text-sm "
+            "text-stone-500 hover:text-stone-900 group-data-folded:justify-center"
+        ),
+        attrs: Mapping[str, object] | None = None,
+    ) -> None:
+        """``items``: (address, a mark such as an icon, name). ``value``: the address of the page it stands on."""
+        super().__init__(id=id)
+        self.items = items
+        self.value = value
+        self.title = title
+        self.label = label
+        self.fold_label = fold_label
+        self.unfold_label = unfold_label
+        self.class_name = class_name
+        self.class_title = class_title
+        self.class_item = class_item
+        self.class_mark = class_mark
+        self.class_text = class_text
+        self.class_fold = class_fold
+        self.attrs = attrs or {}
 
-    id = "sidebar"
-    _SEAMS = {'items': 'ITEMS'}
+    def _row(self, mark: Content, text: str):
+        return span(mark, className=self.class_mark, aria_hidden="true"), span(text, className=self.class_text)
 
-    class_card = (
-        "[grid-area:card] self-start relative mx-auto flex w-full max-w-[44rem] overflow-hidden rounded-3xl "
-        "border border-stone-200 bg-white text-stone-900 shadow-sm"
-    )
-    class_rail = (
-        "flex w-44 shrink-0 flex-col gap-1 border-r border-stone-200 bg-stone-50 p-3"
-    )
-    class_rail_slim = (
-        "flex w-16 shrink-0 flex-col gap-1 border-r border-stone-200 bg-stone-50 p-2"
-    )
-    class_brand = "px-2 py-2 text-xs font-medium uppercase tracking-widest text-stone-400"
-    class_item = (
-        "flex min-h-11 cursor-pointer items-center rounded-2xl border-0 "
-        "bg-transparent px-3 text-left text-sm text-stone-600 hover:bg-white"
-    )
-    class_item_on = (
-        "flex min-h-11 cursor-pointer items-center rounded-2xl border-0 "
-        "bg-white px-3 text-left text-sm font-medium text-stone-900 shadow-sm"
-    )
-    class_item_slim = (
-        "flex min-h-11 w-full cursor-pointer items-center justify-center "
-        "rounded-2xl border-0 bg-transparent text-sm font-medium text-stone-500 "
-        "hover:bg-white"
-    )
-    class_item_slim_on = (
-        "flex min-h-11 w-full cursor-pointer items-center justify-center "
-        "rounded-2xl border-0 bg-white text-sm font-medium text-stone-900 shadow-sm"
-    )
-    class_fold = (
-        "mt-auto min-h-11 cursor-pointer rounded-2xl border-0 bg-transparent "
-        "px-3 text-left text-xs font-medium text-stone-400 hover:text-stone-900"
-    )
-    class_pane = "flex min-w-0 flex-1 flex-col gap-2 p-6"
-    class_kicker = "text-xs font-medium uppercase tracking-widest text-stone-400"
-    class_title = "m-0 font-serif text-2xl font-semibold tracking-tight"
-    class_lede = "m-0 text-sm leading-relaxed text-stone-500"
-
-    ITEMS = (
-        ("desk", "Desk", "A quiet desk", "Today's pieces stay on this unit. The rail is MorphState."),
-        ("catalog", "Catalog", "Winter list", "Linen, oak, wool, clay. Opening a section is public."),
-        ("billing", "Billing", "Nothing to pay", "Collapse is presence. Caps stay off this control."),
-    )
-
-    active = MorphState("desk")
-    collapsed = MorphState(False)
-
-    def _items(self):
-        return tuple(self.ITEMS)
-
-    def _current(self):
-        items = self._items()
-        keys = {row[0] for row in items}
-        cur = str(self.active or "")
-        if cur not in keys:
-            return items[0]
-        for row in items:
-            if row[0] == cur:
-                return row
-        return items[0]
-
-    def render(self, *, shell=None, **slots):
-        arrange_slots(self, seams=getattr(self, '_SEAMS', {}), shell=shell, **slots)
-        key, label, title, body = self._current()
-        slim = bool(self.collapsed)
-        links = []
-        for k, lab, _t, _b in self._items():
-            on = k == key
-            if slim:
-                links.append(
-                    button(
-                        lab[:1],
-                        type="button",
-                        title=lab,
-                        aria_label=lab,
-                        className=self.class_item_slim_on if on else self.class_item_slim,
-                        **({"aria_current": "page"} if on else {}),
-                        **bind(self.select, key=k),
-                    )
-                )
-            else:
-                links.append(
-                    button(
-                        lab,
-                        type="button",
-                        className=self.class_item_on if on else self.class_item,
-                        **({"aria_current": "page"} if on else {}),
-                        **bind(self.select, key=k),
-                    )
-                )
-        return wrap_in_card(self,
-            nav(
-                span("Lumen", className=self.class_brand),
-                *links,
-                button(
-                    "Open" if slim else "Fold",
-                    type="button",
-                    className=self.class_fold,
-                    aria_expanded="false" if slim else "true",
-                    aria_controls=f"{self.id}-pane",
-                    **bind(self.toggle),
-                ),
-                className=self.class_rail_slim if slim else self.class_rail,
-                aria_label="Workspace",
-            ),
-            div(
-                span(label, className=self.class_kicker),
-                h2(title, className=self.class_title),
-                p(body, className=self.class_lede),
-                id=f"{self.id}-pane",
-                className=self.class_pane,
+    def render(self):
+        links = [
+            a(
+                *self._row(mark, text),
+                href=href,
+                title=text if self.folded else None,
+                className=self.class_item,
+                aria_current="page" if href == self.value else None,
+            )
+            for href, mark, text in self.items
+        ]
+        return nav(
+            span(self.title, className=self.class_title),
+            *links,
+            button(
+                *self._row("»" if self.folded else "«", self.unfold_label if self.folded else self.fold_label),
+                type="button",
+                id=f"{self.id}-fold",
+                className=self.class_fold,
+                **bind(self.fold, on=not self.folded),
             ),
             id=self.id,
-            className=self.class_card,
-            data_active=key,
-            data_collapsed="1" if slim else "0",
+            className=self.class_name,
+            aria_label=self.label,
+            data_folded="1" if self.folded else None,
+            **self.attrs,
         )
 
-    @action(caps=())
-    def select(self, key: str = ""):
-        keys = {row[0] for row in self._items()}
-        self.active = key if key in keys else self._items()[0][0]
-        return update_with(self, extra_ops=[notify(str(self.active))])
-
-    @action(caps=())
-    def toggle(self):
-        self.collapsed = not bool(self.collapsed)
+    @action
+    def fold(self, on: bool = True):
+        self.folded = on
         return update_with(self)

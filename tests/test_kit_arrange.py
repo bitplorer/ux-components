@@ -73,7 +73,6 @@ DEMO_FRAMING: dict[str, tuple[str, ...]] = {
     "pricingsection": ("Desks",),
     "progress": ("Work",),
     "pullrefresh": ("Pull to refresh",),
-    "questionnaire": ("A few questions",),
     "rating": ("Keep",),
     "resizable": ("Two desks",),
     "scrollarea": ("The long note",),
@@ -152,16 +151,6 @@ def test_shell_false_omits_demo_framing(stem: str):
     for phrase in DEMO_FRAMING.get(stem, ()):
         assert phrase not in html, f"{stem}: {phrase!r} leaked at shell=False"
 
-
-@pytest.mark.skipif(not HAS_DOM, reason="ux-dom")
-def test_alert_closed_shell_false_omits_no_alerts():
-    from ux_components.alert import Alert
-
-    inst = Alert(shell=False)
-    inst.open = False
-    html = _html(inst)
-    assert "No alerts" not in html
-    assert "Show alert" in html
 
 
 def test_hovercard_render_copy():

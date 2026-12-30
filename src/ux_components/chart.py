@@ -1,118 +1,68 @@
-"""Drop-in chart — named series as an SVG image.
+"""Numbers as bars, side by side.
 
-Host seam: constructor slots or a subclass. ``render(slot=...)`` is for that render only.
-Accepted: ``series`` (same type as the matching class const / attr); ``shell`` (bool; ``False`` renders only the interactive unit, no demo kicker/title/lede card).
-Instance attrs win over class consts.
-Style: edit the ``class_*`` Tailwind strings. No companion CSS.
-
-MorphState: ``which``. RefState: ``values``. Caps: none.
-A11y: ``svg`` ``role=img`` labelled. Magnitudes live on RefState.
+State: none. Caps: none. After a change of the numbers, ``update_with(chart)`` paints it again.
+A11y: a list named ``label``, with the number and the name of each bar as text. The bars are only for the eye.
 """
 
-from __future__ import annotations
+from collections.abc import Callable, Mapping, Sequence
 
-from ux_compose.component import Component
-from ux_compose.arrange import arrange_slots, wrap_in_card
-from ux_compose.arrange import build_heading
-from ux_compose import (
-    MorphState,
-    RefState,
-    action,
-    bind,
-    notify,
-    update_with,
-    button,
-    div,
-    rect,
-    svg,
-)
+from ux_compose import Component, Content, div, li, rect, span, svg, ul
+
+type Items = Sequence[tuple[Content, float]]
 
 
 class Chart(Component):
-    """Winter counts. Bars are names; heights are RefState."""
+    def __init__(
+        self,
+        items: Items | Callable[[], Items] = (("One", 40), ("Two", 72), ("Three", 28)),
+        label: str = "Chart",
+        empty: Content = "No numbers yet",
+        *,
+        id: str = "",
+        class_name: str = "w-full max-w-xl text-stone-900",
+        class_list: str = "m-0 flex list-none items-end gap-3 p-0",
+        class_item: str = "flex min-w-0 flex-1 flex-col items-center gap-1 text-center text-sm wrap-anywhere",
+        class_value: str = "font-medium tabular-nums",
+        class_bar: str = "h-40 w-full fill-stone-800",
+        attrs: Mapping[str, object] | None = None,
+    ) -> None:
+        """``items``: (name, number), or a function that gives them. The highest number has the full height.
 
-    id = "chart"
-    _SEAMS = {'series': 'SERIES'}
+        A number below 0 has no bar. ``empty``: what stands there without items.
+        """
+        super().__init__(id=id)
+        self.items = items
+        self.label = label
+        self.empty = empty
+        self.class_name = class_name
+        self.class_list = class_list
+        self.class_item = class_item
+        self.class_value = class_value
+        self.class_bar = class_bar
+        self.attrs = attrs or {}
 
-    class_card = (
-        "[grid-area:card] self-start relative mx-auto flex w-full max-w-xl flex-col gap-4 "
-        "rounded-3xl border border-stone-200 bg-white p-6 text-stone-900 shadow-sm"
-    )
-    class_kicker = "text-xs font-medium uppercase tracking-widest text-stone-400"
-    class_title = "m-0 font-serif text-2xl font-semibold tracking-tight"
-    class_lede = "m-0 text-sm leading-relaxed text-stone-500"
-
-    SERIES = (("linen", "Linen"), ("oak", "Oak"), ("wool", "Wool"))
-    values = RefState((40, 72, 28))
-    which = MorphState("linen")
-    dirty = MorphState("idle")
-
-    def _series(self):
-        return tuple(self.SERIES)
-
-    def _vals(self):
-        raw = tuple(self.values or ())
-        out = []
-        for i, _row in enumerate(self._series()):
-            try:
-                out.append(max(0, min(100, int(raw[i]))))
-            except (IndexError, TypeError, ValueError):
-                out.append(0)
-        return tuple(out)
-
-    def render(self, *, shell=None, **slots):
-        arrange_slots(self, seams=getattr(self, '_SEAMS', {}), shell=shell, **slots)
-        which = str(self.which or self._series()[0][0])
-        vals = self._vals()
-        n = max(len(self._series()), 1)
-        gap = 8
-        bw = 36
-        bars = []
-        for i, ((key, lab), v) in enumerate(zip(self._series(), vals)):
-            x = 12 + i * (bw + gap)
-            h = max(2, int(v * 0.8))
-            y = 90 - h
-            bars.append(
-                rect(
-                    x=str(x),
-                    y=str(y),
-                    width=str(bw),
-                    height=str(h),
-                    rx="6",
-                    fill="#1c1917" if key == which else "#d6d3d1",
-                )
-            )
-        width = 12 + n * (bw + gap)
-        return wrap_in_card(self,
+    def _item(self, name: Content, number: float, most: float):
+        height = round(100 * max(0, number) / most, 2)
+        return li(
+            span(str(number), className=self.class_value),
             svg(
-                *bars,
-                width=str(width),
-                height="96",
-                viewBox=f"0 0 {width} 96",
-                role="img",
-                aria_label="Cuts by material",
-                className="max-w-full",
+                rect(x="0", y=str(100 - height), width="100", height=str(height)),
+                viewBox="0 0 100 100",
+                preserveAspectRatio="none",
+                aria_hidden="true",
+                className=self.class_bar,
             ),
-            div(
-                *[
-                    button(
-                        lab,
-                        type="button",
-                        className="rounded-full px-3 py-2 text-xs " + ("bg-stone-900 text-stone-50" if key == which else "bg-stone-100"),
-                        **bind(self.choose, key=key),
-                    )
-                    for key, lab in self._series()
-                ],
-                className="flex flex-wrap gap-2",
-            ),
-            id=self.id,
-            className=self.class_card,
-            data_which=which,
-            heading=build_heading("Count", "Winter cuts", "Named bars. Heights are RefState.", owner=self),
+            span(name),
+            className=self.class_item,
         )
 
-    @action(caps=())
-    def choose(self, key: str = ""):
-        keys = {row[0] for row in self._series()}
-        self.which = key if key in keys else self._series()[0][0]
-        return update_with(self, extra_ops=[notify(str(self.which))])
+    def render(self):
+        items = self.items() if callable(self.items) else self.items
+        most = max((number for _, number in items), default=0)
+        bars = [self._item(name, number, most if most > 0 else 1) for name, number in items]
+        return div(
+            ul(*bars, role="list", aria_label=self.label, className=self.class_list) if bars else self.empty,
+            id=self.id,
+            className=self.class_name,
+            **self.attrs,
+        )

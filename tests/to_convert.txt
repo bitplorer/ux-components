@@ -1,89 +1,17 @@
 # Components in the old style. A batch deletes its names here. Nobody adds one.
 
-# Batch 1: choosing
-accordion
-breadcrumb
-multiselect
-pagination
-rating
-select
-stepper
-switch
-tabs
-themeswitch
-togglegroup
-
 # Batch 2: floating
 
-# Batch 3: page sections
-alert
-banner
-card
-cta
-emptystate
-featuregrid
-footer
-hero
-logocloud
-plans
-pricingsection
-testimonials
-
 # Batch 4: layout
-appshell
-bottomnav
-carousel
-descriptionlist
-fieldset
-masterdetail
-navbar
-resizable
-scrollarea
-separator
-sidebar
-toolbar
-
-# Batch 5: data
-avatar
-calendar
-chart
-countdown
-datepicker
-diff
-feed
-mockup
-progress
-skeleton
-stats
-timeline
-tree
 
 # Batch 6: shop and lists
-comparetray
-kanban
-liveorder
-optimisticlist
-questionnaire
-reorderlist
-shareseat
-shelf
-shopview
-stockbadge
-undosnack
-wishlist
 
-# Batch 7: rest
-consent
+# Open questions of batch 7: copyclip copies nothing, pages is what Feed and Pagination do, and motionbox and planes
+# only explain how ux-compose works
 copyclip
-lightbox
 motionbox
-notifycenter
 pages
 planes
-presence
-pullrefresh
-settings
-shortcuts
 
 # Batch 8: forms
 colorpicker

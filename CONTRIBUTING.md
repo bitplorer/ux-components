@@ -82,11 +82,20 @@ The outer tag always has these three: `id`, `className=self.class_name` and `**s
   If there is nothing to do (it is so already, the key is unknown), `return update_with(self)` and call no `on_...`: this paints the old page again.
   `None` paints only if a state changed. Where each press is meant to count, as "+1" in Counter or "add another", the second press is
   a second wish: the action says so with the docstring "Each press counts." If that is not what the visitor means, it needs the value.
+  If the app holds what a deed changes (`on_move`), the component sees that it is done only in the data of the app. The docstring then
+  says "The app keeps it.", and a test of its own shows that the second press calls nothing. An action that adds something with
+  each call may not say so.
 - **A deed carries what its button showed.** The visitor may have gone on in another tab, and the state is the same for both:
   `bind(self.confirm, id=self.target)`. The action does it only if this is still open and still the same. If it is closed, `return update_with(self)`
   paints the old page again. If it is another one, `return update_with(self, extra_ops=[notify("This has changed, look again.")])`.
   What a button carries keeps its type, so write `on: bool` or `page: int`: anything else is refused before the action runs.
   For several things, compare one text: `shown=str(sorted(keys))`, as in `table.py`.
+- **A deed on what the visitor has just chosen in a field carries no `shown`** (Send): it takes the state. Who chooses and presses at once
+  has a button from before the choice, but ux-channel sends the change of a field first and waits for it. A choice made with a button
+  has no such order: the deed can overtake it. So the deed then does only what has arrived, and the rest stays open. `shown` stays where
+  a wrong set does harm: it deletes or drops something, or it costs money.
+- **A button with nothing to do after its own press stays**, with `aria_disabled="true"` and without `bind`. `disabled`, or taking it away,
+  loses the focus.
 - **Signing out always runs**, also from an old page or a closed panel. Refused, the visitor would stay signed in after pressing "Sign out".
   So the rule above does not hold for an action with only the Cap `auth.logout`.
 - **Ask the app first, then remember.** An action checks what it got, calls `on_...`, and changes the state after that. The app can refuse
@@ -127,6 +136,8 @@ The outer tag always has these three: `id`, `className=self.class_name` and `**s
 - `@action` without brackets if no right is needed, and `**bind(self.choose, key=key)`.
 - The text of an icon button is in `aria-label`.
 - Nothing here moves the focus with the arrow keys, so no `tabindex="-1"` on an option or a tab: Tab reaches each.
+- One choice out of a few that are all in view is `radios()` of `ux_components.radios`, as in `togglegroup.py`: native radio buttons, with their keys
+  from the browser. The look is `has-checked:` and `has-focus-visible:` in `class_item`.
 - What leads to another page is a link: `items` as (address, text), painted as `<a href=...>`.
   A menu of links is not a state, or it would still be open on the next page: `popover="auto"` on the panel and `popovertarget` on its button.
 - What opens over the page takes ids, closing and motion from `overlay()`, as `dialog.py` does. Other motion stays if it says what

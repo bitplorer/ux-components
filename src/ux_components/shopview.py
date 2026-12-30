@@ -1,92 +1,113 @@
-"""ShopView — ShopView
+"""A list of names. A press on one shows its details in the place of the list, with a way back.
 
-Ported from the ``navigation`` example module (spec §4); this module is canonical and the example imports it.
+State: ``value``, the key of the open one, for each visitor, ``""`` for the list. Caps: none.
+A11y: a region named by its heading. The names are buttons.
 """
-from __future__ import annotations
+
+from collections.abc import Callable, Mapping, Sequence
+from inspect import isroutine
 
 from ux_compose import (
     Component,
+    Content,
     MorphState,
     action,
-    notify,
-    update_with,
+    bind,
+    button,
+    div,
+    fade,
     h2,
-    p,
-    header,
-    ul,
     li,
-    span,
+    rise,
+    scene,
     section,
+    ul,
+    update_with,
 )
 
-from ux_compose.author import act
-from ux_compose import scene, fade, rise
+type Items = Sequence[tuple[str, str]]
 
-PIECES = {
-    "linen": ("Work shirt", "Washed flax, open collar."),
-    "oak": ("Serving board", "Quarter-sawn oak, oil finish."),
-    "wool": ("Throw", "Undyed merino, blanket stitch."),
-}
 
 class ShopView(Component):
-    id = "shopview"
-    mode = MorphState("list")
-    selected = MorphState("", validate=lambda v: str(v)[:200])  # per visitor, beside ``mode``: a reload keeps the detail
+    value = MorphState("")
+
+    def __init__(
+        self,
+        items: Items | Callable[[], Items] = (("one", "One"), ("two", "Two")),
+        body: Content | Callable[[str], Content] = "Details",
+        value: str = "",
+        title: Content = "Title",
+        back_label: Content = "Back",
+        empty: Content = "Nothing here yet",
+        *,
+        id: str = "",
+        class_name: str = "flex w-full min-w-0 flex-col items-start gap-4 text-stone-900",
+        class_title: str = "m-0 font-serif text-2xl font-semibold tracking-tight",
+        class_list: str = "m-0 flex w-full list-none flex-col gap-2 p-0",
+        class_item: str = (
+            "flex min-h-11 w-full cursor-pointer items-center rounded-2xl border-0 bg-stone-50 px-4 text-left text-sm "
+            "font-medium text-stone-900 hover:bg-stone-100"
+        ),
+        class_body: str = "w-full text-sm leading-relaxed",
+        class_button: str = (
+            "inline-flex min-h-11 cursor-pointer items-center rounded-full border border-stone-200 bg-white px-5 "
+            "text-sm font-medium text-stone-900 hover:bg-stone-100"
+        ),
+        attrs: Mapping[str, object] | None = None,
+    ) -> None:
+        """``items``: (key, name), or a function that gives them at each paint, for the visitor who asks.
+
+        ``body``: the details, mostly a function: it gets the key of the open one at each paint. The key is one of
+        ``items``, so what a visitor may not see must not be in there.
+        ``value``: the key that is open for each visitor at the start, ``""`` for the list.
+        ``title`` stands over the list, and ``empty`` in its place without items.
+        """
+        super().__init__(id=id)
+        self.items = items
+        self.body = body
+        self.value = value
+        self.title = title
+        self.back_label = back_label
+        self.empty = empty
+        self.class_name = class_name
+        self.class_title = class_title
+        self.class_list = class_list
+        self.class_item = class_item
+        self.class_body = class_body
+        self.class_button = class_button
+        self.attrs = attrs or {}
+
+    def _names(self) -> dict[str, str]:
+        return dict(self.items() if callable(self.items) else self.items)
+
+    def _button(self, name: str, shown: Content, look: str, key: str):
+        return button(shown, type="button", id=f"{self.id}-{name}", className=look, **bind(self.show, key=key))
+
+    def _list(self, names: dict[str, str]):
+        rows = [li(self._button(f"item-{key}", name, self.class_item, key)) for key, name in names.items()]
+        return self.title, ul(*rows, role="list", className=self.class_list) if rows else div(self.empty)
+
+    def _detail(self, name: str):
+        body = self.body(self.value) if isroutine(self.body) else self.body
+        return name, div(body, className=self.class_body), self._button("back", self.back_label, self.class_button, "")
 
     def render(self):
-        if self.mode == "detail":
-            name, line = PIECES.get(self.selected, ("Piece", ""))
-            kids = (
-                header(
-                    p("Detail region", className="kicker"),
-                    h2(name, className="widget-title"),
-                ),
-                p(line, className="lede"),
-                act("shopview.show_list", "Back to the table", kind="ghost"),
-            )
-            return section(*kids, id=self.id, className="widget detail")
-        rows = [
-            li(
-                span(name, className="bag-line-name"),
-                act("shopview.show_detail", "Open", kind="text", sku=sku),
-                id=f"nav-{sku}",
-                className="bag-line",
-            )
-            for sku, (name, _) in PIECES.items()
-        ]
-        kids = (
-            header(
-                p("List region", className="kicker"),
-                h2("Table", className="widget-title"),
-            ),
-            ul(*rows, className="bag-lines"),
-        )
-        return section(*kids, id=self.id, className="widget list")
-
-    def _plan(self, kind: str):
-        if kind == "to_detail":
-            return (
-                scene("to-detail")
-                .exit(f"#{self.id}", fade.exit(ms=120))
-                .enter(f"#{self.id}", rise.enter(ms=160))
-            )
-        if kind == "to_list":
-            return scene("to-list").enter(f"#{self.id}", fade.enter(ms=140))
-        return None
-
-    @action(caps=())
-    def show_detail(self, sku: str = ""):
-        self.mode = "detail"
-        self.selected = sku
-        return update_with(
-            self, self._plan("to_detail"), extra_ops=[notify(f"detail {sku}")]
+        names = self._names()
+        title, *shown = self._detail(names[self.value]) if self.value in names else self._list(names)
+        title_id = f"{self.id}-title"
+        return section(
+            h2(title, id=title_id, className=self.class_title),
+            *shown,
+            id=self.id,
+            className=self.class_name,
+            aria_labelledby=title_id,
+            **self.attrs,
         )
 
-    @action(caps=())
-    def show_list(self):
-        self.mode = "list"
-        self.selected = ""
-        return update_with(self, self._plan("to_list"), extra_ops=[notify("list")])
-
-
-__all__ = ["ShopView"]
+    @action
+    def show(self, key: str = ""):
+        if key == self.value or (key and key not in self._names()):
+            return update_with(self)
+        self.value = key
+        recipe = rise.enter(ms=160) if key else fade.enter(ms=140)
+        return update_with(self, scene("open" if key else "back").enter(f"#{self.id}", recipe))

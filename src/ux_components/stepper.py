@@ -1,210 +1,153 @@
-"""Drop-in stepper — named steps, public next, Cap on finish.
+"""A few steps in order, with an end: an order, a sign-up, a setup.
 
-Host seam: constructor slots or a subclass. ``render(slot=...)`` is for that render only.
-Accepted: ``steps`` (same type as the matching class const / attr); ``shell`` (bool; ``False`` renders only the interactive unit, no demo kicker/title/lede card).
-Instance attrs win over class consts.
-Style: edit the ``class_*`` Tailwind strings. No companion CSS.
+State, for each visitor: ``value``, the key of the step, and ``done``. Caps: ``stepper.finish`` on ``finish``.
+Going to a step needs none.
+A11y: a numbered button for each step, with its name. The one that is shown has ``aria-current="step"``.
 """
 
-from __future__ import annotations
+from collections.abc import Callable, Mapping, Sequence
 
-from ux_compose.component import Component
-from ux_compose.arrange import arrange_slots, wrap_in_card
-from ux_compose import (
-    MorphState,
-    action,
-    bind,
-    notify,
-    update_with,
-    button,
-    div,
-    h2,
-    p,
-    span,
-)
+from ux_compose import Component, Content, MorphState, action, bind, button, div, h2, notify, span, update_with
 
 
 class Stepper(Component):
-    """Wizard. Current step is a name, never an int MorphState.
-
-    ``STEPS`` is ``(key, label, body)``. Finish spends ``stepper.finish``.
-    """
-
-    id = "stepper"
-    _SEAMS = {'steps': 'STEPS'}
-
-    class_card = (
-        "[grid-area:card] self-start relative mx-auto flex w-full min-w-0 max-w-xl flex-col gap-5 overflow-x-hidden "
-        "rounded-3xl border border-stone-200 bg-white p-6 text-stone-900 shadow-sm"
-    )
-    class_kicker = "text-xs font-medium uppercase tracking-widest text-stone-400"
-    class_title = "m-0 font-serif text-2xl font-semibold tracking-tight"
-    class_lede = "m-0 text-sm leading-relaxed text-stone-500"
-    class_row = "flex min-w-0 flex-wrap items-center justify-center gap-0"
-    class_dot = (
-        "flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center "
-        "rounded-full border border-stone-200 bg-white text-xs font-semibold "
-        "text-stone-500"
-    )
-    class_dot_on = (
-        "flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center "
-        "rounded-full border-0 bg-stone-800 text-xs font-semibold text-stone-50"
-    )
-    class_dot_done = (
-        "flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center "
-        "rounded-full border-0 bg-stone-200 text-xs font-semibold text-stone-700"
-    )
-    class_line = "h-px min-w-4 flex-1 bg-stone-200"
-    class_panel = "flex flex-col gap-2 rounded-2xl bg-stone-50 px-5 py-5"
-    class_actions = "flex min-w-0 flex-wrap items-center justify-between gap-2"
-    class_btn_primary = (
-        "inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center rounded-full "
-        "border-0 bg-stone-800 px-5 text-sm font-medium text-stone-50 hover:bg-stone-700"
-    )
-    class_btn_ghost = (
-        "inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center rounded-full "
-        "border border-stone-200 bg-white px-5 text-sm font-medium text-stone-900 "
-        "hover:bg-stone-100"
-    )
-    class_ok = "flex flex-col items-center gap-2 py-6 text-center"
-    class_mark = (
-        "flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50 "
-        "text-xs font-semibold uppercase tracking-widest text-emerald-700"
-    )
-
-    STEPS = (
-        ("account", "Account", "Name and email stay on this unit. Next is public."),
-        ("plan", "Plan", "Pick a desk. Caps stay off this control until the last step."),
-        ("review", "Review", "Confirm the trail. Finish spends a Cap."),
-    )
-
-    step = MorphState("account")
+    value = MorphState("")
     done = MorphState(False)
 
-    def on_finish(self) -> str:
-        """Host seam. Return the toast copy after the Cap spent."""
-        return "Flow finished"
+    def __init__(
+        self,
+        items: Sequence[tuple[str, str, Content]] = (
+            ("one", "One", "The first step"),
+            ("two", "Two", "The second step"),
+            ("three", "Three", "The last step"),
+        ),
+        value: str = "",
+        label: str = "Steps",
+        back_label: Content = "Back",
+        next_label: Content = "Continue",
+        finish_label: Content = "Finish",
+        finished: Content = "Done",
+        again_label: Content = "Start again",
+        on_finish: Callable[[], str | None] | None = None,
+        *,
+        id: str = "",
+        class_name: str = "flex w-full min-w-0 flex-col gap-5 text-stone-900",
+        class_steps: str = "flex min-w-0 flex-wrap items-center justify-center",
+        class_step: str = (
+            "flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-stone-200 "
+            "bg-white text-xs font-semibold text-stone-600 data-done:bg-stone-200 "
+            "aria-[current=step]:border-stone-800 aria-[current=step]:bg-stone-800 aria-[current=step]:text-stone-50"
+        ),
+        class_line: str = "h-px min-w-4 flex-1 bg-stone-200",
+        class_panel: str = "flex flex-col gap-2 rounded-2xl bg-stone-50 px-5 py-5 text-sm leading-relaxed",
+        class_title: str = "m-0 font-serif text-2xl font-semibold tracking-tight",
+        class_button: str = (
+            "inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center rounded-full border "
+            "border-stone-200 bg-white px-5 text-sm font-medium text-stone-900 hover:bg-stone-100"
+        ),
+        class_next: str = (
+            "ml-auto inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 "
+            "bg-stone-800 px-5 text-sm font-medium text-stone-50 hover:bg-stone-700"
+        ),
+        attrs: Mapping[str, object] | None = None,
+    ) -> None:
+        """``items``: (key, name, what the step shows). ``value``: the key each visitor starts with, ``""`` for the first.
 
-    def _steps(self):
-        return tuple(self.STEPS)
+        ``finished`` is shown at the end. ``again_label=""``: no way back from there.
+        ``on_finish()`` does the work, and needs the Cap ``stepper.finish``. It runs from the last step, and once
+        until the visitor starts again.
+        A visitor can go to any step, so check there that nothing is missing.
+        A text that it returns is shown as a notice.
+        """
+        super().__init__(id=id)
+        self.items = items
+        self.value = value
+        self.label = label
+        self.back_label = back_label
+        self.next_label = next_label
+        self.finish_label = finish_label
+        self.finished = finished
+        self.again_label = again_label
+        self.on_finish = on_finish
+        self.class_name = class_name
+        self.class_steps = class_steps
+        self.class_step = class_step
+        self.class_line = class_line
+        self.class_panel = class_panel
+        self.class_title = class_title
+        self.class_button = class_button
+        self.class_next = class_next
+        self.attrs = attrs or {}
 
-    def _index(self):
-        keys = [row[0] for row in self._steps()]
-        cur = str(self.step or keys[0])
-        if cur not in keys:
-            cur = keys[0]
-        return keys.index(cur), cur, keys
+    def _at(self) -> int:
+        keys = [key for key, _, _ in self.items]
+        return keys.index(self.value) if self.value in keys else 0
 
-    def render(self, *, shell=None, **slots):
-        arrange_slots(self, seams=getattr(self, '_SEAMS', {}), shell=shell, **slots)
-        if bool(self.done):
-            return wrap_in_card(self,
-                div(
-                    span("Done", className=self.class_mark),
-                    h2("You're through", className=self.class_title),
-                    p("The Cap was spent. Start again when you like.", className=self.class_lede),
-                    button(
-                        "Start again",
-                        type="button",
-                        className=self.class_btn_ghost + " mt-4",
-                        **bind(self.reset),
-                    ),
-                    className=self.class_ok,
-                ),
-                id=self.id,
-                className=self.class_card,
-                data_done="1",
-            )
-        idx, cur, keys = self._index()
-        rows = self._steps()
-        key, label, body = rows[idx]
-        dots = []
-        for i, (k, lab, _b) in enumerate(rows):
-            if i:
-                dots.append(span("", className=self.class_line))
-            cls = self.class_dot_on if i == idx else self.class_dot_done if i < idx else self.class_dot
-            dots.append(
-                button(
-                    str(i + 1),
-                    type="button",
-                    title=lab,
-                    className=cls,
-                    **bind(self.goto, key=k),
-                )
-            )
-        at_end = idx >= len(keys) - 1
-        at_start = idx == 0
-        primary = (
-            button(
-                "Finish",
-                type="button",
-                className=self.class_btn_primary,
-                **bind(self.finish),
-            )
-            if at_end
-            else button(
-                "Continue",
-                type="button",
-                className=self.class_btn_primary,
-                **bind(self.next),
-            )
-        )
-        return wrap_in_card(self,
-            div(*dots, className=self.class_row, aria_label="Steps"),
-            div(
-                span(f"Step {idx + 1} of {len(keys)}", className=self.class_kicker),
-                h2(label, className=self.class_title),
-                p(body, className=self.class_lede),
-                className=self.class_panel,
-            ),
-            div(
-                button(
-                    "Back",
-                    type="button",
-                    className=self.class_btn_ghost,
-                    **bind(self.prev),
-                )
-                if not at_start
-                else span("", className="min-h-11"),
-                primary,
-                className=self.class_actions,
-            ),
-            id=self.id,
-            className=self.class_card,
-            data_step=cur,
-            heading=(
-                span("Flow", className=self.class_kicker),
-            ),
+    def _button(self, shown: Content, look: str, wiring: Mapping[str, object]):
+        return button(shown, type="button", className=look, **wiring)
+
+    def _go(self, shown: Content, at: int, look: str):
+        return self._button(shown, look, bind(self.goto, key=self.items[at][0]))
+
+    def render(self):
+        return div(
+            *(self._end() if self.done else self._step()), id=self.id, className=self.class_name, **self.attrs
         )
 
-    @action(caps=())
+    def _end(self):
+        yield div(self.finished, className=self.class_panel, role="status")
+        if self.again_label:
+            yield div(self._button(self.again_label, self.class_button, bind(self.again)))
+
+    def _step(self):
+        now = self._at()
+        steps = []
+        for at, (key, name, _) in enumerate(self.items):
+            if at:
+                steps.append(span("", className=self.class_line))
+            steps.append(
+                button(
+                    str(at + 1),
+                    type="button",
+                    aria_label=f"{at + 1}. {name}",
+                    aria_current="step" if at == now else None,
+                    data_done="1" if at < now else None,
+                    className=self.class_step,
+                    **bind(self.goto, key=key),
+                )
+            )
+        yield div(*steps, className=self.class_steps, role="group", aria_label=self.label)
+        for _, name, body in self.items[now : now + 1]:
+            yield div(h2(name, className=self.class_title), div(body), className=self.class_panel)
+        yield div(
+            self._go(self.back_label, now - 1, self.class_button) if now else "",
+            self._go(self.next_label, now + 1, self.class_next)
+            if now + 1 < len(self.items)
+            else self._button(self.finish_label, self.class_next, bind(self.finish)),
+            className="flex min-w-0 flex-wrap items-center gap-2",
+        )
+
+    @action
     def goto(self, key: str = ""):
-        keys = {row[0] for row in self._steps()}
-        self.step = key if key in keys else self._steps()[0][0]
-        self.done = False
+        if not self.done and key in {known for known, _, _ in self.items}:
+            self.value = key
         return update_with(self)
 
-    @action(caps=())
-    def next(self):
-        idx, _cur, keys = self._index()
-        if idx < len(keys) - 1:
-            self.step = keys[idx + 1]
-        return update_with(self)
-
-    @action(caps=())
-    def prev(self):
-        idx, _cur, keys = self._index()
-        if idx > 0:
-            self.step = keys[idx - 1]
+    @action
+    def again(self):
+        if self.done and self.again_label:
+            self.value = ""
+            self.done = False
         return update_with(self)
 
     @action(caps=("stepper.finish",))
     def finish(self):
+        if self.done:
+            return update_with(self)
+        if self._at() + 1 < len(self.items):  # the visitor went back, in another tab
+            return update_with(self, extra_ops=[notify("This has changed, look again.")])
+        if self.on_finish is None:
+            return notify("Not set up yet, so nothing was done.")
+        said = self.on_finish()
         self.done = True
-        return update_with(self, extra_ops=[notify(self.on_finish())])
-
-    @action(caps=())
-    def reset(self):
-        self.done = False
-        self.step = self._steps()[0][0]
-        return update_with(self)
+        return notify(said) if said else None

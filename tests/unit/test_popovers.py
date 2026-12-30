@@ -20,14 +20,14 @@ from ux_components.tooltip import Tooltip
 # widget: (opens it, its args)
 KIT = {
     ContextMenu: ("open_menu", {}),
-    DatePicker: ("toggle", {}),
+    DatePicker: ("show", {}),
     Dropdown: ("show", {}),
     Fab: ("show", {}),
     HoverCard: ("toggle", {}),
     Menubar: ("open_menu", {"key": "two"}),
-    MultiSelect: ("toggle_open", {}),
+    MultiSelect: ("show", {}),
     Popover: ("show", {}),
-    Select: ("toggle", {}),
+    Select: ("show", {}),
     Tooltip: ("show", {}),
 }
 

@@ -6,9 +6,6 @@ Encoding rule:
   One-shot message         → notify
   Domain money/stock       → Host, never the client plane
 
-Keyed item ids (``id="item-linen"``) are presence. Morph-then-Play can
-stagger surviving nodes later with zero rewrite.
-
 Run:
   PYTHONPATH=src:. python examples/lists.py
 """
@@ -29,10 +26,10 @@ CATALOG = (("linen", "Work shirt", 48), ("oak", "Serving board", 72), ("wool", "
 def demo() -> None:
     app = App.boot("Lists")
     app.add(Shelf, OptimisticList, Pages, UndoSnack)
-    print("filter", app.dispatch("shelf.set_query", q="oak"))
-    print("opt", app.dispatch("optcart.add_optimistic", sku="tee"))
+    print("filter", app.dispatch("shelf.choose", key="t"))
+    print("opt", app.dispatch("optimisticlist.add", key="one"))
     print("more", app.dispatch("pages.load_more"))
-    print("undo", app.dispatch("undo.remove", sku="oak"))
+    print("undo", app.dispatch("undosnack.remove", key="two"))
 
 
 if __name__ == "__main__":

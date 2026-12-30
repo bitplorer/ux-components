@@ -71,13 +71,8 @@ def test_add_copies_from_components_without_kit_imports(tmp_path):
 
 def test_add_copy_imports_match_canonical_component(tmp_path):
     """components/ is canonical (Q13): the copy imports exactly what the
-    canonical component imports (verb helpers from ux_compose.arrange), and
-    never the removed kit/ package or kit_construct.
-
-    The base deferred ``from ux_compose.arrange import`` while components
-    still imported the kit_construct shim. This branch deleted kit/ and
-    kit_construct.py, so the copy must import arrange and must not mention
-    kit_construct.
+    canonical component imports, and never the removed
+    kit/ package or kit_construct.
     """
     import re
 
@@ -92,7 +87,6 @@ def test_add_copy_imports_match_canonical_component(tmp_path):
         return [line for line in src.splitlines() if re.match(r"(from|import) ux_compose\b", line)]
 
     assert imports(text) == imports(canonical)
-    assert "from ux_compose.arrange import" in text
     assert not re.search(r"\bux_compose\.kit\b(?!_)", text)
     assert "kit_construct" not in text
 

@@ -50,17 +50,17 @@ def test_each_pattern_renders_and_public_dispatch():
     for action, kwargs in (
         ("counter.inc", {}),
         ("toggle.flip", {}),
-        ("tabs.select", {"tab": "make"}),
-        ("shelf.set_query", {"q": "oak"}),
+        ("tabs.select", {"key": "two"}),
+        ("shelf.choose", {"key": "t"}),
         ("search.type", {"q": "wool"}),
-        ("stepper.next", {}),
+        ("stepper.goto", {"key": "two"}),
         ("motionbox.hop", {}),
-        ("appshell.go", {"key": "bag"}),
+        ("appshell.go", {"key": "two"}),
         ("choices.set_finish", {"key": "wax"}),
-        ("carousel.next", {}),
-        ("wishlist.toggle", {"sku": "oak"}),
+        ("carousel.goto", {"key": "two"}),
+        ("wishlist.save", {"key": "two"}),
         ("progress.bump", {}),
-        ("calendar.pick", {"day": "2026-08-21"}),
+        ("calendar.choose", {"day": "2026-08-21"}),
     ):
         ops = app.dispatch(action, **kwargs)
         assert isinstance(ops, list)

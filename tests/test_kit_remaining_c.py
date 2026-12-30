@@ -62,64 +62,6 @@ def test_market_c_document_trees():
         assert "ux_channel" not in html
 
 
-def test_pricingsection_table_not_plans_radio():
-    PricingSection = _cls("pricingsection")
-    app = _boot(PricingSection, strict_caps=False)
-    html = _html(app, "pricingsection")
-    assert "<table" in html
-    assert 'scope="col"' in html
-    assert 'role="radiogroup"' not in html
-    row_start = html.find("<tr")
-    row_tag = html[row_start:html.find(">", row_start)]
-    assert "pricingsection.choose" not in row_tag
-
-    app.dispatch("pricingsection.choose", key="atelier")
-    inst = app.behavior.get("pricingsection")
-    assert str(inst.value) == "atelier"
-    html = _html(app, "pricingsection")
-    assert 'data-value="atelier"' in html
-
-
-def test_logocloud_named_press():
-    LogoCloud = _cls("logocloud")
-    app = _boot(LogoCloud, strict_caps=False)
-    html = _html(app, "logocloud")
-    assert "aria-label" in html
-    assert "alt=" in html
-    app.dispatch("logocloud.choose", key="oak")
-    inst = app.behavior.get("logocloud")
-    assert str(inst.value) == "oak"
-    html = _html(app, "logocloud")
-    assert 'aria-pressed="true"' in html
-    assert 'data-value="oak"' in html
-
-
-def test_timeline_named_filter():
-    Timeline = _cls("timeline")
-    app = _boot(Timeline, strict_caps=False)
-    html = _html(app, "timeline")
-    assert 'role="list"' in html or "<ul" in html
-    assert 'role="radiogroup"' in html
-    app.dispatch("timeline.choose", key="make")
-    inst = app.behavior.get("timeline")
-    assert str(inst.which) == "make"
-    html = _html(app, "timeline")
-    assert "Board oiled" in html
-    assert "Shirt marked" not in html
-
-
-def test_rating_named_not_int_morph():
-    Rating = _cls("rating")
-    app = _boot(Rating, strict_caps=False)
-    html = _html(app, "rating")
-    assert 'role="radiogroup"' in html
-    assert 'role="radio"' in html
-    assert "aria-checked" in html
-    app.dispatch("rating.choose", key="five")
-    inst = app.behavior.get("rating")
-    assert str(inst.value) == "five"
-    html = _html(app, "rating")
-    assert 'data-value="five"' in html
 
 
 def test_a11y_smoke_market_c():
@@ -130,8 +72,6 @@ def test_a11y_smoke_market_c():
     assert "alt=" in logos
     time = _html(app, "timeline")
     assert 'role="radiogroup"' in time
-    rate = _html(app, "rating")
-    assert 'role="radio"' in rate
 
 
 def test_market_c_caps_empty():

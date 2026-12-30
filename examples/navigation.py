@@ -1,7 +1,7 @@
 """Navigation — region swap, master/detail, shared-element seat.
 
-The page does not remount. One Component owns ``mode``. Detail payload is
-RefState. Motion Plan is exit/enter recipes with no html=.
+The page does not remount. One Component keeps the key of what is open, and the app
+gives the details. Motion Plan is enter recipes with no html=.
 
 Run:
   PYTHONPATH=src:. python examples/navigation.py
@@ -25,9 +25,9 @@ PIECES = {
 def demo() -> None:
     app = App.boot("Nav")
     app.add(ShopView, MasterDetail)
-    print("detail", app.dispatch("shopview.show_detail", sku="oak"))
-    print("list", app.dispatch("shopview.show_list"))
-    print("split", app.dispatch("split.select", sku="wool"))
+    print("detail", app.dispatch("shopview.show", key="two"))
+    print("list", app.dispatch("shopview.show", key=""))
+    print("choose", app.dispatch("masterdetail.choose", key="two"))
 
 
 if __name__ == "__main__":
