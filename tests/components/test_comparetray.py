@@ -11,9 +11,7 @@ def test_inputs():
         value=lambda x: {"value": ["two"]},
         max=lambda x: {"max": 2},
         clear_label=lambda x: {"value": ["one"], "clear_label": x},
-        class_tray=lambda x: {"value": ["one"], "class_tray": x},
-        class_card=lambda x: {"value": ["one"], "class_card": x},
-    )
+        )
 
 
 def test_a_visitor_chooses_in_the_order_of_the_clicks_and_clears(tmp_path, monkeypatch):

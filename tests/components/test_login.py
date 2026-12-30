@@ -12,14 +12,13 @@ SHORT = "Use 8 or more characters, with at least one number."
 
 
 def _new_account(app, component):
-    component.on_signup = lambda name, email, password: None
     component.joining = True
 
 
 def test_inputs():
     signed_in = dict.fromkeys(("signed_in", "sign_out_label", "after"))
-    check_inputs(Login, signup_title=None, name_label=None, signup_label=None, class_switch=None, **signed_in)
-    check_inputs(Login, _new_account, submit_label=None, **signed_in)
+    check_inputs(Login, signup_title=None, name_label=None, signup_label=None, **signed_in)
+    check_inputs(Login, _new_account, on_signup=lambda name, email, password: None, submit_label=None, **signed_in)
 
 
 def _app(**inputs):

@@ -15,11 +15,11 @@ def _nothing(app, component):
 
 
 def test_inputs():
-    panel = dict.fromkeys(("filter_label", "submit_label", "class_panel", "class_input", "class_items", "class_item"))
+    panel = dict.fromkeys(("filter_label", "submit_label"))
     items = {"items": lambda x: {"items": (("one", x),)}, "value": lambda x: {"value": "one"}}
     check_inputs(Combobox, **{**items, "items": lambda x: {"items": (("one", x),), "value": "one"}}, empty=None, **panel)
     check_inputs(Combobox, _open, **items, empty=None)
-    check_inputs(Combobox, _nothing, items=None, value=None, class_items=None, class_item=None)
+    check_inputs(Combobox, _nothing, items=None, value=None)
 
 
 def _app(**inputs):
