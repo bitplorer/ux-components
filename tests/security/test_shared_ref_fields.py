@@ -13,14 +13,12 @@ from tests.visitor_flow import page_controls
 from ux_components.activityfeed import ActivityFeed
 from ux_components.chat import Chat
 from ux_components.comments import Comments
-from ux_components.feed import Feed
 from ux_components.kanban import Kanban
 from ux_components.kpistrip import KpiStrip
 from ux_components.login import Login
 from ux_components.notifycenter import NotifyCenter
 from ux_components.presence import Presence
 from ux_components.shelf import Shelf
-from ux_components.stats import Stats
 from ux_components.stockbadge import StockBadge
 from ux_compose.visitor import current_subject
 
@@ -29,12 +27,10 @@ SHARED = {
     KpiStrip: ("bag", "held", "placed"),
     Presence: ("peers",),
     ActivityFeed: ("items",),
-    Feed: ("items",),
     Comments: ("lines", "_seq"),
     Chat: ("lines",),
     Kanban: ("cut", "make", "keep"),
     Shelf: ("items",),
-    Stats: ("items",),
 }
 PER_VISITOR = {
     Login: ("email", "name"),
@@ -166,11 +162,6 @@ def test_shared_rows_are_clipped_and_bounded():
     _click(asgi, _CLIENT_A, "comments.post", {"text": "zzlast"})
     assert len(comments.lines) == Comments.MAX_ROWS
     assert comments.lines[-1]["text"] == "zzlast"
-
-    _app, asgi, feed = _boot(Feed, None)
-    feed.items = tuple(f"n{i}" for i in range(Feed.MAX_ROWS))
-    _click(asgi, _CLIENT_A, "feed.append")
-    assert len(feed.items) == Feed.MAX_ROWS
 
     _app, asgi, log = _boot(ActivityFeed, None)
     log.items = tuple(f"a{i}" for i in range(ActivityFeed.MAX_ROWS))

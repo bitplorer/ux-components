@@ -22,7 +22,7 @@ from ux_components.usermenu import UserMenu
 # widget: (opens it, its args)
 KIT = {
     ContextMenu: ("open_menu", {}),
-    DatePicker: ("toggle", {}),
+    DatePicker: ("show", {}),
     Dropdown: ("toggle", {}),
     Fab: ("toggle", {}),
     HoverCard: ("toggle", {}),

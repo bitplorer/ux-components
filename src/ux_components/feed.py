@@ -1,96 +1,94 @@
-"""Drop-in feed — APG feed of named articles.
+"""What has happened, the newest first, some at a time.
 
-Host seam: constructor slots or a subclass. ``render(slot=...)`` is for that render only.
-Accepted: ``seed``, ``more`` (same type as the matching class const / attr); ``shell`` (bool; ``False`` renders only the interactive unit, no demo kicker/title/lede card).
-Instance attrs win over class consts.
-Style: edit the ``class_*`` Tailwind strings. No companion CSS.
-
-MorphState: ``dirty``. RefState: ``items``. Caps: none.
-A11y (APG Feed): ``role=feed``; each item ``role=article`` labelledby.
-Not Chat (composer log) and not Timeline (filtered lanes).
+State: ``count``, how many are shown, for each visitor. Caps: none.
+A11y: a list of articles, each named by its title. It is no ``role="feed"``: that promises keys of its own.
 """
 
-from __future__ import annotations
+from collections.abc import Callable, Mapping, Sequence
 
-from ux_compose.component import Component
-from ux_compose.arrange import arrange_slots, wrap_in_card
-from ux_compose import (
-    MorphState,
-    RefState,
-    action,
-    bind,
-    notify,
-    update_with,
-    article,
-    button,
-    div,
-    h2,
-    h3,
-    p,
-    span,
-)
+from ux_compose import Component, Content, MorphState, action, article, bind, button, div, h3, li, ul, update_with
+
+type Items = Sequence[tuple[Content, Content]]
 
 
 class Feed(Component):
-    """What the house did. Articles live on RefState."""
+    count = MorphState(0)
 
-    id = "feed"
-    _SEAMS = {'seed': 'SEED', 'more': 'MORE'}
+    def __init__(
+        self,
+        items: Items | Callable[[], Items] = (("Title one", "Text one"), ("Title two", "Text two"), ("Title three", "Text three")),
+        count: int = 10,
+        label: str = "News",
+        more_label: Content = "Show more",
+        empty: Content = "Nothing here yet",
+        *,
+        id: str = "",
+        class_name: str = "flex w-full max-w-xl flex-col items-start gap-3 text-stone-900",
+        class_list: str = "m-0 flex w-full list-none flex-col gap-2 p-0",
+        class_item: str = "rounded-2xl bg-stone-50 px-4 py-3",
+        class_title: str = "m-0 text-sm font-semibold",
+        class_body: str = "text-sm leading-relaxed text-stone-600",
+        class_button: str = (
+            "min-h-11 cursor-pointer rounded-full border border-stone-200 bg-white px-5 text-sm font-medium "
+            "text-stone-900 hover:bg-stone-100"
+        ),
+        attrs: Mapping[str, object] | None = None,
+    ) -> None:
+        """``items``: (title, text), or a function that gives them at each paint, for the visitor who asks.
 
-    class_card = (
-        "[grid-area:card] self-start relative mx-auto flex w-full max-w-xl flex-col gap-4 "
-        "rounded-3xl border border-stone-200 bg-white p-6 text-stone-900 shadow-sm"
-    )
-    class_kicker = "text-xs font-medium uppercase tracking-widest text-stone-400"
-    class_title = "m-0 font-serif text-2xl font-semibold tracking-tight"
-    class_lede = "m-0 text-sm leading-relaxed text-stone-500"
-    class_item = "rounded-2xl bg-stone-50 px-4 py-3"
-    class_btn = (
-        "inline-flex min-h-11 cursor-pointer items-center rounded-full border "
-        "border-stone-200 bg-white px-4 text-sm"
-    )
+        ``count``: how many each visitor sees at the start, and how many more with each press.
+        ``empty``: what stands there without items.
+        """
+        super().__init__(id=id)
+        self.items = items
+        self.count = count
+        self.step = count
+        self.label = label
+        self.more_label = more_label
+        self.empty = empty
+        self.class_name = class_name
+        self.class_list = class_list
+        self.class_item = class_item
+        self.class_title = class_title
+        self.class_body = class_body
+        self.class_button = class_button
+        self.attrs = attrs or {}
 
-    SEED = (("cut", "Shirt marked"),)
-    MORE = ("Board oiled", "Throw folded", "List sent")
-    MAX_ROWS = 100
+    def _items(self) -> Items:
+        return self.items() if callable(self.items) else self.items
 
-    items = RefState(("Shirt marked",), shared=True)
-    dirty = MorphState("idle")
-
-    def _mark(self):
-        self.dirty = "b" if self.dirty == "a" else "a"
-
-    def render(self, *, shell=None, **slots):
-        arrange_slots(self, seams=getattr(self, '_SEAMS', {}), shell=shell, **slots)
-        items = tuple(self.items or ())
-        posts = []
-        for i, title in enumerate(items):
-            hid = f"{self.id}-h-{i}"
-            posts.append(
-                article(
-                    h3(title, id=hid, className="m-0 text-sm font-medium"),
-                    p("On the winter list.", className=self.class_lede),
-                    className=self.class_item,
-                    role="article",
-                    aria_labelledby=hid,
-                )
+    def _article(self, at: int, title: Content, body: Content):
+        title_id = f"{self.id}-title-{at}"
+        return li(
+            article(
+                h3(title, id=title_id, className=self.class_title),
+                div(body, className=self.class_body),
+                aria_labelledby=title_id,
+                className=self.class_item,
             )
-        return wrap_in_card(self,
-            p(f"{len(items)} note" + ("" if len(items) == 1 else "s") + ".", className=self.class_lede),
-            div(*posts, className="flex flex-col gap-2", role="feed", aria_label="Feed"),
-            button("Load more", type="button", className=self.class_btn, **bind(self.append)),
-            id=self.id,
-            className=self.class_card,
-            heading=(
-                span("House", className=self.class_kicker),
-                h2("Activity", className=self.class_title),
-            ),
         )
 
-    @action(caps=())
-    def append(self):
-        cur = tuple(self.items or ())
-        nxt = self.MORE[len(cur) % len(self.MORE)]
-        self.items = (cur + (nxt,))[-self.MAX_ROWS:]  # shared: bounded for every page
-        self._mark()
-        return update_with(self, extra_ops=[notify("more")])
+    def render(self):
+        items = self._items()
+        shown = [self._article(at, *item) for at, item in enumerate(items[: self.count])]
+        return div(
+            ul(*shown, role="list", aria_label=self.label, className=self.class_list) if items else self.empty,
+            button(
+                self.more_label,
+                type="button",
+                id=f"{self.id}-more",
+                className=self.class_button,
+                **bind(self.show, count=self.count + self.step),
+            )
+            if len(items) > self.count
+            else "",
+            id=self.id,
+            className=self.class_name,
+            **self.attrs,
+        )
+
+    @action
+    def show(self, count: int = 0):
+        # An old page does not hide what is there, and no visitor keeps a number without a limit.
+        self.count = max(self.count, min(count, len(self._items())))
+        return update_with(self)

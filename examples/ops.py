@@ -44,7 +44,7 @@ def demo() -> None:
         KpiStrip,
         Shortcuts,
     )
-    print("cal", app.dispatch("calendar.pick", day="2026-08-21"))
+    print("cal", app.dispatch("calendar.choose", day="2026-08-21"))
     print("prog", app.dispatch("progress.bump"))
     print("copy", app.dispatch("copyclip.copy"))
     print("set", app.dispatch("settings.set_density", key="compact"))

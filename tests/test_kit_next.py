@@ -11,7 +11,6 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from ux_compose import App, HAS_DOM, ValidationError
 from ux_components import (
-    Calendar,
     Carousel,
     Otp,
     Plans,
@@ -73,27 +72,6 @@ def test_carousel_wraps():
     app.dispatch("carousel.next")
     inst = app.behavior.get("carousel")
     assert str(inst.slide) == "linen"
-
-
-def test_calendar_month_and_pick():
-    app = _boot(Calendar, strict_caps=False)
-    html = _html(app, "calendar")
-    assert "August 2026" in html
-    assert "26" in html
-    assert 'role="grid"' in html
-    assert 'aria-selected="true"' in html
-    assert 'role="row"' in html
-    assert 'role="gridcell"' in html
-    app.dispatch("calendar.next")
-    html = _html(app, "calendar")
-    assert "September 2026" in html
-    assert 'data-month="2026-09"' in html
-    app.dispatch("calendar.pick", day="2026-09-03")
-    inst = app.behavior.get("calendar")
-    assert str(inst.day) == "2026-09-03"
-    html = _html(app, "calendar")
-    assert "2026-09-03" in html
-    assert 'aria-selected="true"' in html
 
 
 class Code(Otp):

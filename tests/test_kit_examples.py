@@ -60,7 +60,7 @@ def test_each_pattern_renders_and_public_dispatch():
         ("carousel.next", {}),
         ("wishlist.toggle", {"sku": "oak"}),
         ("progress.bump", {}),
-        ("calendar.pick", {"day": "2026-08-21"}),
+        ("calendar.choose", {"day": "2026-08-21"}),
     ):
         ops = app.dispatch(action, **kwargs)
         assert isinstance(ops, list)

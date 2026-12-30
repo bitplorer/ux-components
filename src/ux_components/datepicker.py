@@ -1,192 +1,150 @@
-"""Drop-in date picker — named day + month keys, labeled field.
+"""One day, chosen in a calendar that opens under its button.
 
-Host seam: constructor slots or a subclass. ``render(slot=...)`` is for that render only.
-Accepted: (none — ``shell`` only); ``shell`` (bool; ``False`` renders only the interactive unit, no demo kicker/title/lede card).
-Instance attrs win over class consts.
-Style: edit the ``class_*`` Tailwind strings. No companion CSS.
-
-MorphState: ``month``, ``day``, ``open``. Caps: none. A11y: label ``for`` ↔
-textbox id; grid ``role=grid``; weekday row ``columnheader``; days
-``role=row`` / ``gridcell``; selected day ``aria-selected``. Escape or a click
-outside closes the calendar. Quantity never lives on MorphState — the day is a name.
+State, for each visitor: ``open``, ``value``, the chosen day as ``2026-08-26``, and ``month``, the month that is shown.
+Caps: none.
+A11y: the button is named by its label and by the day, and says whether the calendar is open. Each day is a button with
+its full date. Escape and a click outside close it.
 """
 
-from __future__ import annotations
+from collections.abc import Callable, Mapping, Sequence
+from datetime import date
 
-import calendar as _cal
-from datetime import datetime
-
-from ux_compose.component import Component
-from ux_compose.arrange import arrange_slots, wrap_in_card
-from ux_compose.arrange import build_heading
-from ux_compose import (
-    MorphState,
-    action,
-    bind,
-    notify,
-    update_with,
-    button,
-    div,
-    label,
-    span,
-)
-
-_cal.setfirstweekday(_cal.MONDAY)
-_WEEKDAYS = ("Mo", "Tu", "We", "Th", "Fr", "Sa", "Su")
-
-
-def _parse_month(raw: str) -> tuple[int, int]:
-    try:
-        dt = datetime.strptime(str(raw), "%Y-%m")
-        return dt.year, dt.month
-    except ValueError:
-        return 2026, 8
-
-
-def _shift(raw: str, delta: int) -> str:
-    y, m = _parse_month(raw)
-    m += delta
-    while m > 12:
-        m -= 12
-        y += 1
-    while m < 1:
-        m += 12
-        y -= 1
-    return f"{y:04d}-{m:02d}"
+from ux_compose import Component, Content, MorphState, action, bind, button, div, label as label_, notify, span, update_with
+from ux_components.months import MONTHS, WEEKDAYS, day_name, day_of, month_of, month_table
 
 
 class DatePicker(Component):
-    """Labeled date field + month grid. Day is a named key (YYYY-MM-DD)."""
-
-    id = "datepicker"
-    _SEAMS = {}
-
-    class_card = (
-        "[grid-area:card] self-start relative mx-auto flex w-full max-w-xl flex-col gap-4 "
-        "rounded-3xl border border-stone-200 bg-white p-6 text-stone-900 shadow-sm"
-    )
-    class_kicker = "text-xs font-medium uppercase tracking-widest text-stone-400"
-    class_title = "m-0 font-serif text-2xl font-semibold tracking-tight"
-    class_lede = "m-0 text-sm leading-relaxed text-stone-500"
-    class_label = "text-sm font-medium"
-    class_input = (
-        "w-full min-h-11 cursor-pointer rounded-2xl border border-stone-200 bg-stone-50 "
-        "px-4 text-left text-sm"
-    )
-    class_grid = "mt-3 flex flex-col gap-1"
-    class_row = "grid grid-cols-7 gap-1"
-    class_day = (
-        "min-h-11 cursor-pointer rounded-xl border-0 bg-transparent text-sm hover:bg-stone-100"
-    )
-    class_day_on = (
-        "min-h-11 cursor-pointer rounded-xl border-0 bg-stone-900 text-sm font-medium text-stone-50"
-    )
-    class_head = "flex items-center justify-between"
-    class_ghost = (
-        "inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center "
-        "rounded-full border border-stone-200 bg-white text-sm"
-    )
-
-    month = MorphState("2026-08")
-    day = MorphState("2026-08-26", validate=lambda v: str(v)[:10])  # cap per-visitor store
     open = MorphState(False)
+    value = MorphState("")
+    month = MorphState("")
 
-    def on_pick(self, day: str) -> str:
-        return day
+    def __init__(
+        self,
+        value: date | None = None,
+        label: Content = "Choose a day",
+        placeholder: Content = "No day chosen",
+        previous_label: str = "Previous month",
+        next_label: str = "Next month",
+        months: Sequence[str] = MONTHS,
+        weekdays: Sequence[str] = WEEKDAYS,
+        on_change: Callable[[date], str | None] | None = None,
+        *,
+        id: str = "",
+        class_name: str = "relative flex max-w-80 flex-col gap-2 text-stone-900",
+        class_label: str = "text-sm font-medium",
+        class_trigger: str = (
+            "flex min-h-11 w-full cursor-pointer items-center rounded-2xl border border-stone-400 bg-white px-4 "
+            "text-left text-sm text-inherit aria-expanded:border-stone-800"
+        ),
+        class_placeholder: str = "text-stone-600",
+        class_panel: str = (
+            "absolute left-0 right-0 top-[calc(100%+0.35rem)] z-30 flex flex-col gap-2 rounded-2xl border "
+            "border-stone-200 bg-white p-3 shadow-lg"
+        ),
+        class_title: str = "min-w-0 flex-1 text-center font-serif text-xl font-semibold tracking-tight",
+        class_arrow: str = (
+            "inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-stone-200 "
+            "bg-white text-inherit hover:bg-stone-100 disabled:cursor-default disabled:opacity-40"
+        ),
+        class_weekday: str = "py-2 text-center text-xs font-medium text-stone-500",
+        class_day: str = (
+            "min-h-11 w-full cursor-pointer rounded-xl border-0 bg-transparent text-sm text-inherit hover:bg-stone-100 "
+            "aria-pressed:bg-stone-800 aria-pressed:font-medium aria-pressed:text-stone-50"
+        ),
+        attrs: Mapping[str, object] | None = None,
+    ) -> None:
+        """``value``: the day each visitor starts with. ``None`` for none, which shows ``placeholder``.
 
-    def render(self, *, shell=None, **slots):
-        arrange_slots(self, seams=getattr(self, '_SEAMS', {}), shell=shell, **slots)
-        month = str(self.month or "2026-08")
-        day = str(self.day or "")
-        is_open = bool(self.open)
-        y, m = _parse_month(month)
-        field_id = f"{self.id}-day"
-        kids = [
-            label("Date", className=self.class_label, html_for=field_id),
-            button(
-                day or "Choose a day",
-                type="button",
-                id=field_id,
-                className=self.class_input,
-                aria_haspopup="dialog",
-                aria_expanded="true" if is_open else "false",
-                aria_controls=f"{self.id}-cal",
-                **bind(self.toggle),
+        ``weekdays``: from Monday to Sunday. ``on_change(day)`` runs after a choice, which needs no Cap. It can
+        get any day, so check it there. A text that it returns is shown as a notice.
+        """
+        super().__init__(id=id)
+        self.value = value.isoformat() if value else ""
+        self.label = label
+        self.placeholder = placeholder
+        self.previous_label = previous_label
+        self.next_label = next_label
+        self.months = months
+        self.weekdays = weekdays
+        self.on_change = on_change
+        self.class_name = class_name
+        self.class_label = class_label
+        self.class_trigger = class_trigger
+        self.class_placeholder = class_placeholder
+        self.class_panel = class_panel
+        self.class_title = class_title
+        self.class_arrow = class_arrow
+        self.class_weekday = class_weekday
+        self.class_day = class_day
+        self.attrs = attrs or {}
+
+    def _panel(self):
+        return div(
+            *month_table(
+                self.id,
+                month_of(self.month, self.value),
+                self.value,
+                self.show_month,
+                self.choose,
+                self.months,
+                self.weekdays,
+                self.previous_label,
+                self.next_label,
+                self.class_title,
+                self.class_arrow,
+                self.class_weekday,
+                self.class_day,
             ),
-        ]
-        if is_open:
-            header = [
-                span(w, className="text-center text-xs text-stone-400", role="columnheader")
-                for w in _WEEKDAYS
-            ]
-            rows = [div(*header, className=self.class_row, role="row")]
-            week = []
-            for d in _cal.Calendar(_cal.MONDAY).itermonthdays(y, m):
-                if d == 0:
-                    week.append(div(span("", className="min-h-11"), role="gridcell"))
-                else:
-                    key = f"{y:04d}-{m:02d}-{d:02d}"
-                    on = key == day
-                    week.append(
-                        div(
-                            button(
-                                str(d),
-                                type="button",
-                                className=self.class_day_on if on else self.class_day,
-                                aria_selected="true" if on else "false",
-                                **bind(self.pick, day=key),
-                            ),
-                            role="gridcell",
-                        )
-                    )
-                if len(week) == 7:
-                    rows.append(div(*week, className=self.class_row, role="row"))
-                    week = []
-            kids.extend([
-                div(
-                    div(
-                        button("‹", type="button", className=self.class_ghost, aria_label="Previous month", **bind(self.prev)),
-                        span(f"{_cal.month_name[m]} {y}", className="text-sm font-medium"),
-                        button("›", type="button", className=self.class_ghost, aria_label="Next month", **bind(self.next)),
-                        className=self.class_head,
-                    ),
-                    div(*rows, className=self.class_grid, role="grid", aria_label=f"{_cal.month_name[m]} {y}"),
-                    id=f"{self.id}-cal",
-                    data_channel_popover=field_id,
-                    className="relative z-20 rounded-2xl border border-stone-200 bg-white p-3 shadow-lg",
-                    role="dialog",
-                    aria_label="Choose a date",
-                ),
-            ])
-        return wrap_in_card(
-            self,
-            *kids,
-            heading=build_heading("When", "Pick a day", "The day is a name. The calendar is presence.", owner=self),
-            id=self.id,
-            className=self.class_card,
-            data_open="1" if is_open else "0",
-            data_day=day,
+            id=f"{self.id}-panel",
+            role="dialog",
+            aria_labelledby=f"{self.id}-label",
+            data_channel_popover=f"{self.id}-trigger",
+            className=self.class_panel,
         )
 
-    @action(caps=())
-    def toggle(self):
-        self.open = not bool(self.open)
+    def render(self):
+        label_id, trigger_id = f"{self.id}-label", f"{self.id}-trigger"
+        chosen = day_of(self.value)
+        return div(
+            label_(self.label, html_for=trigger_id, id=label_id, className=self.class_label),
+            button(
+                day_name(chosen, self.months) if chosen else span(self.placeholder, className=self.class_placeholder),
+                type="button",
+                id=trigger_id,
+                aria_labelledby=f"{label_id} {trigger_id}",
+                aria_haspopup="dialog",
+                aria_expanded="true" if self.open else "false",
+                aria_controls=f"{self.id}-panel" if self.open else None,
+                className=self.class_trigger,
+                **bind(self.show, on=not self.open),
+            ),
+            self._panel() if self.open else "",
+            id=self.id,
+            className=self.class_name,
+            **self.attrs,
+        )
+
+    @action
+    def show(self, on: bool = True):
+        self.open = on
         return update_with(self)
 
-    @action(caps=())
-    def prev(self):
-        self.month = _shift(str(self.month or "2026-08"), -1)
+    @action
+    def show_month(self, month: str = ""):
+        first = day_of(f"{month}-01")
+        if first:
+            self.month = first.isoformat()[:7]
         return update_with(self)
 
-    @action(caps=())
-    def next(self):
-        self.month = _shift(str(self.month or "2026-08"), 1)
-        return update_with(self)
-
-    @action(caps=())
-    def pick(self, day: str = ""):
-        if day:
-            self.day = day
-            self.month = day[:7]
+    @action
+    def choose(self, day: str = ""):
+        chosen = day_of(day)
+        if chosen is None:
+            return update_with(self)
         self.open = False
-        return update_with(self, extra_ops=[notify(self.on_pick(str(self.day)))])
+        if chosen.isoformat() == self.value:
+            return update_with(self)
+        self.value = chosen.isoformat()
+        self.month = self.value[:7]
+        said = self.on_change(chosen) if self.on_change else None
+        return notify(said) if said else None

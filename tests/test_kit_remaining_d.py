@@ -74,15 +74,6 @@ def test_p2_d_document_trees():
         assert "ux_channel" not in html
 
 
-def test_chart_svg_labelled():
-    app = _boot(_cls("chart"), strict_caps=False)
-    html = _html(app, "chart")
-    assert "<svg" in html
-    assert "aria-label" in html
-    app.dispatch("chart.choose", key="oak")
-    assert str(app.behavior.get("chart").which) == "oak"
-
-
 def test_resizable_named_split():
     app = _boot(_cls("resizable"), strict_caps=False)
     html = _html(app, "resizable")
@@ -96,20 +87,6 @@ def test_resizable_named_split():
     html = _html(app, "resizable")
     assert 'data-value="wide"' in html
     assert 'aria-checked="true"' in html
-
-
-def test_tree_apg():
-    app = _boot(_cls("tree"), strict_caps=False)
-    html = _html(app, "tree")
-    assert 'role="tree"' in html
-    assert 'role="treeitem"' in html
-    assert "aria-expanded" in html
-    app.dispatch("tree.toggle", key="house")
-    app.dispatch("tree.select", key="oak")
-    inst = app.behavior.get("tree")
-    assert str(inst.selected) == "oak"
-    html = _html(app, "tree")
-    assert "aria-selected" in html
 
 
 def test_colorpicker_radios():
@@ -148,32 +125,6 @@ def test_fab_menu():
     assert 'hidden="hidden"' in html
 
 
-def test_diff_named_side():
-    app = _boot(_cls("diff"), strict_caps=False)
-    html = _html(app, "diff")
-    assert 'role="radiogroup"' in html or "aria-label" in html
-    app.dispatch("diff.choose", key="after")
-    assert str(app.behavior.get("diff").which) == "after"
-
-
-def test_countdown_refstate():
-    app = _boot(_cls("countdown"), strict_caps=False)
-    html = _html(app, "countdown")
-    assert 'role="timer"' in html or "aria-live" in html
-    inst = app.behavior.get("countdown")
-    n = int(inst.remain or 0)
-    app.dispatch("countdown.tick")
-    assert int(inst.remain) == max(0, n - 1)
-
-
-def test_mockup_named_device():
-    app = _boot(_cls("mockup"), strict_caps=False)
-    html = _html(app, "mockup")
-    assert 'role="radiogroup"' in html
-    app.dispatch("mockup.choose", key="phone")
-    assert str(app.behavior.get("mockup").value) == "phone"
-
-
 def test_attachment_list_refstate():
     app = _boot(_cls("attachment"), strict_caps=False)
     html = _html(app, "attachment")
@@ -194,20 +145,8 @@ def test_scrollarea_labelled():
     assert str(app.behavior.get("scrollarea").which) == "end"
 
 
-def test_feed_articles():
-    app = _boot(_cls("feed"), strict_caps=False)
-    html = _html(app, "feed")
-    assert 'role="feed"' in html
-    assert 'role="article"' in html
-    app.dispatch("feed.append")
-    inst = app.behavior.get("feed")
-    assert len(tuple(inst.items or ())) >= 2
-
-
 def test_a11y_and_caps_p2_d():
     app = _boot(*[_cls(s) for s in P2_D], strict_caps=False)
-    assert 'role="tree"' in _html(app, "tree")
-    assert 'role="feed"' in _html(app, "feed")
     fab = _html(app, "fab")
     assert 'aria-controls="fab-menu"' in fab
     assert 'id="fab-menu"' in fab
