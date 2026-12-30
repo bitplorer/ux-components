@@ -15,6 +15,7 @@ def test_inputs():
     check_inputs(Settings, _change, items=lambda x: {"items": [("size", "Size", (("normal", x),)), motion]}, **given)
     page = page_of(Settings)
     assert page.count('role="radiogroup"') == page.count(" checked") == 2 and "settings.reset" not in page
+    assert 'aria-disabled="true"' in page.split('id="settings-reset"')[0].rsplit("<button")[-1]  # still there
 
 
 def test_each_setting_is_kept_and_the_reset_goes_back():

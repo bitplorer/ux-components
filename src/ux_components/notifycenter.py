@@ -39,7 +39,8 @@ class NotifyCenter(Component):
         class_item: str = "rounded-xl px-3 py-2 data-new:bg-stone-100 data-new:font-medium",
         class_button: str = (
             "min-h-11 cursor-pointer rounded-full border border-stone-200 bg-white px-5 text-sm font-medium "
-            "text-stone-900 hover:bg-stone-100"
+            "text-stone-900 hover:bg-stone-100 aria-disabled:cursor-default aria-disabled:bg-stone-100 "
+            "aria-disabled:text-stone-500"
         ),
         attrs: Mapping[str, object] | None = None,
     ) -> None:
@@ -85,10 +86,11 @@ class NotifyCenter(Component):
                 self.read_label,
                 type="button",
                 id=f"{self.id}-read",
+                aria_disabled=None if new else "true",  # it stays, so that it keeps the focus after its own press
                 className=self.class_button,
-                **bind(self.mark_read, until=items[0][0]),
+                **(bind(self.mark_read, until=items[0][0]) if new else {}),
             )
-            if new
+            if items
             else "",
             id=f"{self.id}-panel",
             data_channel_popover=f"{self.id}-trigger",

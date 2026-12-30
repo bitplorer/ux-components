@@ -37,7 +37,8 @@ class Settings(Component):
         ),
         class_button: str = (
             "min-h-11 cursor-pointer rounded-full border border-stone-200 bg-white px-5 text-sm font-medium "
-            "text-stone-900 hover:bg-stone-100"
+            "text-stone-900 hover:bg-stone-100 aria-disabled:cursor-default aria-disabled:bg-stone-100 "
+            "aria-disabled:text-stone-500"
         ),
         attrs: Mapping[str, object] | None = None,
     ) -> None:
@@ -92,16 +93,18 @@ class Settings(Component):
         return dict(self.value) != dict(self.start)
 
     def render(self):
+        changed = self._changed()
         return div(
             *(self._setting(*item) for item in self.items),
             button(
                 self.reset_label,
                 type="button",
                 id=f"{self.id}-reset",
+                aria_disabled=None if changed else "true",  # it stays, so that it keeps the focus after its own press
                 className=self.class_button,
-                **bind(self.reset),
+                **(bind(self.reset) if changed else {}),
             )
-            if self.reset_label and self._changed()
+            if self.reset_label
             else "",
             id=self.id,
             className=self.class_name,

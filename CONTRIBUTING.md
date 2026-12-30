@@ -87,6 +87,11 @@ The outer tag always has these three: `id`, `className=self.class_name` and `**s
   paints the old page again. If it is another one, `return update_with(self, extra_ops=[notify("This has changed, look again.")])`.
   What a button carries keeps its type, so write `on: bool` or `page: int`: anything else is refused before the action runs.
   For several things, compare one text: `shown=str(sorted(keys))`, as in `table.py`.
+- **A deed on what the visitor has just chosen carries no `shown`** (Send, Keep): it takes the state. Who chooses and presses at once has
+  a button from before the choice, and the choice has already arrived. `shown` stays where a wrong set does harm: it deletes or drops
+  something, or it costs money.
+- **A button with nothing to do after its own press stays**, with `aria_disabled="true"` and without `bind`. `disabled`, or taking it away,
+  loses the focus.
 - **Signing out always runs**, also from an old page or a closed panel. Refused, the visitor would stay signed in after pressing "Sign out".
   So the rule above does not hold for an action with only the Cap `auth.logout`.
 - **Ask the app first, then remember.** An action checks what it got, calls `on_...`, and changes the state after that. The app can refuse

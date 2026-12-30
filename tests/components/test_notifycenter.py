@@ -28,3 +28,5 @@ def test_what_came_after_the_page_stays_new():
     assert "1 new" in visit(asgi, ann)[1] and "3 new" in visit(asgi)[1]
     browser_post(asgi, ann, "notifycenter.mark_read")
     assert got[1:] == [("three",)] and "notifycenter.mark_read" not in visit(asgi, ann)[1]
+    [button] = [tag for tag in visit(asgi, ann)[1].split("<button") if 'id="notifycenter-read"' in tag]
+    assert 'aria-disabled="true"' in button  # still there, so the focus is not lost
