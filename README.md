@@ -53,6 +53,8 @@ To see them all, clone this repository and run
 A menu of links, such as the one of `Navbar` on a phone, is the browser's own popover: Chrome and Edge 114, Safari 17, Firefox 125.
 It stands at its button from Chrome and Edge 129, Safari 26 and Firefox 147. Before that it stands in the middle of the window.
 
+`Popover(hover=True)` opens when the pointer or the focus rests on its button in Chrome and Edge 142. In any other browser it opens with a click.
+
 ## Where the behaviour lives
 
 | What | Where |
