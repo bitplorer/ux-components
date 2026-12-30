@@ -1,84 +1,85 @@
-"""Counter — Increment is public. Reset is Cap-protected (Authority Clock).
+"""A number that the visitor moves up and down.
 
-Ported from the ``foundation`` example module (spec §4); this module is canonical and the example imports it.
+State: ``value``, for each visitor. Caps: ``admin.reset`` on ``reset``. The others need none.
+A11y: a group named ``label``. A screen reader says the new number.
 """
-from __future__ import annotations
 
-from ux_compose import (
-    Component,
-    MorphState,
-    action,
-    notify,
-    update_with,
-    div,
-    h2,
-    p,
-    span,
-    header,
-)
+from collections.abc import Callable, Mapping
 
-from ux_compose.author import act, optional_plan, mark_dirty
+from ux_compose import Component, Content, MorphState, action, bind, button, div, notify, span, update_with
+
 
 class Counter(Component):
-    """Increment is public. Reset is Cap-protected (Authority Clock).
+    value = MorphState(0)
 
-    ``n`` and ``last`` are MorphState: session state, so each visitor sees
-    their own count.
-    """
+    def __init__(
+        self,
+        value: int = 0,
+        step: int = 1,
+        minimum: int | None = 0,
+        label: str = "Count",
+        reset_label: Content = "Reset",
+        on_change: Callable[[int], str | None] | None = None,
+        *,
+        id: str = "",
+        class_name: str = "flex items-center gap-3 text-stone-900",
+        class_value: str = "min-w-8 text-center text-2xl font-semibold tabular-nums",
+        class_button: str = (
+            "inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full "
+            "border border-stone-200 bg-white px-4 text-sm font-medium text-stone-900 hover:bg-stone-100"
+        ),
+        attrs: Mapping[str, object] | None = None,
+    ) -> None:
+        """``value``: where each visitor starts, and where ``reset`` goes. ``minimum=None``: no lowest number.
 
-    id = "counter"
-    n = MorphState(0)
-    last = MorphState("", validate=lambda v: str(v)[:200])  # cap per-visitor store
-    dirty = MorphState("idle")
+        ``reset_label=""``: no reset button. ``on_change(value)`` runs after a change, which needs
+        no Cap, or ``admin.reset`` for the reset. A text that it returns is shown as a notice.
+        """
+        super().__init__(id=id)
+        self.start = value
+        self.value = value
+        self.step = step
+        self.minimum = minimum
+        self.label = label
+        self.reset_label = reset_label
+        self.on_change = on_change
+        self.class_name = class_name
+        self.class_value = class_value
+        self.class_button = class_button
+        self.attrs = attrs or {}
 
     def render(self):
-        n = int(self.n or 0)
-        last = str(self.last or "—")
-        body = (
-            header(
-                p("Each visitor has their own count", className="kicker"),
-                h2("Counter", className="widget-title"),
-                className="widget-head",
-            ),
-            p(
-                span(str(n), className="num"),
-                span(f"last {last}", className="muted"),
-                className="counter-face",
-            ),
-            div(
-                act("counter.dec", "Decrease", kind="ghost"),
-                act("counter.inc", "Increase", kind="primary", sku="tick"),
-                act("counter.reset", "Reset", kind="text"),
-                className="row-actions",
-            ),
-        )
-        return div(*body, id=self.id, className="widget", data_dirty=str(self.dirty))
-
-    @action(caps=())
-    def inc(self, sku: str = ""):
-        self.n = int(self.n or 0) + 1
-        self.last = sku or "inc"
-        mark_dirty(self)
-        return update_with(
-            self,
-            optional_plan("counter-inc", f"#{self.id}", ms=120),
-            extra_ops=[notify(f"n={self.n}")],
+        return div(
+            button("−", type="button", className=self.class_button, aria_label="Decrease", **bind(self.dec)),
+            span(self.value, className=self.class_value, role="status"),
+            button("+", type="button", className=self.class_button, aria_label="Increase", **bind(self.inc)),
+            button(self.reset_label, type="button", className=self.class_button, **bind(self.reset))
+            if self.reset_label else "",
+            id=self.id,
+            className=self.class_name,
+            role="group",
+            aria_label=self.label,
+            **self.attrs,
         )
 
-    @action(caps=())
+    def _set(self, value: int):
+        value = value if self.minimum is None else max(self.minimum, value)
+        if value == self.value:
+            return update_with(self)
+        said = self.on_change(value) if self.on_change else None
+        self.value = value
+        return notify(said) if said else None
+
+    @action
+    def inc(self):
+        """Each press counts."""
+        return self._set(self.value + self.step)
+
+    @action
     def dec(self):
-        self.n = max(0, int(self.n or 0) - 1)
-        self.last = "dec"
-        mark_dirty(self)
-        return update_with(self, extra_ops=[notify(f"n={self.n}")])
+        """Each press counts."""
+        return self._set(self.value - self.step)
 
     @action(caps=("admin.reset",))
     def reset(self):
-        """Fails closed offline under strict_caps; live path needs a minted Cap."""
-        self.n = 0
-        self.last = ""
-        mark_dirty(self)
-        return update_with(self, extra_ops=[notify("reset")])
-
-
-__all__ = ["Counter"]
+        return self._set(self.start)

@@ -1,167 +1,149 @@
-"""Drop-in dialog — public ask, Cap-protected confirm.
+"""A question or a panel over the page.
 
-Host seam: constructor slots or a subclass. ``render(slot=...)`` is for that render only.
-Accepted: ``title``, ``body`` (same type as the matching class const / attr); ``shell`` (bool; ``False`` renders only the interactive unit, no demo kicker/title/lede card).
-Instance attrs win over class consts.
-Style: edit the ``class_*`` Tailwind strings. No companion CSS.
-
-MorphState: ``open``. RefState: ``title``, ``body``, ``target``; only the app writes the first two.
-Caps: ``items.delete`` on ``confirm`` only. ``ask`` / ``cancel`` are public.
-A11y (APG Dialog): a modal ``<dialog>`` with ``aria-labelledby`` and
-``aria-describedby``, autofocus on Keep. Escape and the backdrop run
-``cancel``.
-
-Live: the root ``id`` is the region. Channel picks it up.
-Swipe lives on dismiss, not the root and not confirm. OverlayEdge
-owns panel/dismiss ids, dismiss grammar, and the open plan.
+``ask`` opens it, for the thing named by ``id``. ``confirm`` runs ``on_confirm``.
+State, for each visitor: ``open``, and ``target``, the ``id`` that ``ask`` got. A question on an old page
+is not answered any more once the visitor asked something else.
+Caps: ``items.delete`` on ``confirm``. ``ask`` and ``cancel`` need none.
+A11y (APG Dialog): a modal ``<dialog>`` named by its title. Escape and a click on the
+backdrop run ``cancel``, and the focus goes back to the button that opened it, by its
+``id``: give a button of your own one.
 """
 
-from __future__ import annotations
+from collections.abc import Callable, Mapping
+from inspect import isroutine
 
-from ux_components.overlay import overlay as overlay_chrome
-
-from ux_compose.component import Component
-from ux_compose.arrange import arrange_slots, wrap_in_card
+from ux_components.overlay import overlay
 from ux_compose import (
+    Component,
+    Content,
     MorphState,
-    RefState,
     action,
     bind,
-    notify,
-    update_with,
     button,
     dialog,
     div,
     h2,
-    p,
-    span,
+    notify,
+    update_with,
 )
 
 
 class Dialog(Component):
-    """Confirm overlay. Target id is silent RefState.
-
-    Override ``on_confirm(target)`` in the product. Demo stand-in notifies.
-    The resting card stays in flow; the overlay is presence on top of it.
-    """
-
-    id = "dialog"
-    _SEAMS = {'title': 'title', 'body': 'body'}
-
-    class_card = (
-        "[grid-area:card] self-start mx-auto flex w-full min-w-0 max-w-xl flex-col gap-4 "
-        "rounded-3xl border border-stone-200 bg-white p-6 text-stone-900 shadow-sm"
-    )
-    class_kicker = "text-xs font-medium uppercase tracking-widest text-stone-400"
-    class_title = "m-0 font-serif text-2xl font-semibold tracking-tight"
-    class_lede = "m-0 text-sm leading-relaxed text-stone-500"
-    class_btn_ghost = (
-        "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
-        "border border-stone-200 bg-white px-5 text-sm font-medium text-stone-900 "
-        "hover:bg-stone-100"
-    )
-    class_btn_danger = (
-        "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
-        "border-0 bg-rose-800 px-5 text-sm font-medium text-rose-50 hover:bg-rose-700"
-    )
-    class_panel = (
-        "fixed inset-0 z-50 m-auto h-fit w-[min(28rem,calc(100vw-2rem))] flex-col gap-3 "
-        "rounded-3xl border-0 bg-white px-7 py-6 text-stone-900 shadow-xl "
-        "open:flex backdrop:bg-stone-900/40"
-    )
-    class_actions = "mt-3 flex justify-end gap-2"
-
     open = MorphState(False)
-    title = RefState("Delete this piece?")
-    body = RefState("This cannot be undone.")
-    target = RefState("")
+    target = MorphState("")  # a reload still shows what is asked
 
-    def on_confirm(self, target: str) -> str:
-        """Host seam. Return the toast copy. Called after the Cap spent."""
-        return f"Deleted {target}" if target else "Deleted"
+    def __init__(
+        self,
+        title: Content | Callable[[str], Content] = "Title",
+        body: Content | Callable[[str], Content] = "Text",
+        trigger: Content = "Open",
+        confirm_label: Content = "Confirm",
+        close_label: Content = "Close",
+        on_confirm: Callable[[str], str | None] | None = None,
+        *,
+        id: str = "",
+        class_name: str = "",
+        class_panel: str = (
+            "fixed inset-0 z-50 m-auto h-fit w-[min(28rem,calc(100vw-2rem))] flex-col gap-3 "
+            "rounded-3xl border-0 bg-white px-7 py-6 text-stone-900 shadow-xl "
+            "open:flex backdrop:bg-stone-900/40"
+        ),
+        class_title: str = "m-0 font-serif text-2xl font-semibold tracking-tight",
+        class_body: str = "text-sm leading-relaxed text-stone-600",
+        class_button: str = (
+            "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
+            "border border-stone-200 bg-white px-5 text-sm font-medium text-stone-900 hover:bg-stone-100"
+        ),
+        class_confirm: str = (
+            "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
+            "border-0 bg-rose-800 px-5 text-sm font-medium text-rose-50 hover:bg-rose-700"
+        ),
+        attrs: Mapping[str, object] | None = None,
+    ) -> None:
+        """``title`` and ``body`` may be a function: it gets the target at each paint, and gives what to show.
+        The target comes from the visitor's request. So check in all three functions that this visitor
+        may see it, and give a text for one that is gone. If the function raises, the visitor cannot close the panel.
 
-    def content(self):
-        """Host seam. A component or tags to stand here instead of ``body``: docs/guides/UI.md of ux-compose."""
-        return None
+        ``trigger=""``: no button of its own. The page has one, with ``bind(ask_delete.ask, id=...)`` for
+        ``ask_delete = Dialog(id="ask_delete", ...)``, the object that was added to the app.
+        ``confirm_label=""``: nothing to confirm, only a panel, such as one around a form.
+        ``on_confirm(target)`` does the work, and needs the Cap ``items.delete``. A text that it returns
+        is shown as a notice.
+        """
+        super().__init__(id=id)
+        self.title = title
+        self.body = body
+        self.trigger = trigger
+        self.confirm_label = confirm_label
+        self.close_label = close_label
+        self.on_confirm = on_confirm
+        self.class_name = class_name
+        self.class_panel = class_panel
+        self.class_title = class_title
+        self.class_body = class_body
+        self.class_button = class_button
+        self.class_confirm = class_confirm
+        self.attrs = attrs or {}
 
     def _chrome(self):
-        return overlay_chrome(self.id, kind="dialog")
+        return overlay(self.id, kind="dialog")
 
-    def _resting(self):
-        return [
-            span("Authority", className=self.class_kicker),
-            h2("Confirm a delete", className=self.class_title),
-            p("Asking is public. Confirming spends a Cap.", className=self.class_lede),
-            button(
-                "Delete the oak board…",
-                type="button",
-                id=f"{self.id}-open",
-                className=self.class_btn_danger,
-                **bind(self.ask, id="oak-02"),
-            ),
-        ]
+    def _shown(self, content: Content | Callable[[str], Content]) -> Content:
+        return content(self.target) if isroutine(content) else content
 
-    def render(self, *, shell=None, **slots):
-        arrange_slots(self, seams=getattr(self, '_SEAMS', {}), shell=shell, **slots)
-        kids = list(self._resting()) if getattr(self, "shell", True) else []
-        if bool(self.open):
-            ch = self._chrome()
-            who = str(self.target or "row")
-            title_id = f"{self.id}-title"
-            desc_id = f"{self.id}-desc"
-            content = self.content()
-            kids.extend([
-                dialog(
-                    h2(
-                        str(self.title or "Confirm"),
-                        className=self.class_title,
-                        id=title_id,
-                    ),
-                    p(
-                        str(self.body or f"Target {who}. This cannot be undone."),
-                        className=self.class_lede,
-                        id=desc_id,
-                    ) if content is None else content,
-                    div(
-                        button(
-                            "Keep it" if content is None else "Close",
-                            type="button",
-                            id=ch.dismiss_id,
-                            className=self.class_btn_ghost,
-                            autofocus=content is None,
-                            data_channel_on=ch.swipe_on_dismiss(),
-                            **bind(self.cancel),
-                        ),
-                        *([button(
-                            "Delete",
-                            type="button",
-                            id=f"{self.id}-confirm",
-                            className=self.class_btn_danger,
-                            **bind(self.confirm, id=str(self.target or "")),
-                        )] if content is None else []),
-                        className=self.class_actions,
-                    ),
-                    className=self.class_panel,
-                    aria_labelledby=title_id,
-                    aria_describedby=desc_id if content is None else None,
-                    **ch.modal_attrs(),
-                ),
-            ])
-        return wrap_in_card(self,
-            *kids,
+    def render(self):
+        return div(
+            button(self.trigger, type="button", id=f"{self.id}-open", className=self.class_button, **bind(self.ask))
+            if self.trigger else "",
+            self._panel() if self.open else "",
             id=self.id,
-            className=self.class_card,
-            data_open="1" if bool(self.open) else "0",
+            className=self.class_name,
+            data_open="1" if self.open else "0",
             data_channel_id=self.id,
+            **self.attrs,
         )
 
-    @action(caps=())
+    def _panel(self):
+        edge = self._chrome()
+        title_id, body_id = f"{self.id}-title", f"{self.id}-desc"
+        body = self._shown(self.body)
+        return dialog(
+            h2(self._shown(self.title), id=title_id, className=self.class_title),
+            div(body, id=body_id, className=self.class_body),
+            div(
+                button(
+                    self.close_label,
+                    type="button",
+                    id=edge.dismiss_id,
+                    className=self.class_button,
+                    autofocus=bool(self.confirm_label),  # the safe answer; without a question the content gets it
+                    data_channel_on=edge.swipe_on_dismiss(),
+                    **bind(self.cancel),
+                ),
+                button(
+                    self.confirm_label,
+                    type="button",
+                    id=f"{self.id}-confirm",
+                    className=self.class_confirm,
+                    **bind(self.confirm, id=self.target),
+                ) if self.confirm_label else "",
+                className="mt-3 flex justify-end gap-2",
+            ),
+            className=self.class_panel,
+            aria_labelledby=title_id,
+            aria_describedby=body_id if isinstance(body, str) else None,  # a form is not a description
+            **edge.modal_attrs(),
+        )
+
+    @action
     def ask(self, id: str = ""):
-        self.target = id[:200]  # cap per-visitor store
+        if len(id) > 200:
+            return update_with(self)  # cut, it would be another id
+        self.target = id
         self.open = True
         return update_with(self, self._chrome().open_plan())
 
-    @action(caps=())
+    @action
     def cancel(self):
         self.open = False
         self.target = ""
@@ -169,12 +151,13 @@ class Dialog(Component):
 
     @action(caps=("items.delete",))
     def confirm(self, id: str = ""):
-        gone = str(self.target or "")
         if not self.open:
-            return update_with(self)
-        if id != gone:  # the page of this button showed another one
+            return update_with(self)  # this page still has it open
+        if id != self.target:  # the page of this button asked about another one
             return update_with(self, extra_ops=[notify("This has changed, look again.")])
-        msg = self.on_confirm(gone)
+        if self.on_confirm is None:
+            return notify("Not set up yet, so nothing was done.")
+        said = self.on_confirm(self.target)
         self.open = False
         self.target = ""
-        return update_with(self, extra_ops=[notify(msg)])
+        return notify(said) if said else None

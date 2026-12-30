@@ -8,7 +8,6 @@ import pytest
 
 from ux_behavior import AuthorityError
 from ux_compose import App
-from ux_compose.helpers import _serialize_tree
 
 ROOT = Path(__file__).resolve().parents[2]
 COMP = ROOT / "src" / "ux_components"
@@ -79,12 +78,6 @@ def test_stepper_finish_cap_is_stepper_finish():
     caps = tuple(getattr(Stepper.finish, "_ux_behavior_caps", ()) or getattr(Stepper.finish, "_ux_caps", ()) or ())
     assert caps == ("stepper.finish",)
     assert "flow.finish" not in caps
-
-
-def test_kit_render_slots_backcompat():  # GUARD
-    from ux_components import Badge
-
-    assert "Alpha" in _serialize_tree(Badge().render(items=(("a", "Alpha"),), shell=False))
 
 
 def test_every_catalog_pattern_renders_without_placeholder():  # GUARD

@@ -87,13 +87,11 @@ PATTERNS: list[dict[str, Any]] = [
         "counter",
         "Foundation",
         "Counter",
-        "RefState magnitude · MorphState dirty · Cap-protected reset",
-        "The hello path. Increment is public. Reset is authority.",
+        "MorphState · Cap-protected reset",
+        "The hello path. Everybody may count. Reset is authority.",
         ("Ops-as-data", "Cap Law", "Progressive Superpower"),
-        "n lives in RefState because Channel's session plane refuses quantity "
-        "MorphState values. dirty is a qualitative MorphState so the unit still "
-        "morphs. Return update_with(self, plan) — never mix html= onto the Plan (XOR). "
-        "The same class is valid at L1 dispatch and L3 Channel+Motion.",
+        "value is a MorphState: each visitor has their own, it survives a reload, and a change "
+        "paints the unit again. The same class is valid at L1 dispatch and L3 Channel+Motion.",
         Counter,
         file="examples/foundation.py",
     ),

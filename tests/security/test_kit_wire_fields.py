@@ -67,6 +67,7 @@ _KEEPS = {
     ("command", "type_query"): frozenset({"q"}),
     ("chat", "send"): frozenset({"text"}),
     ("tagsinput", "add"): frozenset({"tag"}),
+    ("tagsinput", "set_field"): frozenset({"tag"}),
     ("searchbar", "search"): frozenset({"q"}),
     ("spinbutton", "set_value"): frozenset({"value"}),
     ("typeahead", "query_hits"): frozenset({"q"}),
@@ -77,7 +78,7 @@ _NEVER_KEPT = frozenset({"password", "code"})
 
 def _kept(row):
     """What *row*'s action stores. ``set_field`` stores the field its control names."""
-    if row["method"] == "set_field":
+    if row["method"] == "set_field" and (row["kit"], "set_field") not in _KEEPS:
         return frozenset({row["sealed"].get("field", "")}) - _NEVER_KEPT
     return _KEEPS.get((row["kit"], row["method"]), frozenset())
 
@@ -105,7 +106,7 @@ def _public_state(inst):
             if type(attr).__name__ in {"RefState", "MorphState", "Field"}:  # Field: ux-behavior's descriptor
                 out[name] = getattr(inst, name)
     for name, val in vars(inst).items():
-        if name.startswith("_") or callable(val):
+        if name.startswith("_") or callable(val) or name in out:  # a state's start value
             continue
         if isinstance(val, (str, int, float, bool, dict, list, tuple)) or val is None:
             out[name] = val

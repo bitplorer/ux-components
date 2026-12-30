@@ -94,17 +94,18 @@ def test_dropdown_choose_closes():
 
 
 def test_dialog_ask_then_cap():
-    app = _boot(Dialog, strict_caps=False)
+    done = []
+    app = _boot(Dialog(title="Delete the oak board?", on_confirm=done.append), strict_caps=False)
     app.dispatch("dialog.ask", id="oak-02")
     inst = app.behavior.get("dialog")
     assert bool(inst.open)
     html = _html(app, "dialog")
-    assert "Delete" in html
     assert "<dialog" in html
     assert "aria-describedby" in html
-    assert "Delete the oak board" in html
-    assert "Keep it" in html
+    assert "Delete the oak board?" in html
+    assert "Close" in html and "Confirm" in html
     app.dispatch("dialog.confirm", id="oak-02")
+    assert done == ["oak-02"]
     assert not bool(inst.open)
     assert str(inst.target or "") == ""
 
@@ -113,29 +114,14 @@ def test_dialog_ask_then_cap():
         strict.dispatch("dialog.confirm")
 
 
-def test_dialog_on_confirm_seam():
-    class Gate(Dialog):
-        id = "dialog"
-
-        def on_confirm(self, target: str) -> str:
-            return f"gone:{target}"
-
-    app = App.boot("Gate", strict_caps=False)
-    app.add(Gate)
+def test_a_text_from_on_confirm_is_shown_as_a_notice():
+    app = _boot(Dialog(on_confirm=lambda target: f"gone:{target}"), strict_caps=False)
     app.dispatch("dialog.ask", id="linen-01")
-    ops = app.dispatch("dialog.confirm", id="linen-01")
-    joined = " ".join(str(op) for op in ops)
-    assert "gone:linen-01" in joined
-    inst = app.behavior.get("dialog")
-    assert not bool(inst.open)
+    assert "gone:linen-01" in str(app.dispatch("dialog.confirm", id="linen-01"))
+    assert not app.behavior.get("dialog").open
 
 
 def test_dialog_open_close():
-    # Card is not a containing block. relative + overflow remaps fixed
-    # overlay to the card and clips it on a narrow stage.
-    assert "relative" not in Dialog.class_card
-    assert "overflow" not in Dialog.class_card
-
     app = _boot(Dialog, strict_caps=False)
     closed = _html(app, "dialog")
     assert "swipe.horizontal" not in closed
@@ -143,15 +129,13 @@ def test_dialog_open_close():
 
     app.dispatch("dialog.ask", id="oak-02")
     html = _html(app, "dialog")
-    assert "Keep it" in html
     assert 'data-open="1"' in html
-    assert "Delete the oak board" in html
     assert 'id="dialog-panel"' in html
     assert 'id="dialog-dismiss"' in html
     assert 'id="dialog-confirm"' in html
     assert "swipe.down" in html
     assert "swipe.horizontal" not in html
-    assert "translate" not in Dialog.class_panel
+    assert "translate" not in Dialog().class_panel
     app.dispatch("dialog.cancel")
     inst = app.behavior.get("dialog")
     assert not bool(inst.open)
@@ -261,20 +245,30 @@ def test_command_sign_out_is_cap():
 
 
 def test_table_sort_select_archive():
-    app = _boot(Table, strict_caps=False)
+    pieces = {"linen": ("Work shirt", "110"), "oak": ("Serving board", "72"), "clay": ("Pourer", "9")}
+
+    def archive(keys):
+        for key in keys:
+            del pieces[key]
+        return f"Archived {len(keys)}"
+
+    app = _boot(
+        Table(columns=(("name", "Piece"), ("price", "Price")), rows=lambda: tuple(pieces.items()), on_archive=archive),
+        strict_caps=False,
+    )
     app.dispatch("table.sort_by", key="price")
     html = _html(app, "table")
-    assert "Pourer" in html
-    app.dispatch("table.toggle_row", sku="oak-02")
+    assert html.index("Pourer") < html.index("Serving board") < html.index("Work shirt")  # 9, 72, 110
+    assert html.count('aria-sort="ascending"') == 1
+    app.dispatch("table.select_row", key="oak")
     inst = app.behavior.get("table")
-    assert "oak-02" in tuple(inst.selected or ())
-    assert len(tuple(inst.selected or ())) == 1
-    app.dispatch("table.toggle_all")
-    assert len(tuple(inst.selected or ())) == 4
-    app.dispatch("table.toggle_all")
-    assert tuple(inst.selected or ()) == ()
-    app.dispatch("table.toggle_row", sku="oak-02")
-    app.dispatch("table.archive", shown="['oak-02']")
+    assert tuple(inst.selected) == ("oak",)
+    app.dispatch("table.select_all")
+    assert set(inst.selected) == set(pieces)
+    app.dispatch("table.select_all", on=False)
+    assert tuple(inst.selected) == ()
+    app.dispatch("table.select_row", key="oak")
+    assert "Archived 1" in str(app.dispatch("table.archive", shown="['oak']"))
     html = _html(app, "table")
     assert "Serving board" not in html
     assert "Work shirt" in html
