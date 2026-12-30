@@ -34,6 +34,12 @@ def test_the_field_goes_when_there_are_as_many_files_as_may_be():
     assert 'type="file"' in page_of(FileUpload, to="/files", items=files[:1], max_items=2)
 
 
+def test_the_last_place_takes_one_file():
+    files = [("a", "Linen.pdf"), ("b", "Oak.pdf")]
+    assert " multiple=" in page_of(FileUpload, items=files, max_items=4)
+    assert " multiple=" not in page_of(FileUpload, items=files, max_items=3)
+
+
 def test_a_file_with_an_address_is_a_link():
     page = page_of(FileUpload, items=[("a", "Linen.pdf", "/files/a"), ("b", "Oak.pdf")])
     assert re.search(r'<a [^>]*href="/files/a"[^>]*>Linen.pdf</a>', page) and page.count("<a ") == 1

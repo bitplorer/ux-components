@@ -69,8 +69,9 @@ class Otp(Component):
         ``ValidationError("...", fields={"code": "..."})``.
 
         ``on_resend()`` sends this visitor a new code, and needs the same Cap. The button is there only if you give it.
-        Each press sends one, so the app limits how often, and refuses with a ``ValidationError``. A text that it
-        returns is shown as a notice.
+        Each press sends one, so the app limits how often, and refuses with a ``ValidationError``. A new code gives no
+        new tries: the app counts them for the account and not for the code. A text that it returns is shown as a
+        notice.
         """
         super().__init__(id=id)
         self.length = length
