@@ -90,7 +90,7 @@ class Otp(Component):
 
     @staticmethod
     def _digits(raw) -> str:
-        return "".join(c for c in str(raw or "") if c.isdigit())[:6]
+        return "".join(c for c in str(raw or "") if c in "0123456789")[:6]
 
     def _mark_dirty(self):
         self.dirty = "b" if self.dirty == "a" else "a"
