@@ -54,8 +54,8 @@ class Badge(Component):
     def choose(self, key: str = ""):
         if key == self.value or key not in {known for known, _ in self.items}:
             return update_with(self)
-        self.value = key
         said = self.on_change(key) if self.on_change else None
+        self.value = key
         return notify(said) if said else None
 ```
 
@@ -75,7 +75,7 @@ The outer tag always has these three: `id`, `className=self.class_name` and `**s
 - **`on_...`** does the work of the app. Without it, say that nothing was done; never a success. If it gets an id from the request,
   the docstring says that the app has to check it. An input that is a function and gets such an id has to check it too. The docstring
   also says which Cap the action needs, or that it needs none: then every visitor can run it. To refuse, `on_...` raises
-  `ValidationError("...", fields={...})`, and the `post_form` shows it. A plain button has no place for that text: there `on_...` returns the text of a notice.
+  `ValidationError("...", fields={...})`, and the `post_form` shows it. A plain button shows only the message.
 - **A click says what the visitor wants, not "the other one":** `bind(self.show, on=not self.open)` and `def show(self, on: bool = True)`, never
   `self.open = not self.open`. The page of the click may be old. Doing it twice has the same result as doing it once, and a deed that
   must run once (`on_finish`) runs only in the step that the page showed.
@@ -89,8 +89,8 @@ The outer tag always has these three: `id`, `className=self.class_name` and `**s
   For several things, compare one text: `shown=str(sorted(keys))`, as in `table.py`.
 - **Signing out always runs**, also from an old page or a closed panel. Refused, the visitor would stay signed in after pressing "Sign out".
   So the rule above does not hold for an action with only the Cap `auth.logout`.
-- **Order in an action:** first check, then a deed asks the app (`on_confirm`) and changes the state after that. A choice changes the
-  state and then calls `on_change`.
+- **Ask the app first, then remember.** An action checks what it got, calls `on_...`, and changes the state after that. The app can refuse
+  by raising, and a state that was changed before would stay. So `on_change` gets the new value, while the component still has the old one.
 - **Old names** go without a replacement: constants, hooks to override, slots of `render`. The names of the rights (`caps=`) stay. A class from
   a stylesheet of its own (`kanban-col`) becomes a `class_<part>` with Tailwind text.
 - **No demo:** no kicker, no explaining text, no card around it.
@@ -107,6 +107,8 @@ The outer tag always has these three: `id`, `className=self.class_name` and `**s
 - **A state with the name of an input** starts there: `value = MorphState("")` and `self.value = value` in `__init__`. That is the start of
   each visitor. Keep it once more, `self.start = value`, only if an action goes back to it, as in Counter.
 - What is never changed by an action is an input, not a state. What can be worked out is worked out in `render`.
+- A tuple that a state keeps comes back as a list in the next request. Compare `value == tuple(self.value)`. A test sees this only with
+  two real requests (`browser_post`), not with `dispatch`.
 - An action assigns a new value, `self.items = [*self.items, new]`. Any other attribute, or a change in place, raises.
 - A change is painted by itself. `return notify("Saved")` adds a notice, `update_with(self, plan)` adds motion. No `dirty` flag.
 

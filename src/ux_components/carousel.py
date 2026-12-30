@@ -22,7 +22,7 @@ class Carousel(Component):
         ),
         value: str = "",
         label: str = "Slides",
-        back_label: str = "Previous slide",
+        previous_label: str = "Previous slide",
         next_label: str = "Next slide",
         on_change: Callable[[str], str | None] | None = None,
         *,
@@ -48,13 +48,14 @@ class Carousel(Component):
     ) -> None:
         """``items``: (key, name of the slide, the slide). ``value``: the key each visitor starts with, ``""`` for the first.
 
-        ``on_change(key)`` runs after a move, which needs no Cap. A text that it returns is shown as a notice.
+        ``on_change(key)`` runs before the move is kept. It needs no Cap, and refuses with a ``ValidationError``.
+        A text that it returns is shown as a notice.
         """
         super().__init__(id=id)
         self.items = items
         self.value = value
         self.label = label
-        self.back_label = back_label
+        self.previous_label = previous_label
         self.next_label = next_label
         self.on_change = on_change
         self.class_name = class_name
@@ -96,7 +97,7 @@ class Carousel(Component):
             for number, (key, name, _) in enumerate(self.items)
         ]
         moves = [
-            self._step("back", "‹", self.back_label, self.class_back, "swipe.right", keys[at - 1]),
+            self._step("back", "‹", self.previous_label, self.class_back, "swipe.right", keys[at - 1]),
             self._step("next", "›", self.next_label, self.class_next, "swipe.left", keys[(at + 1) % len(keys)]),
             div(*dots, className=self.class_dots, role="group", aria_label=self.label),
         ] if len(keys) > 1 else []
@@ -117,6 +118,6 @@ class Carousel(Component):
     def goto(self, key: str = ""):
         if key not in {known for known, _, _ in self.items} or key == self._chosen():
             return update_with(self)
-        self.value = key
         said = self.on_change(key) if self.on_change else None
+        self.value = key
         return notify(said) if said else None

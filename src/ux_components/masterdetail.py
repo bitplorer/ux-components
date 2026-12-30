@@ -37,7 +37,8 @@ class MasterDetail(Component):
         ``body``: the details, mostly a function: it gets the key of the choice at each paint. The key is one of
         ``items``, so what a visitor may not see must not be in there.
         ``value``: the key each visitor starts with, ``""`` for the first. ``empty`` is shown without items.
-        ``on_change(key)`` runs after a choice, which needs no Cap. A text that it returns is shown as a notice.
+        ``on_change(key)`` runs before the choice is kept. It needs no Cap, and refuses with a ``ValidationError``.
+        A text that it returns is shown as a notice.
         """
         super().__init__(id=id)
         self.items = items
@@ -88,6 +89,6 @@ class MasterDetail(Component):
         rows = self._rows()
         if key not in {known for known, _ in rows} or key == self._chosen(rows):
             return update_with(self)
-        self.value = key
         said = self.on_change(key) if self.on_change else None
+        self.value = key
         return notify(said) if said else None
