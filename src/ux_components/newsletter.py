@@ -94,6 +94,7 @@ class Newsletter(Component):
                     className=self.class_input,
                 ),
                 button(self.submit_label, type="submit", className=self.class_button, **bind(self.subscribe)),
+                id=f"{self.id}-form",  # Channel keeps a text only in a form with an id
                 className=self.class_form,
             )
         )

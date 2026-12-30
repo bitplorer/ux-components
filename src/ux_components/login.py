@@ -178,6 +178,7 @@ class Login(Component):
                     className=self.class_button,
                     **does,
                 ),
+                id=f"{self.id}-form",  # the same for both forms: Channel keeps what is typed
                 className=self.class_form,
             ),
             button(
