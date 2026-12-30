@@ -123,8 +123,8 @@ class TagsInput(Component):
         )
 
     def _set(self, items: tuple[str, ...]):
-        self.items = items
         said = self.on_change(items) if self.on_change else None
+        self.items = items
         return notify(said) if said else None
 
     @action
@@ -144,8 +144,9 @@ class TagsInput(Component):
         )
         if refused:
             raise ValidationError("Not added", fields={"tag": refused})
+        shown = self._set((*self.items, name))
         self.draft = ""
-        return self._set((*self.items, name))
+        return shown
 
     @action
     def remove(self, tag: str = ""):
