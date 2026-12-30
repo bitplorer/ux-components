@@ -14,16 +14,13 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from ux_compose import App, HAS_DOM
 from ux_components import (
-    Accordion,
     ActionSheet,
     Combobox,
     Command,
     Dialog,
     Dropdown,
-    Pagination,
     Sheet,
     Table,
-    Tabs,
     Toast,
 )
 
@@ -39,45 +36,6 @@ def _html(app, cid: str) -> str:
     if HAS_DOM:
         return inst.__render__(pretty=False)
     return str(inst.render())
-
-
-def test_tabs_select_morphs_panel():
-    app = _boot(Tabs, strict_caps=False)
-    html = _html(app, "tabs")
-    assert "Overview" in html
-    assert "A quiet desk" in html
-    assert 'id="tabs-tab-overview"' in html
-    assert 'aria-controls="tabs-p-overview"' in html
-    assert 'id="tabs-p-overview"' in html
-    assert 'id="tabs-p-work"' in html
-    assert html.count('role="tabpanel"') == 3
-    app.dispatch("tabs.select", tab="work")
-    html = _html(app, "tabs")
-    assert "What is open" in html
-    assert 'data-tab="work"' in html or "Work" in html
-    assert 'aria-controls="tabs-p-work"' in html
-    assert 'id="tabs-p-work"' in html
-    app.dispatch("tabs.select", tab="nope")
-    inst = app.behavior.get("tabs")
-    assert str(inst.tab) == "overview"
-
-
-def test_accordion_toggle_set():
-    app = _boot(Accordion, strict_caps=False)
-    inst = app.behavior.get("accordion")
-    assert "fit" in tuple(inst.open_ids or ())
-    html = _html(app, "accordion")
-    assert 'id="accordion-fit"' in html
-    assert 'id="accordion-h-fit"' in html
-    assert 'aria-controls="accordion-p-fit"' in html
-    app.dispatch("accordion.toggle", key="finish")
-    opened = set(inst.open_ids or ())
-    assert "fit" in opened and "finish" in opened
-    html = _html(app, "accordion")
-    assert "Wax, then rest" in html
-    assert 'id="accordion-finish"' in html
-    app.dispatch("accordion.toggle", key="fit")
-    assert "fit" not in set(inst.open_ids or ())
 
 
 def test_dropdown_choose_closes():
@@ -278,60 +236,6 @@ def test_table_sort_select_archive():
         strict.dispatch("table.archive")
 
 
-def test_pagination_named_pages():
-    app = _boot(Pagination, strict_caps=False)
-    html = _html(app, "pagination")
-    assert "Work shirt" in html
-    assert "…" in html
-    app.dispatch("pagination.next")
-    html = _html(app, "pagination")
-    assert "Throw" in html
-    app.dispatch("pagination.goto", key="p4")
-    html = _html(app, "pagination")
-    assert "Stone bowl" in html
-    app.dispatch("pagination.prev")
-    inst = app.behavior.get("pagination")
-    assert str(inst.page) == "p3"
-    app.dispatch("pagination.goto", key="p6")
-    html = _html(app, "pagination")
-    assert "Oak tray" in html
-    assert "Page 6 of 12" in html
-
-
-def test_pagination_window_slots():
-    from ux_components.pagination import page_slots
-
-    assert page_slots(0, 12, 1) == (
-        ("page", 0, "core"),
-        ("page", 1, "core"),
-        ("page", 2, "core"),
-        ("gap", "edge"),
-        ("page", 11, "edge"),
-    )
-    assert page_slots(5, 12, 1) == (
-        ("page", 0, "edge"),
-        ("gap", "edge"),
-        ("page", 4, "core"),
-        ("page", 5, "core"),
-        ("page", 6, "core"),
-        ("gap", "edge"),
-        ("page", 11, "edge"),
-    )
-    assert page_slots(0, 4, 1) == (
-        ("page", 0, "core"),
-        ("page", 1, "core"),
-        ("page", 2, "core"),
-        ("page", 3, "edge"),
-    )
-    assert page_slots(5, 12, 0) == (
-        ("page", 0, "edge"),
-        ("gap", "edge"),
-        ("page", 5, "core"),
-        ("gap", "edge"),
-        ("page", 11, "edge"),
-    )
-
-
 def test_combobox_attach_query_then_pick():
     app = _boot(Combobox, strict_caps=False)
     app.dispatch("combobox.type_query", q="oak")
@@ -349,23 +253,16 @@ def test_combobox_attach_query_then_pick():
     assert str(inst.query or "") == ""
 
 
-def test_combobox_accordion_ids_follow_instance():
+def test_combobox_ids_follow_instance():
     class Find(Combobox):
         id = "find"
 
-    class Guide(Accordion):
-        id = "guide"
-
-    app = _boot(Find, Guide, strict_caps=False)
+    app = _boot(Find, strict_caps=False)
     app.dispatch("find.type_query", q="oak")
     combo = _html(app, "find")
     assert 'id="find-form"' in combo
     assert 'id="find-q"' in combo
     assert 'id="find-opt-0"' in combo
-    acc = _html(app, "guide")
-    assert 'id="guide-fit"' in acc
-    assert 'id="guide-h-fit"' in acc
-    assert 'id="guide-p-fit"' in acc
 
 
 HAS_CHANNEL = importlib.util.find_spec("ux_channel") is not None

@@ -27,10 +27,10 @@ KIT = {
     Fab: ("toggle", {}),
     HoverCard: ("toggle", {}),
     Menubar: ("open_menu", {"key": "edit"}),
-    MultiSelect: ("toggle_open", {}),
+    MultiSelect: ("show", {}),
     NavMenu: ("toggle", {}),
     Popover: ("toggle", {}),
-    Select: ("toggle", {}),
+    Select: ("show", {}),
     Tooltip: ("toggle", {}),
     UserMenu: ("toggle", {}),
 }

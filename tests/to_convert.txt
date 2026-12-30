@@ -1,18 +1,5 @@
 # Components in the old style. A batch deletes its names here. Nobody adds one.
 
-# Batch 1: choosing
-accordion
-breadcrumb
-multiselect
-pagination
-rating
-select
-stepper
-switch
-tabs
-themeswitch
-togglegroup
-
 # Batch 2: floating
 actionsheet
 contextmenu
