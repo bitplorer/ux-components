@@ -41,7 +41,7 @@ def test_only_a_checked_form_gets_as_far_as_the_app():
     assert _refused(app, "login", email="bad", password="").fields == {
         "email": "Enter an e-mail address like name@example.com.", "password": "Enter your password."}
     assert set(_refused(app, "login", email="ada@example.com" + "m" * 1000, password="x").fields) == {"email"}
-    assert set(_refused(app, "signup", name="A", email="ada@example.com", password="analytical").fields) == {"name", "password"}
+    assert set(_refused(app, "signup", name=" ", email="ada@example.com", password="analytical").fields) == {"name", "password"}
     assert _refused(app, "signup", name="Ada", email="ada@example.com", password="short 1").fields == {"password": SHORT}
     for name in ("", "   ", "\t\t", "A" * 201):
         assert set(_refused(app, "signup", name=name, **ADA).fields) == {"name"}
