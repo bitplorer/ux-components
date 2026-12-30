@@ -9,7 +9,7 @@ def _change(app, component):
 
 
 def test_inputs():
-    given = {"value": lambda x: {"value": [("size", "large")]}}
+    given = {"start": lambda x: {"start": [("size", "large")]}}
     motion = ("motion", "Motion", (("on", "On"), ("off", "Off")))
     check_inputs(Settings, _change, items=lambda x: {"items": [("size", x, (("normal", "Normal"),)), motion]}, **given)
     check_inputs(Settings, _change, items=lambda x: {"items": [("size", "Size", (("normal", x),)), motion]}, **given)
@@ -22,7 +22,7 @@ def test_each_setting_is_kept_and_the_reset_goes_back():
     got = []
     app = App.boot("settings", strict_caps=False)
     settings = Settings(
-        value=[("size", "large")],
+        start=[("size", "large")],
         on_change=lambda setting, key: got.append((setting, key)),
         on_reset=lambda: got.append("reset"),
     )

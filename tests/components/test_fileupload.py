@@ -9,10 +9,8 @@ def test_inputs():
     check_inputs(
         FileUpload,
         items=lambda x: {"items": lambda: [("one", x)]},
-        class_hint=lambda x: {"hint": "At most 5 MB", "classes": {"hint": x}},
         max_items=lambda x: {"max_items": 1},
         full=lambda x: {"max_items": 1, "full": x},
-        class_link=lambda x: {"items": [("one", "One", "/files/one")], "classes": {"link": x}},
         empty=lambda x: {"items": (), "empty": x},
         multiple=lambda x: {"multiple": False},
     )

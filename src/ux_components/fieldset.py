@@ -46,7 +46,7 @@ class Fieldset(Component):
             ),
             id=self.id,
             className=class_name
-            or ("m-0 flex min-w-0 flex-col gap-2 rounded-2xl border border-stone-200 p-4 text-stone-900"),
+            or "m-0 flex min-w-0 flex-col gap-2 rounded-2xl border border-stone-200 p-4 text-stone-900",
             role="radiogroup",
             aria_labelledby=label_id,
             **(attrs or {}),

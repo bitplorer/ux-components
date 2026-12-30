@@ -25,16 +25,13 @@ def test_inputs():
         place_label=None,
         placed=None,
         again_label=None,
-        class_placed=None,
-        class_place=None,
-    )
-    app, order = _order(place_label="<i>Buy</i>", class_place="zz-place", class_placed="zz-placed",
-                        placed="<i>Done</i>", again_label="<i>More</i>", on_place=lambda: None)
+        )
+    app, order = _order(place_label="<i>Buy</i>", placed="<i>Done</i>", again_label="<i>More</i>", on_place=lambda: None)
     app.dispatch("liveorder.prepare")
-    assert "&lt;i&gt;Buy" in order.__render__() and "zz-place" in order.__render__()
+    assert "&lt;i&gt;Buy" in order.__render__()
     app.dispatch("liveorder.place", shown=_shown(order))
     page = order.__render__()
-    assert "&lt;i&gt;Done" in page and "&lt;i&gt;More" in page and "zz-placed" in page
+    assert "&lt;i&gt;Done" in page and "&lt;i&gt;More" in page
 
 
 def test_the_way_of_an_order_and_its_button_works_once():

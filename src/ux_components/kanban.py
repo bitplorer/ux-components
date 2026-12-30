@@ -35,7 +35,7 @@ class Kanban(Component):
             *(self._column(column, title, items) for column, title in columns),
             id=self.id,
             className=class_name
-            or ("grid w-full min-w-0 gap-4 text-stone-900 sm:grid-cols-[repeat(auto-fit,minmax(12rem,1fr))]"),
+            or "grid w-full min-w-0 gap-4 text-stone-900 sm:grid-cols-[repeat(auto-fit,minmax(12rem,1fr))]",
             **(attrs or {}),
         )
 

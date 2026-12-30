@@ -58,7 +58,7 @@ class MasterDetail(Component):
             ul(*choices, className="m-0 flex list-none flex-col gap-1 p-0", aria_label=label) if rows else "",
             div(
                 body if rows else empty,
-                className=("min-w-0 rounded-2xl bg-stone-50 p-5 text-sm leading-relaxed"),
+                className="min-w-0 rounded-2xl bg-stone-50 p-5 text-sm leading-relaxed",
                 aria_live="polite",
             ),
             id=self.id,

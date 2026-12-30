@@ -27,12 +27,12 @@ MORE = 1000  # characters over the limit that are still counted
 
 
 class LimitedNote(Component):
-    value = MorphState("")
+    value = MorphState(None)  # None: nothing was saved yet, so ``text`` is shown
     saved = MorphState(False)
 
-    def __init__(
+    def render(
         self,
-        value: str | Callable[[], str] = "",
+        text: str | Callable[[], str] = "",
         label: Content = "Note",
         left_label: str = "Characters left",
         over_label: str = "Characters too many",
@@ -40,87 +40,68 @@ class LimitedNote(Component):
         submit_label: Content = "Save",
         maximum: int = 80,
         on_save: Callable[[str], str | None] | None = None,
-        *,
-        id: str = "",
-        class_name: str = "w-full max-w-xl text-stone-900",
-        class_form: str = (
-            "flex flex-col gap-2 [&_[role=alert]]:m-0 [&_[role=alert]]:text-xs [&_[role=alert]]:text-rose-700"
-        ),
-        class_label: str = "text-sm font-medium",
-        class_input: str = (
-            "min-h-24 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 text-sm "
-            "aria-[invalid=true]:border-rose-300"
-        ),
-        class_count: str = "m-0 text-xs text-stone-500 data-[over]:text-rose-700",
-        class_button: str = (
-            "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
-            "border-0 bg-stone-800 px-5 text-sm font-medium text-stone-50"
-        ),
+        class_name: str = "",
         attrs: Mapping[str, object] | None = None,
-    ) -> None:
-        """``value``: the text at the start, or a function that gives the text the app keeps for ``current_user()``. A
+    ):
+        """``text``: the text at the start, or a function that gives the text the app keeps for ``current_user()``. A
         fixed one is back in the next visit. ``saved_label``: shown until the text changes again.
         Of a text that is too long, the field keeps at most 1000 characters over ``maximum``.
 
         ``on_save(text)`` gets a text of at most ``maximum`` characters, and keeps it. It needs no Cap, and refuses
         with ``ValidationError("...", fields={"text": "..."})``. A text that it returns is shown as a notice.
         """
-        super().__init__(id=id)
-        self.current = value
-        self.value = None if callable(value) else value  # None: ask the app at each paint
-        self.label = label
-        self.left_label = left_label
-        self.over_label = over_label
-        self.saved_label = saved_label
-        self.submit_label = submit_label
-        self.maximum = maximum
-        self.on_save = on_save
-        self.class_name = class_name
-        self.class_form = class_form
-        self.class_label = class_label
-        self.class_input = class_input
-        self.class_count = class_count
-        self.class_button = class_button
-        self.attrs = attrs or {}
+        field, count = f"{self.id}-text", f"{self.id}-count"
+        value = self._value()
+        left = maximum - len(value)
+        return div(
+            post_form(
+                label_(label, className="text-sm font-medium", html_for=field),
+                textarea(
+                    value,
+                    name="text",
+                    id=field,
+                    className=(
+                        "min-h-24 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 text-sm "
+                        "aria-[invalid=true]:border-rose-300"
+                    ),
+                    data_channel_on="input delay:300",
+                    **bind(self.count),
+                ),
+                p(
+                    f"{left_label}: {left}" if left >= 0 else f"{over_label}: {-left}",
+                    id=count,
+                    role="status",
+                    data_over="1" if left < 0 else None,
+                    className="m-0 text-xs text-stone-500 data-[over]:text-rose-700",
+                ),
+                button(
+                    submit_label,
+                    type="submit",
+                    className=(
+                        "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
+                        "border-0 bg-stone-800 px-5 text-sm font-medium text-stone-50"
+                    ),
+                    **bind(self.save),
+                ),
+                className=(
+                    "flex flex-col gap-2 [&_[role=alert]]:m-0 [&_[role=alert]]:text-xs [&_[role=alert]]:text-rose-700"
+                ),
+            ),
+            p(saved_label, role="status") if self.saved else "",
+            id=self.id,
+            className=class_name or "w-full max-w-xl text-stone-900",
+            **(attrs or {}),
+        )
 
     def _value(self) -> str:
-        return self.current() if self.value is None else self.value
+        if self.value is not None:
+            return self.value
+        return self.text() if callable(self.text) else self.text
 
     def _type(self, text: str) -> None:
         if text != self._value():
             self.saved = False
         self.value = text[: self.maximum + MORE]
-
-    def render(self):
-        field, count = f"{self.id}-text", f"{self.id}-count"
-        value = self._value()
-        left = self.maximum - len(value)
-        return div(
-            post_form(
-                label_(self.label, className=self.class_label, html_for=field),
-                textarea(
-                    value,
-                    name="text",
-                    id=field,
-                    className=self.class_input,
-                    data_channel_on="input delay:300",
-                    **bind(self.count),
-                ),
-                p(
-                    f"{self.left_label}: {left}" if left >= 0 else f"{self.over_label}: {-left}",
-                    id=count,
-                    role="status",
-                    data_over="1" if left < 0 else None,
-                    className=self.class_count,
-                ),
-                button(self.submit_label, type="submit", className=self.class_button, **bind(self.save)),
-                className=self.class_form,
-            ),
-            p(self.saved_label, role="status") if self.saved else "",
-            id=self.id,
-            className=self.class_name,
-            **self.attrs,
-        )
 
     @action
     def count(self, text: str = ""):
@@ -137,7 +118,7 @@ class LimitedNote(Component):
         if self.on_save is None:
             raise ValidationError("Not set up yet, so nothing was saved.")
         said = self.on_save(text)
-        self.value = None if callable(self.current) else text
+        self.value = None if callable(self.text) else text
         self.saved = True
         # Always a paint: an error of the text before may still be there.
         return update_with(self, extra_ops=[notify(said)] if said else [])

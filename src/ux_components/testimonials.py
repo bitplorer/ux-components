@@ -31,7 +31,7 @@ class Testimonials(Component):
             div(
                 *(
                     div(
-                        p(quote, className=("m-0 font-serif text-xl font-medium tracking-tight")),
+                        p(quote, className="m-0 font-serif text-xl font-medium tracking-tight"),
                         p(who, className="m-0 mt-2 text-sm text-stone-600"),
                     )
                     for quote, who in items[at:][:1]

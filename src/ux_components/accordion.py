@@ -10,38 +10,25 @@ from ux_compose import Component, Content, MorphState, action, bind, button, div
 
 
 class Accordion(Component):
-    open = MorphState(())
+    open = MorphState(("one",))
 
-    def __init__(
+    def render(
         self,
         items: Sequence[tuple[str, Content, Content]] = (
             ("one", "One", "The first text"),
             ("two", "Two", "The second text"),
             ("three", "Three", "The third text"),
         ),
-        open: Sequence[str] = ("one",),
-        *,
-        id: str = "",
-        class_name: str = "flex w-full flex-col text-stone-900",
-        class_item: str = "border-t border-stone-200 first:border-t-0",
-        class_trigger: str = (
-            "group flex min-h-11 w-full cursor-pointer items-center justify-between gap-4 border-0 bg-transparent "
-            "py-3 text-left font-serif text-lg font-medium tracking-tight text-inherit"
-        ),
-        class_caret: str = "text-stone-500 transition-transform group-aria-expanded:rotate-180",
-        class_body: str = "pb-4 text-sm leading-relaxed text-stone-600",
+        class_name: str = "",
         attrs: Mapping[str, object] | None = None,
-    ) -> None:
-        """``items``: (key, heading, text under it). ``open``: the keys that are open at the start."""
-        super().__init__(id=id)
-        self.items = items
-        self.open = tuple(open)
-        self.class_name = class_name
-        self.class_item = class_item
-        self.class_trigger = class_trigger
-        self.class_caret = class_caret
-        self.class_body = class_body
-        self.attrs = attrs or {}
+    ):
+        """``items``: (key, heading, text under it). ``Accordion(open=...)``: the keys that are open at the start."""
+        return div(
+            *(self._item(*item) for item in items),
+            id=self.id,
+            className=class_name or "flex w-full flex-col text-stone-900",
+            **(attrs or {}),
+        )
 
     def _item(self, key: str, heading: Content, body: Content):
         is_open = key in self.open
@@ -50,24 +37,33 @@ class Accordion(Component):
             h3(
                 button(
                     heading,
-                    span("▾", className=self.class_caret, aria_hidden="true"),
+                    span(
+                        "▾",
+                        className="text-stone-500 transition-transform group-aria-expanded:rotate-180",
+                        aria_hidden="true",
+                    ),
                     type="button",
                     id=heading_id,
                     aria_expanded="true" if is_open else "false",
                     aria_controls=body_id,
-                    className=self.class_trigger,
+                    className=(
+                        "group flex min-h-11 w-full cursor-pointer items-center justify-between gap-4 border-0 "
+                        "bg-transparent py-3 text-left font-serif text-lg font-medium tracking-tight text-inherit"
+                    ),
                     **bind(self.show, key=key, on=not is_open),
                 ),
                 className="m-0",
             ),
             div(
-                body, id=body_id, role="region", aria_labelledby=heading_id, hidden=not is_open, className=self.class_body
+                body,
+                id=body_id,
+                role="region",
+                aria_labelledby=heading_id,
+                hidden=not is_open,
+                className="pb-4 text-sm leading-relaxed text-stone-600",
             ),
-            className=self.class_item,
+            className="border-t border-stone-200 first:border-t-0",
         )
-
-    def render(self):
-        return div(*(self._item(*item) for item in self.items), id=self.id, className=self.class_name, **self.attrs)
 
     @action
     def show(self, key: str = "", on: bool = True):

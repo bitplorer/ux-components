@@ -26,32 +26,21 @@ from ux_compose import (
 
 
 class Autosave(Component):
-    value = MorphState("")
+    value = MorphState(None)  # None: nothing was saved yet, so ``text`` is shown
     saved = MorphState(False)
 
-    def __init__(
+    def render(
         self,
-        value: str | Callable[[], str] = "",
+        text: str | Callable[[], str] = "",
         label: Content = "Text",
         saved_label: Content = "Saved",
         submit_label: Content = "Save",
         maximum: int = 2000,
         on_save: Callable[[str], str | None] | None = None,
-        *,
-        id: str = "",
-        class_name: str = "group w-full max-w-xl text-stone-900",
-        class_form: str = (
-            "flex flex-col gap-2 [&_[role=alert]]:m-0 [&_[role=alert]]:text-xs [&_[role=alert]]:text-rose-700"
-        ),
-        class_label: str = "text-sm font-medium",
-        class_input: str = (
-            "min-h-24 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 text-sm "
-            "aria-[invalid=true]:border-rose-300"
-        ),
-        class_saved: str = "m-0 min-h-5 text-xs text-stone-500 group-has-[[role=alert]]:hidden",
+        class_name: str = "",
         attrs: Mapping[str, object] | None = None,
-    ) -> None:
-        """``value``: the text at the start, or a function that gives the text the app keeps for ``current_user()``. A
+    ):
+        """``text``: the text at the start, or a function that gives the text the app keeps for ``current_user()``. A
         fixed one is back in the next visit, and the visitor then writes over what was saved.
         ``maximum``: a text with more characters is not saved. ``submit_label``: the button that a browser without the
         script shows.
@@ -60,50 +49,45 @@ class Autosave(Component):
         may write there. It refuses with ``ValidationError("...", fields={"text": "..."})``. A text that it returns
         is shown as a notice.
         """
-        super().__init__(id=id)
-        self.current = value
-        self.value = None if callable(value) else value  # None: ask the app at each paint
-        self.label = label
-        self.saved_label = saved_label
-        self.submit_label = submit_label
-        self.maximum = maximum
-        self.on_save = on_save
-        self.class_name = class_name
-        self.class_form = class_form
-        self.class_label = class_label
-        self.class_input = class_input
-        self.class_saved = class_saved
-        self.attrs = attrs or {}
-
-    def _value(self) -> str:
-        return self.current() if self.value is None else self.value
-
-    def render(self):
         field = f"{self.id}-text"
         return div(
             post_form(
-                label_(self.label, className=self.class_label, html_for=field),
+                label_(label, className="text-sm font-medium", html_for=field),
                 textarea(
                     self._value(),
                     name="text",
                     id=field,
-                    className=self.class_input,
+                    className=(
+                        "min-h-24 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 text-sm "
+                        "aria-[invalid=true]:border-rose-300"
+                    ),
                     data_channel_on="input delay:800",
                     **bind(self.save),
                 ),
                 button(
-                    self.submit_label,
+                    submit_label,
                     type="submit",
                     className="hidden min-h-11 px-4 text-sm font-medium noscript:block",
                     **bind(self.save),
                 ),
-                className=self.class_form,
+                className=(
+                    "flex flex-col gap-2 [&_[role=alert]]:m-0 [&_[role=alert]]:text-xs [&_[role=alert]]:text-rose-700"
+                ),
             ),
-            p(self.saved_label if self.saved else "", role="status", className=self.class_saved),
+            p(
+                saved_label if self.saved else "",
+                role="status",
+                className="m-0 min-h-5 text-xs text-stone-500 group-has-[[role=alert]]:hidden",
+            ),
             id=self.id,
-            className=self.class_name,
-            **self.attrs,
+            className=class_name or "group w-full max-w-xl text-stone-900",
+            **(attrs or {}),
         )
+
+    def _value(self) -> str:
+        if self.value is not None:
+            return self.value
+        return self.text() if callable(self.text) else self.text
 
     @action
     def save(self, text: str = ""):
@@ -114,7 +98,7 @@ class Autosave(Component):
         if self.on_save is None:
             raise ValidationError("Not set up yet, so nothing was saved.")
         said = self.on_save(text)
-        self.value = None if callable(self.current) else text
+        self.value = None if callable(self.text) else text
         self.saved = True
         # Always a paint: an error of the text before may still be there.
         return update_with(self, extra_ops=[notify(said)] if said else [])

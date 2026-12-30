@@ -44,7 +44,7 @@ class Shelf(Component):
                 span(name),
                 span(price),
                 id=f"{self.id}-item-{key}",
-                className=("flex min-w-0 justify-between gap-3 rounded-2xl bg-stone-50 px-4 py-3 text-sm tabular-nums"),
+                className="flex min-w-0 justify-between gap-3 rounded-2xl bg-stone-50 px-4 py-3 text-sm tabular-nums",
             )
             for key, name, _, price in self._visible()
         ]

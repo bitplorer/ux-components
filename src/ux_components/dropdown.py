@@ -51,7 +51,7 @@ class Dropdown(Component):
                 span(dict(items).get(self.value, label)),
                 span(
                     "▾",
-                    className=("inline-block text-stone-400 transition-transform group-aria-expanded:rotate-180"),
+                    className="inline-block text-stone-400 transition-transform group-aria-expanded:rotate-180",
                     aria_hidden="true",
                 ),
                 type="button",

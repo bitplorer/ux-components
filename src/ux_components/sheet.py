@@ -79,7 +79,7 @@ class Sheet(Component):
                 h2(
                     self._shown(self.title),
                     id=title_id,
-                    className=("m-0 font-serif text-2xl font-semibold tracking-tight"),
+                    className="m-0 font-serif text-2xl font-semibold tracking-tight",
                 ),
                 button(
                     self.close_label,

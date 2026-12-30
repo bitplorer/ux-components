@@ -50,7 +50,7 @@ class Skeleton(Component):
         return div(
             *shown,
             id=self.id,
-            className=class_name or ("flex w-full max-w-xl flex-col items-start gap-4 text-stone-900"),
+            className=class_name or "flex w-full max-w-xl flex-col items-start gap-4 text-stone-900",
             role="region",
             aria_label=label,
             **(attrs or {}),

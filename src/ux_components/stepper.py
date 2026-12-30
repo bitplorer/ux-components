@@ -60,7 +60,7 @@ class Stepper(Component):
     def _end(self):
         yield div(
             self.finished,
-            className=("flex flex-col gap-2 rounded-2xl bg-stone-50 px-5 py-5 text-sm leading-relaxed"),
+            className="flex flex-col gap-2 rounded-2xl bg-stone-50 px-5 py-5 text-sm leading-relaxed",
             role="status",
         )
         if self.again_label:
@@ -104,7 +104,7 @@ class Stepper(Component):
             yield div(
                 h2(name, className="m-0 font-serif text-2xl font-semibold tracking-tight"),
                 div(body),
-                className=("flex flex-col gap-2 rounded-2xl bg-stone-50 px-5 py-5 text-sm leading-relaxed"),
+                className="flex flex-col gap-2 rounded-2xl bg-stone-50 px-5 py-5 text-sm leading-relaxed",
             )
         yield div(
             self._go(

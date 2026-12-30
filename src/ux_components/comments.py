@@ -103,7 +103,7 @@ class Comments(Component):
             else button(
                 cancel_label,
                 type="button",
-                className=("min-h-11 cursor-pointer border-0 bg-transparent p-0 text-xs font-medium underline"),
+                className="min-h-11 cursor-pointer border-0 bg-transparent p-0 text-xs font-medium underline",
                 **bind(self.cancel),
             ),
             id=self.id,
@@ -119,7 +119,7 @@ class Comments(Component):
             label,
             type="button",
             aria_label=f"{label}: {who}",
-            className=("min-h-11 cursor-pointer border-0 bg-transparent p-0 text-xs font-medium underline"),
+            className="min-h-11 cursor-pointer border-0 bg-transparent p-0 text-xs font-medium underline",
             **bind(does, key=key),
         )
 

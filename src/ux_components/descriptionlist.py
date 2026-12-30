@@ -20,12 +20,12 @@ class DescriptionList(Component):
         rows = []
         for term, detail in items:
             rows += [
-                dt(term, className=("m-0 text-xs font-medium uppercase tracking-widest text-stone-500")),
+                dt(term, className="m-0 text-xs font-medium uppercase tracking-widest text-stone-500"),
                 dd(detail, className="m-0 min-w-0 text-sm"),
             ]
         return dl(
             *rows,
             id=self.id,
-            className=class_name or ("m-0 grid grid-cols-[8rem_1fr] gap-x-4 gap-y-2 text-stone-900"),
+            className=class_name or "m-0 grid grid-cols-[8rem_1fr] gap-x-4 gap-y-2 text-stone-900",
             **(attrs or {}),
         )

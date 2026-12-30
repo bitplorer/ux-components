@@ -11,11 +11,11 @@ def _counter(**inputs):
 
 
 def test_inputs():
-    check_inputs(Counter, value=lambda x: {"value": 7}, step=None, minimum=None)
+    check_inputs(Counter, start=lambda x: {"start": 7}, step=None, minimum=None)
 
 
 def test_step_minimum_and_reset():
-    app, counter = _counter(value=5, step=3, minimum=1)
+    app, counter = _counter(start=5, step=3, minimum=1)
     app.dispatch("counter.inc")
     assert counter.value == 8
     for _ in range(4):

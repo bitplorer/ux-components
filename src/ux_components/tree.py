@@ -13,47 +13,33 @@ type Items = Sequence[tuple[str, str, Content]]
 
 
 class Tree(Component):
-    open = MorphState(())
+    open = MorphState(("one",))
     value = MorphState("")
 
-    def __init__(
+    def render(
         self,
         items: Items | Callable[[], Items] = (("one", "", "One"), ("two", "one", "Two"), ("three", "one", "Three")),
-        value: str = "",
-        open: Sequence[str] = ("one",),
         label: str = "Choose one",
         on_change: Callable[[str], str | None] | None = None,
-        *,
-        id: str = "",
-        class_name: str = "w-full max-w-xl text-sm text-stone-900",
-        class_list: str = "m-0 flex list-none flex-col p-0 [&_ul]:pl-6",
-        class_toggle: str = (
-            "group inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border-0 bg-transparent "
-            "text-inherit hover:bg-stone-100"
-        ),
-        class_item: str = (
-            "min-h-11 min-w-0 flex-1 cursor-pointer rounded-xl border-0 bg-transparent px-3 text-left text-sm text-inherit "
-            "wrap-anywhere hover:bg-stone-100 aria-[current=true]:bg-stone-100 aria-[current=true]:font-medium"
-        ),
+        class_name: str = "",
         attrs: Mapping[str, object] | None = None,
-    ) -> None:
+    ):
         """``items``: (key, key of what it is in, what is shown), or a function that gives them at each paint.
 
-        The second one is ``""`` for what stands at the top. ``value`` and ``open``: the choice and the open keys
+        The second one is ``""`` for what stands at the top. ``value`` and ``Tree(open=...)``: the choice and the open
+        keys
         that each visitor starts with. ``on_change(key)`` runs before the choice is kept. It needs no Cap, and
         refuses with a ``ValidationError``. A text that it returns is shown as a notice.
         """
-        super().__init__(id=id)
-        self.items = items
-        self.value = value
-        self.open = tuple(open)
-        self.label = label
-        self.on_change = on_change
-        self.class_name = class_name
-        self.class_list = class_list
-        self.class_toggle = class_toggle
-        self.class_item = class_item
-        self.attrs = attrs or {}
+        inside: dict[str, list[tuple[str, Content]]] = {}
+        for key, parent, shown in self._items():
+            inside.setdefault(parent, []).append((key, shown))
+        return div(
+            self._list(inside, "", aria_label=label, className="m-0 flex list-none flex-col p-0 [&_ul]:pl-6"),
+            id=self.id,
+            className=class_name or "w-full max-w-xl text-sm text-stone-900",
+            **(attrs or {}),
+        )
 
     def _items(self) -> Items:
         return self.items() if callable(self.items) else self.items
@@ -70,7 +56,10 @@ class Tree(Component):
             aria_labelledby=item_id,
             aria_expanded="true" if is_open else "false",
             aria_controls=list_id if is_open else None,
-            className=self.class_toggle,
+            className=(
+                "group inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border-0 "
+                "bg-transparent text-inherit hover:bg-stone-100"
+            ),
             **bind(self.show, key=key, on=not is_open),
         )
         choice = button(
@@ -78,23 +67,16 @@ class Tree(Component):
             type="button",
             id=item_id,
             aria_current="true" if key == self.value else None,
-            className=self.class_item,
+            className=(
+                "min-h-11 min-w-0 flex-1 cursor-pointer rounded-xl border-0 bg-transparent px-3 text-left text-sm "
+                "text-inherit wrap-anywhere hover:bg-stone-100 aria-[current=true]:bg-stone-100 "
+                "aria-[current=true]:font-medium"
+            ),
             **bind(self.choose, key=key),
         )
         return li(
             div(toggle if key in inside else span(className="w-11 shrink-0"), choice, className="flex items-center"),
             self._list(inside, key, id=list_id) if is_open and key in inside else "",
-        )
-
-    def render(self):
-        inside: dict[str, list[tuple[str, Content]]] = {}
-        for key, parent, shown in self._items():
-            inside.setdefault(parent, []).append((key, shown))
-        return div(
-            self._list(inside, "", aria_label=self.label, className=self.class_list),
-            id=self.id,
-            className=self.class_name,
-            **self.attrs,
         )
 
     @action

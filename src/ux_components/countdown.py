@@ -74,7 +74,7 @@ class Countdown(Component):
     def _part(self, number: int, unit: Content):
         return div(
             span(
-                str(number), className=("font-serif text-4xl font-semibold tabular-nums tracking-tight text-stone-900")
+                str(number), className="font-serif text-4xl font-semibold tabular-nums tracking-tight text-stone-900"
             ),
             " ",
             span(unit),

@@ -52,7 +52,7 @@ class ColorPicker(Component):
         choices = [
             (
                 color,
-                span(className=("block h-11 w-11 rounded-full border border-stone-300"), style=f"background:{color}"),
+                span(className="block h-11 w-11 rounded-full border border-stone-300", style=f"background:{color}"),
                 name,
             )
             for color, name in items

@@ -143,7 +143,7 @@ class Login(Component):
         return (
             h2(
                 self.signup_title if new else self.title,
-                className=("m-0 font-serif text-2xl font-semibold tracking-tight"),
+                className="m-0 font-serif text-2xl font-semibold tracking-tight",
             ),
             post_form(
                 self._field("name", self.name_label, "text", "name") if new else "",

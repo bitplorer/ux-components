@@ -52,7 +52,7 @@ class AppShell(Component):
             section(
                 region,
                 id=f"{self.id}-p-{key}",
-                className=("min-w-0 flex-1 rounded-2xl bg-stone-50 p-5 text-sm leading-relaxed"),
+                className="min-w-0 flex-1 rounded-2xl bg-stone-50 p-5 text-sm leading-relaxed",
             )
             for key, _, region in items
             if key == chosen

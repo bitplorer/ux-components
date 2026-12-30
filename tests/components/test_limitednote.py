@@ -11,14 +11,13 @@ def _over(app, component):
 
 
 def _saved(app, component):
-    component.on_save = lambda text: None
     app.dispatch("limitednote.save", text="Hello")
 
 
 def test_inputs():
     check_inputs(LimitedNote, over_label=None, saved_label=None, maximum=lambda x: {"maximum": 7})
-    check_inputs(LimitedNote, _over, value=None, left_label=None, saved_label=None, maximum=None)
-    check_inputs(LimitedNote, _saved, value=None, over_label=None, maximum=None)
+    check_inputs(LimitedNote, _over, text=None, left_label=None, saved_label=None, maximum=None)
+    check_inputs(LimitedNote, _saved, on_save=lambda text: None, text=None, over_label=None, maximum=None)
 
 
 def _app(component):
@@ -34,7 +33,7 @@ def _refused(app, action, **typed):
 
 
 def test_it_counts_what_is_left():
-    app = _app(LimitedNote(value="abc", maximum=5))
+    app = _app(LimitedNote(text="abc", maximum=5))
     note = app.behavior.get("limitednote")
     assert "Characters left: 2" in note.__render__()
     app.dispatch("limitednote.count", text="abcdefg")
@@ -58,7 +57,7 @@ def test_the_app_gets_only_a_text_that_fits_and_each_text_once():
 
 def test_a_later_visit_shows_what_the_app_kept():
     kept = {"text": "Start"}
-    _app, asgi, _ = boot(LimitedNote(value=lambda: kept["text"], on_save=lambda text: kept.update(text=text)))
+    _app, asgi, _ = boot(LimitedNote(text=lambda: kept["text"], on_save=lambda text: kept.update(text=text)))
     ada, page = visit(asgi)
     assert "Start" in page
     browser_post(asgi, ada, "limitednote.count", typed={"text": "zz-kept"})
@@ -72,7 +71,7 @@ def test_a_later_visit_shows_what_the_app_kept():
 
 def test_a_saved_text_paints_the_error_before_it_away():
     kept = {"text": ""}
-    _app, asgi, _ = boot(LimitedNote(value=lambda: kept["text"], maximum=5, on_save=lambda text: kept.update(text=text)))
+    _app, asgi, _ = boot(LimitedNote(text=lambda: kept["text"], maximum=5, on_save=lambda text: kept.update(text=text)))
     ada, _ = visit(asgi)
     for text, status in (("one", 200), ("too long", 422), ("two", 200)):
         answer = browser_post(asgi, ada, "limitednote.save", typed={"text": text})

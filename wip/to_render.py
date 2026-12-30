@@ -243,6 +243,11 @@ def wrap(text, old):
 
 def main(files):
     done = 0
+    if files[0] == "--tidy":  # one short string needs no brackets
+        for file in map(Path, files[1:]):
+            text = file.read_text(encoding="utf-8")
+            file.write_text(re.sub(r'(className=|\bor )\(("[^"\n]*")\)', r"\1\2", text), encoding="utf-8", newline="")
+        return
     if files[0] == "--wrap":
         for file in map(Path, files[1:]):
             file.write_text(wrap(file.read_text(encoding="utf-8"), ""), encoding="utf-8", newline="")

@@ -3,7 +3,7 @@ from ux_components.avatar import Avatar
 
 
 def test_inputs():
-    check_inputs(Avatar, class_picture=lambda x: {"picture": "/a.png", "class_picture": x})
+    check_inputs(Avatar)
 
 
 def test_initials_or_a_picture():

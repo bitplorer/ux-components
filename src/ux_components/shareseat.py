@@ -68,7 +68,7 @@ class ShareSeat(Component):
             *places,
             id=self.id,
             className=class_name
-            or ("grid w-full min-w-0 grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-3 text-stone-900"),
+            or "grid w-full min-w-0 grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-3 text-stone-900",
             role="group",
             aria_label=label,
             **(attrs or {}),

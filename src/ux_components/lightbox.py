@@ -83,7 +83,7 @@ class Lightbox(Component):
                     src=address,
                     alt="",
                     draggable="false",
-                    className=("max-h-[75dvh] w-full rounded-2xl object-contain"),
+                    className="max-h-[75dvh] w-full rounded-2xl object-contain",
                 ),
                 div(name, id=title_id, aria_live="polite"),
                 className="flex flex-col gap-3",

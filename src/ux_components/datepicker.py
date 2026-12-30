@@ -8,9 +8,7 @@ its full date, and a day that cannot be chosen is disabled. Escape and a click o
 
 from collections.abc import Callable, Mapping, Sequence
 from datetime import date
-from typing import Literal
 
-from ux_components.parts import known_parts
 from ux_compose import (
     Component,
     Content,
@@ -26,39 +24,14 @@ from ux_compose import (
 )
 from ux_components.months import MONTHS, WEEKDAYS, day_name, day_of, month_of, month_table
 
-Part = Literal["label", "trigger", "placeholder", "panel", "shortcut", "title", "arrow", "weekday", "day"]
-TRIGGER = (
-    "flex min-h-11 w-full cursor-pointer items-center rounded-2xl border border-stone-400 bg-white px-4 text-left "
-    "text-sm text-inherit aria-expanded:border-stone-800"
-)
-PANEL = (
-    "absolute left-0 right-0 top-[calc(100%+0.35rem)] z-30 flex flex-col gap-2 rounded-2xl border "
-    "border-stone-200 bg-white p-3 shadow-lg"
-)
-SHORTCUT = (
-    "min-h-11 cursor-pointer rounded-full border border-stone-200 bg-white px-4 text-sm text-inherit "
-    "enabled:hover:bg-stone-100 disabled:cursor-default disabled:text-stone-400"
-)
-TITLE = "min-w-0 flex-1 text-center font-serif text-xl font-semibold tracking-tight"
-ARROW = (
-    "inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-stone-200 "
-    "bg-white text-inherit hover:bg-stone-100 disabled:cursor-default disabled:opacity-40"
-)
-DAY = (
-    "min-h-11 w-full cursor-pointer rounded-xl border-0 bg-transparent text-sm text-inherit "
-    "enabled:hover:bg-stone-100 aria-pressed:bg-stone-800 aria-pressed:font-medium aria-pressed:text-stone-50 "
-    "disabled:cursor-default disabled:text-stone-400 disabled:line-through"
-)
-
 
 class DatePicker(Component):
     open = MorphState(False)
     value = MorphState("")
     month = MorphState("")
 
-    def __init__(
+    def render(
         self,
-        value: date | None = None,
         label: Content = "Choose a day",
         placeholder: Content = "No day chosen",
         previous_label: str = "Previous month",
@@ -68,13 +41,11 @@ class DatePicker(Component):
         shortcuts: Sequence[tuple[Content, date]] | Callable[[], Sequence[tuple[Content, date]]] = (),
         available: Callable[[date], bool] | None = None,
         on_change: Callable[[date], str | None] | None = None,
-        *,
-        id: str = "",
-        class_name: str = "relative flex max-w-80 flex-col gap-2 text-stone-900",
-        classes: Mapping[Part, str] | None = None,
+        class_name: str = "",
         attrs: Mapping[str, object] | None = None,
-    ) -> None:
-        """``value``: the day each visitor starts with. ``None`` for none, which shows ``placeholder``.
+    ):
+        """``DatePicker(value=...)``: the day each visitor starts with, such as ``"2026-08-26"``. Without one
+        ``placeholder`` is shown.
 
         ``weekdays``: from Monday to Sunday. ``shortcuts``: (text, day) for days that are chosen often, such as
         ``("Tomorrow", ...)``. Give a function for these: it runs at each paint, and tomorrow is another day then.
@@ -85,38 +56,54 @@ class DatePicker(Component):
         ``on_change(day)`` runs at a choice, which needs no Cap, and gets only a day that is ``available``. It refuses
         with a ``ValidationError``. A text that it returns is shown as a notice.
         """
-        super().__init__(id=id)
-        self.value = value.isoformat() if value else ""
-        self.label = label
-        self.placeholder = placeholder
-        self.previous_label = previous_label
-        self.next_label = next_label
-        self.months = months
-        self.weekdays = weekdays
-        self.shortcuts = shortcuts
-        self.available = available
-        self.on_change = on_change
-        self.class_name = class_name
-        self.classes = known_parts(classes, Part)
-        self.attrs = attrs or {}
+        label_id, trigger_id = f"{self.id}-label", f"{self.id}-trigger"
+        chosen = day_of(self.value)
+        return div(
+            label_(label, html_for=trigger_id, id=label_id, className="text-sm font-medium"),
+            button(
+                day_name(chosen, months) if chosen else span(placeholder, className="text-stone-600"),
+                type="button",
+                id=trigger_id,
+                aria_labelledby=f"{label_id} {trigger_id}",
+                aria_haspopup="dialog",
+                aria_expanded="true" if self.open else "false",
+                aria_controls=f"{self.id}-panel" if self.open else None,
+                className=(
+                    "flex min-h-11 w-full cursor-pointer items-center rounded-2xl border border-stone-400 bg-white "
+                    "px-4 text-left text-sm text-inherit aria-expanded:border-stone-800"
+                ),
+                **bind(self.show, on=not self.open),
+            ),
+            self._panel() if self.open else "",
+            id=self.id,
+            className=class_name or "relative flex max-w-80 flex-col gap-2 text-stone-900",
+            **(attrs or {}),
+        )
 
     def _can(self, day: date) -> bool:
         return self.available is None or self.available(day)
 
     def _shortcuts(self):
         shortcuts = self.shortcuts() if callable(self.shortcuts) else self.shortcuts
-        return div(
-            *(
-                button(
-                    shown,
-                    type="button",
-                    className=self.classes.get("shortcut", SHORTCUT),
-                    **(bind(self.choose, day=day.isoformat()) if self._can(day) else {"disabled": True}),
-                )
-                for shown, day in shortcuts
-            ),
-            className="flex flex-wrap gap-2",
-        ) if shortcuts else ""
+        return (
+            div(
+                *(
+                    button(
+                        shown,
+                        type="button",
+                        className=(
+                            "min-h-11 cursor-pointer rounded-full border border-stone-200 bg-white px-4 text-sm "
+                            "text-inherit enabled:hover:bg-stone-100 disabled:cursor-default disabled:text-stone-400"
+                        ),
+                        **(bind(self.choose, day=day.isoformat()) if self._can(day) else {"disabled": True}),
+                    )
+                    for shown, day in shortcuts
+                ),
+                className="flex flex-wrap gap-2",
+            )
+            if shortcuts
+            else ""
+        )
 
     def _panel(self):
         return div(
@@ -131,42 +118,28 @@ class DatePicker(Component):
                 self.weekdays,
                 self.previous_label,
                 self.next_label,
-                self.classes.get("title", TITLE),
-                self.classes.get("arrow", ARROW),
-                self.classes.get("weekday", "py-2 text-center text-xs font-medium text-stone-500"),
-                self.classes.get("day", DAY),
+                "min-w-0 flex-1 text-center font-serif text-xl font-semibold tracking-tight",
+                (
+                    "inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border "
+                    "border-stone-200 bg-white text-inherit hover:bg-stone-100 disabled:cursor-default "
+                    "disabled:opacity-40"
+                ),
+                "py-2 text-center text-xs font-medium text-stone-500",
+                (
+                    "min-h-11 w-full cursor-pointer rounded-xl border-0 bg-transparent text-sm text-inherit "
+                    "enabled:hover:bg-stone-100 aria-pressed:bg-stone-800 aria-pressed:font-medium "
+                    "aria-pressed:text-stone-50 disabled:cursor-default disabled:text-stone-400 disabled:line-through"
+                ),
                 self.available,
             ),
             id=f"{self.id}-panel",
             role="dialog",
             aria_labelledby=f"{self.id}-label",
             data_channel_popover=f"{self.id}-trigger",
-            className=self.classes.get("panel", PANEL),
-        )
-
-    def render(self):
-        label_id, trigger_id = f"{self.id}-label", f"{self.id}-trigger"
-        chosen = day_of(self.value)
-        return div(
-            label_(
-                self.label, html_for=trigger_id, id=label_id, className=self.classes.get("label", "text-sm font-medium")
+            className=(
+                "absolute left-0 right-0 top-[calc(100%+0.35rem)] z-30 flex flex-col gap-2 rounded-2xl border "
+                "border-stone-200 bg-white p-3 shadow-lg"
             ),
-            button(
-                day_name(chosen, self.months) if chosen
-                else span(self.placeholder, className=self.classes.get("placeholder", "text-stone-600")),
-                type="button",
-                id=trigger_id,
-                aria_labelledby=f"{label_id} {trigger_id}",
-                aria_haspopup="dialog",
-                aria_expanded="true" if self.open else "false",
-                aria_controls=f"{self.id}-panel" if self.open else None,
-                className=self.classes.get("trigger", TRIGGER),
-                **bind(self.show, on=not self.open),
-            ),
-            self._panel() if self.open else "",
-            id=self.id,
-            className=self.class_name,
-            **self.attrs,
         )
 
     @action

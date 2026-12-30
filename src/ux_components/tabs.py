@@ -64,7 +64,7 @@ class Tabs(Component):
         return div(
             div(
                 *tabs,
-                className=("flex min-w-0 gap-1 overflow-x-auto rounded-full bg-stone-100 p-1"),
+                className="flex min-w-0 gap-1 overflow-x-auto rounded-full bg-stone-100 p-1",
                 role="tablist",
                 aria_label=label,
                 data_channel_keys=True,

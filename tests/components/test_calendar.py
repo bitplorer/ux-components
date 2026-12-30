@@ -8,7 +8,7 @@ from ux_components.calendar import Calendar
 from ux_components.months import day_of
 from ux_compose import App, ValidationError
 
-AUGUST = date(2026, 8, 26)
+AUGUST = "2026-08-26"
 
 
 def _calendar(**inputs):
@@ -21,7 +21,7 @@ def _calendar(**inputs):
 def test_inputs():
     check_inputs(
         Calendar,
-        value=lambda x: {"value": date(2020, 1, 1)},
+        value=lambda x: {"value": "2020-01-01"},
         months=lambda x: {"months": [x] * 12},
         weekdays=lambda x: {"weekdays": [x] * 7},
     )
@@ -73,7 +73,7 @@ def test_another_way_to_write_a_day_is_kept_as_one():
     app, calendar = _calendar()
     app.dispatch("calendar.choose", day="20260826")
     assert calendar.value == "2026-08-26"
-    assert day_of("2026-W35-3") == AUGUST
+    assert day_of("2026-W35-3") == day_of(AUGUST)
 
 
 def test_each_visitor_has_a_day_of_their_own():

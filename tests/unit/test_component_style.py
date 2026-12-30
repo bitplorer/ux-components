@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 import ux_components
-from tests.component_inputs import TODO, check_inputs, class_parts, page_of
+from tests.component_inputs import TODO, check_inputs, page_of
 from tests.visitor_flow import page_controls
 from ux_behavior.action import ActionMethod
 from ux_behavior.validate import action_signature
@@ -21,7 +21,7 @@ from ux_components.settings import Settings
 from ux_compose import App, Component, Content, MorphState, RefState, ValidationError, div, raw
 
 ROOT = Path(ux_components.__file__).parent
-STEMS = sorted({path.stem for path in ROOT.glob("*.py")} - {"__init__", "_ports", "catalog", "overlay", "radios", "months", "parts"})
+STEMS = sorted({path.stem for path in ROOT.glob("*.py")} - {"__init__", "_ports", "catalog", "overlay", "radios", "months"})
 DONE = [stem for stem in STEMS if stem not in TODO]
 OLD = {"control", "act", "ui", "field", "status", "mark_dirty", "optional_plan", "arrange_slots", "wrap_in_card", "build_heading"}
 each = pytest.mark.parametrize("stem", DONE)
@@ -42,21 +42,13 @@ type Rows = tuple[Content, ...]
 
 
 class Unescaped(Component):
-    def __init__(self, title: Content = "Title", *, id: str = "") -> None:
-        super().__init__(id=id)
-        self.title = title
-
-    def render(self):
-        return div(raw(str(self.title)), id=self.id)
+    def render(self, title: Content = "Title", class_name: str = ""):
+        return div(raw(str(title)), id=self.id, className=class_name)
 
 
 class UnescapedRows(Component):
-    def __init__(self, rows: Rows = ("One",), *, id: str = "") -> None:
-        super().__init__(id=id)
-        self.rows = rows
-
-    def render(self):
-        return div(raw(str(self.rows[0])), id=self.id)
+    def render(self, rows: Rows = ("One",)):
+        return div(raw(str(rows[0])), id=self.id)
 
 
 @pytest.mark.parametrize(("cls", "given"), [(Unescaped, {}), (UnescapedRows, {"rows": lambda x: {"rows": (x,)}})])
@@ -102,40 +94,18 @@ def test_no_role_promises_keys_that_nobody_handles(stem):
     assert not roles & {"radio", "grid", "gridcell", "treegrid", "tree", "treeitem", "feed", "slider", "spinbutton"}
 
 
-def _has_constructor(stem):
-    return any(isinstance(node, ast.FunctionDef) and node.name == "__init__" for node in ast.walk(_tree(stem)))
-
-
-@pytest.mark.parametrize("stem", [stem for stem in DONE if not _has_constructor(stem)])
+@each
 def test_its_inputs_are_the_parameters_of_render(stem):
     cls = _class(stem)
+    assert not any(isinstance(node, ast.FunctionDef) and node.name == "__init__" for node in ast.walk(_tree(stem)))
     inputs = dict([*inspect.signature(cls.render).parameters.items()][1:])
     assert [name for name in inputs if name.startswith("class_")] == ["class_name"] and "classes" not in inputs
     assert [*inputs][-2:] == ["class_name", "attrs"] and inputs["class_name"].default == ""
     for name, param in inputs.items():
         assert param.annotation is not param.empty, name
         assert _fixed(param.default), f"{name}: a page could change this default for everybody"
-    module = vars(inspect.getmodule(cls))
-    assert not [name for name in [*module, *vars(cls)] if name.isupper()], "classes stand at their tags"
-
-
-@pytest.mark.parametrize("stem", [stem for stem in DONE if _has_constructor(stem)])
-def test_its_inputs_are_in_the_constructor(stem):
-    cls = _class(stem)
-    inputs = inspect.signature(cls).parameters
-    names = list(inputs)
-    keyword = [name for name in names if inputs[name].kind is inspect.Parameter.KEYWORD_ONLY]
-    assert keyword[:2] == ["id", "class_name"] and keyword[-1] == "attrs"
-    # One change moves the rest from ``class_<part>`` to ``classes``. Nobody adds a ``class_<part>``.
-    assert keyword[2:-1] in ([], ["classes"]) or all(name.startswith("class_") for name in keyword[2:-1])
-    used = {node.args[0].value for node in ast.walk(_tree(stem))
-            if isinstance(node, ast.Call) and ast.unparse(node.func) == "self.classes.get"}
-    assert used == set(class_parts(cls)), "a name of ``classes`` without a tag, or a tag whose name is missing there"
-    assert not [name for name in names if name.startswith("class_") and name not in keyword]
-    for name, param in inputs.items():
-        assert param.annotation is not param.empty, name
-        assert _fixed(param.default), f"{name}: a page could change this default for everybody"
-    assert not [n for n in vars(cls) if n.startswith("class_") or (n.isupper() and not n.startswith("_"))]
+    texts = {**vars(inspect.getmodule(cls)), **vars(cls)}.items()
+    assert not [name for name, text in texts if name.isupper() and " " in str(text) and isinstance(text, str)], "classes stand at their tags"
 
 
 def _fixed(value):
@@ -186,9 +156,6 @@ def test_a_wrong_name_and_a_render_input_fail(stem):
         cls(itmes=())
     with pytest.raises(TypeError):
         cls().render(shell=False)
-    if parts := class_parts(cls):
-        with pytest.raises(TypeError, match=f"classes has no 'pannel', only {', '.join(parts)}"):
-            cls(classes={"pannel": "p-2"})
 
 
 @each
@@ -364,6 +331,6 @@ def test_the_app_gets_no_text_without_a_limit(stem):
 @each
 def test_the_docstring_says_who_can_run_the_work_of_the_app(stem):
     cls = _class(stem)
-    doc = (cls.__init__ if _has_constructor(stem) else cls.render).__doc__ or ""
+    doc = cls.render.__doc__ or ""
     names = [name for name in inspect.signature(cls).parameters if name.startswith("on_")]
     assert all(f"``{name}(" in doc for name in names) and (not names or "Cap" in doc)

@@ -167,7 +167,7 @@ class CheckoutFlow(Component):
             button(
                 self.change_label,
                 type="button",
-                className=("min-h-11 cursor-pointer self-start border-0 bg-transparent px-0 text-sm underline"),
+                className="min-h-11 cursor-pointer self-start border-0 bg-transparent px-0 text-sm underline",
                 **bind(self.change),
             ),
             div(

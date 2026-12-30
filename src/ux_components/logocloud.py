@@ -22,7 +22,7 @@ class LogoCloud(Component):
         """``items``: (address of the picture, name)."""
         logos = [
             li(
-                img(src=address, alt="", className=("h-8 w-8 rounded-full bg-stone-200 object-cover")),
+                img(src=address, alt="", className="h-8 w-8 rounded-full bg-stone-200 object-cover"),
                 span(name),
                 className=(
                     "flex min-h-14 min-w-14 flex-col items-center justify-center gap-1 rounded-2xl border "
@@ -34,7 +34,7 @@ class LogoCloud(Component):
         return ul(
             *logos,
             id=self.id,
-            className=class_name or ("m-0 flex list-none flex-wrap gap-2 p-0 text-stone-900"),
+            className=class_name or "m-0 flex list-none flex-wrap gap-2 p-0 text-stone-900",
             aria_label=label,
             **(attrs or {}),
         )

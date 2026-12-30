@@ -98,7 +98,7 @@ class Select(Component):
                         div(
                             group,
                             id=group_id,
-                            className=("px-3 pb-1 pt-2 text-xs font-medium uppercase tracking-widest text-stone-600"),
+                            className="px-3 pb-1 pt-2 text-xs font-medium uppercase tracking-widest text-stone-600",
                         ),
                         *choices,
                         role="group",

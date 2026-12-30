@@ -38,6 +38,6 @@ class Stats(Component):
             ),
             id=self.id,
             className=class_name
-            or ("m-0 grid w-full grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-3 text-stone-900"),
+            or "m-0 grid w-full grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-3 text-stone-900",
             **(attrs or {}),
         )

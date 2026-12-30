@@ -20,44 +20,29 @@ The browser tests need Chrome 155 or newer. They fail without it; they do not sk
 Read `src/ux_components/badge.py` (short) and `dialog.py` (opens, asks, does something) first. `tests/unit/test_component_style.py`
 checks what a test can check. `tests/to_convert.txt` has the components that are still in the old style.
 
-**Inputs** are the parameters of `__init__`, and nothing else is: no class constant, no `render` parameter, no subclass needed.
-`render` takes none because an action paints the component again by itself, and then nobody is there to give them.
+**Inputs** are the parameters of `render`, each with a default. A component has no `__init__`, no class constant and no subclass.
+ux-compose keeps what the app gave, so an action reads it as `self.items`, and paints the component again with it.
 
 ```python
-Part = Literal["item"]
-ITEM = "rounded-full px-3 text-xs aria-pressed:bg-stone-900 ..."
-
-
 class Badge(Component):
-    value = MorphState("")
+    value = MorphState("one")
 
-    def __init__(
+    def render(
         self,
         items: Sequence[tuple[str, Content]] = (("one", "One"), ("two", "Two")),
-        value: str = "one",
         label: str = "Badges",
         on_change: Callable[[str], str | None] | None = None,
-        *,
-        id: str = "",
-        class_name: str = "flex flex-wrap gap-2",
-        classes: Mapping[Part, str] | None = None,
+        class_name: str = "",
         attrs: Mapping[str, object] | None = None,
-    ) -> None:
+    ):
         """``items``: (key, what the chip shows). ``on_change(key)``: a text that it returns is a notice."""
-        super().__init__(id=id)
-        self.items = items
-        self.value = value
-        self.class_name = class_name
-        self.classes = known_parts(classes, Part)
-        self.attrs = attrs or {}
-        ...
-
-    def render(self):
         chips = [
-            button(shown, className=self.classes.get("item", ITEM), ...)
+            button(shown, className="rounded-full px-3 text-xs aria-pressed:bg-stone-900 ...", ...)
             ...
         ]
-        return div(*chips, id=self.id, className=self.class_name, role="group", aria_label=self.label, **self.attrs)
+        return div(
+            *chips, id=self.id, className=class_name or "flex flex-wrap gap-2", role="group", aria_label=label, **(attrs or {})
+        )
 
     @action
     def choose(self, key: str = ""):
@@ -68,15 +53,17 @@ class Badge(Component):
         return notify(said) if said else None
 ```
 
-The outer tag always has these three: `id`, `className=self.class_name` and `**self.attrs`.
+The outer tag always has these three: `id`, `className=class_name or "..."` and `**(attrs or {})`.
 
-**Classes** stand in `render`, at their tag. An app that wants others gives them by the name of the part, such as
-`Badge(classes={"item": "rounded px-2"})`, and they replace the default ones. `Part` has every name, so an editor
-offers them, and `known_parts()` of `ux_components.parts` raises a `TypeError` for any other. A text that does not fit on the
-line of its tag, or that a file needs twice, is a constant above the class, with the name of the part: `ITEM`.
-Components do not share one. Older components still have `class_<part>` inputs: a new one does not.
+**A state** is what a visitor changes. It is no parameter of `render`, and the app can still give its start value:
+`Badge(value="two")`. It is given as the state keeps it: a day is `"2026-08-26"`. An input never has the name of a state. If an
+input says how the state starts, as `start` in Counter, the state is `None` until the visitor changes it, and one method reads
+the input until then.
 
-- **Order:** what it shows, the start value, labels, `on_...`, then `*`, `id`, `class_name`, `classes`, `attrs`.
+**Classes** stand in `render`, at their tag. An app can replace those of the outer tag, with `class_name`. Who wants another look
+inside copies the component into the app with `ux-compose add`, and changes it there.
+
+- **Order:** what it shows, labels, `on_...`, `class_name`, `attrs`.
 - **Names:** `items`, `value`, `title`, `body`, `label` (also for a screen reader), `<what>_label` for a button, `empty`, `trigger`,
   `key` for one of the items. `on_change` for a value, `on_<action>` for a deed.
 - **Defaults** are neutral ("One", "Title") and cannot be changed by a page: a tuple, not a list. What the app gives is used as
@@ -116,7 +103,7 @@ Components do not share one. Older components still have `class_<part>` inputs: 
 - **Ask the app first, then remember.** An action checks what it got, calls `on_...`, and changes the state after that. The app can refuse
   by raising, and a state that was changed before would stay. So `on_change` gets the new value, while the component still has the old one.
 - **Old names** go without a replacement: constants, hooks to override, slots of `render`. The names of the rights (`caps=`) stay. A class from
-  a stylesheet of its own (`kanban-col`) becomes a part of `classes` with Tailwind text.
+  a stylesheet of its own (`kanban-col`) becomes Tailwind text at its tag.
 - **No demo:** no kicker, no explaining text, no card around it.
 
 **State.** Two questions:
@@ -128,8 +115,6 @@ Components do not share one. Older components still have `class_<part>` inputs: 
 
 - **The normal case is the left column**: what is open, chosen or typed. `shared=True` is only for what this component itself keeps for
   everybody, with no app behind it, such as who is present. If the app has the data, it is an input and `on_...` changes it.
-- **A state with the name of an input** starts there: `value = MorphState("")` and `self.value = value` in `__init__`. That is the start of
-  each visitor. Keep it once more, `self.start = value`, only if an action goes back to it, as in Counter.
 - What is never changed by an action is an input, not a state. What can be worked out is worked out in `render`.
 - A tuple that a state keeps comes back as a list in the next request. Compare `value == tuple(self.value)`. A test sees this only with
   two real requests (`browser_post`), not with `dispatch`.
@@ -165,7 +150,7 @@ Components do not share one. Older components still have `class_<part>` inputs: 
 **A form with rules** (ux-valio): a rule that is the same for every use stands in the form class. One that depends on an input, such
 as `max_items`, stands in the action: `raise ValidationError(..., fields={"tag": ...})`.
 
-**The docstring of the file:** one line what it is, then `State:`, `Caps:` and `A11y:` with the APG pattern. The docstring of `__init__` says only what
+**The docstring of the file:** one line what it is, then `State:`, `Caps:` and `A11y:` with the APG pattern. The docstring of `render` says only what
 a name and a type do not say.
 
 **Tests:** `tests/components/test_<name>.py`. One call, `check_inputs(Badge, ...)`, covers all inputs. Then the behaviour: each

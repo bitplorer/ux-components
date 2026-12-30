@@ -32,7 +32,7 @@ class Card(Component):
             div(action, className="flex flex-wrap items-center gap-3") if action else "",
             id=self.id,
             className=class_name
-            or ("flex w-full flex-col gap-4 rounded-3xl border border-stone-200 bg-white p-6 text-stone-900"),
+            or "flex w-full flex-col gap-4 rounded-3xl border border-stone-200 bg-white p-6 text-stone-900",
             aria_labelledby=title_id,
             **(attrs or {}),
         )

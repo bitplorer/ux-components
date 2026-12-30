@@ -42,7 +42,7 @@ class NotifyCenter(Component):
                 span(label),
                 span(
                     f"{new} {new_label}",
-                    className=("rounded-full bg-rose-800 px-2 py-0.5 text-xs font-semibold text-rose-50"),
+                    className="rounded-full bg-rose-800 px-2 py-0.5 text-xs font-semibold text-rose-50",
                 )
                 if new
                 else "",
@@ -79,7 +79,7 @@ class NotifyCenter(Component):
             ul(
                 *(self._item(*item) for item in items),
                 role="list",
-                className=("m-0 flex max-h-72 w-full list-none flex-col overflow-auto p-0"),
+                className="m-0 flex max-h-72 w-full list-none flex-col overflow-auto p-0",
             )
             if items
             else div(self.empty),

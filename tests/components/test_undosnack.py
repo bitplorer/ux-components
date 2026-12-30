@@ -31,7 +31,7 @@ def test_inputs():
         lambda app, mine: app.dispatch(f"{mine.id}.remove", key="one"),
         items=lambda x: {"items": [("two", x)]},
         empty=lambda x: {"items": [], "empty": x},
-        **{name: removed(name) for name in ("removed_label", "undo_label", "class_snack", "class_undo")},
+        **{name: removed(name) for name in ("removed_label", "undo_label")},
     )
 
 

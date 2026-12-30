@@ -41,7 +41,7 @@ class Presence(Component):
             li(
                 span(name),
                 span(names.get(status, ""), className="text-stone-600"),
-                className=("flex justify-between gap-4 rounded-xl bg-stone-50 px-4 py-2"),
+                className="flex justify-between gap-4 rounded-xl bg-stone-50 px-4 py-2",
             )
             for name, status in people
         ]

@@ -6,14 +6,13 @@ from ux_compose import App, ValidationError
 
 
 def _applied(app, component):
-    component.on_apply = component.on_remove = lambda code: None
     app.dispatch("coupon.apply", code="ten")
 
 
 def test_inputs():
-    check_inputs(Coupon, applied_label=None, remove_label=None, class_applied=None, class_remove=None)
-    form = ("label", "placeholder", "submit_label", "class_form", "class_label", "class_input", "class_button")
-    check_inputs(Coupon, _applied, **dict.fromkeys(form))
+    check_inputs(Coupon, applied_label=None, remove_label=None)
+    form = ("label", "placeholder", "submit_label")
+    check_inputs(Coupon, _applied, on_apply=lambda code: None, on_remove=lambda code: None, **dict.fromkeys(form))
 
 
 def _app(component):

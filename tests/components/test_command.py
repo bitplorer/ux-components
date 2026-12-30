@@ -16,8 +16,8 @@ def _nothing(app, component):
 
 
 def test_inputs():
-    check_inputs(Command, _open, items=lambda x: {"items": (("one", x),)}, empty=None, class_hint=lambda x: {"items": (("one", "One", "Hint"),), "classes": {"hint": x}})
-    check_inputs(Command, _nothing, items=None, class_items=None, class_item=None, class_hint=None)
+    check_inputs(Command, _open, items=lambda x: {"items": (("one", x),)}, empty=None)
+    check_inputs(Command, _nothing, items=None)
 
 
 def _app(**inputs):

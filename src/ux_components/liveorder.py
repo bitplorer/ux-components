@@ -91,7 +91,7 @@ class LiveOrder(Component):
         yield p(
             span(self.total_label),
             span(total),
-            className=("m-0 flex justify-between gap-3 border-t border-stone-200 pt-3 font-semibold tabular-nums"),
+            className="m-0 flex justify-between gap-3 border-t border-stone-200 pt-3 font-semibold tabular-nums",
         )
         if self.status == "ready":
             yield self._button(
