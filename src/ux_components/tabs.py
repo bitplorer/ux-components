@@ -2,7 +2,7 @@
 
 State: ``value``, the key of the open tab, for each visitor. Caps: none.
 A11y (APG Tabs): a tablist named ``label``. Each tab names its panel and the panel its tab. The other
-panels are in the page, but hidden. Tab reaches each tab.
+panels are in the page, but hidden. The arrow keys go from tab to tab.
 """
 
 from collections.abc import Callable, Mapping, Sequence
@@ -78,7 +78,9 @@ class Tabs(Component):
             for key, _, panel in self.items
         ]
         return div(
-            div(*tabs, className=self.class_list, role="tablist", aria_label=self.label),
+            div(
+                *tabs, className=self.class_list, role="tablist", aria_label=self.label, data_channel_keys=True
+            ),
             *panels,
             id=self.id,
             className=self.class_name,

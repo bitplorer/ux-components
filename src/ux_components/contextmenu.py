@@ -76,6 +76,7 @@ class ContextMenu(Component):
                 id=menu_id,
                 className=self.class_menu,
                 role="menu",
+                data_channel_keys=True,
                 aria_label=self.label,
                 data_channel_popover=trigger_id,
             ) if self.open else "",

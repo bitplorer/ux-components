@@ -89,6 +89,7 @@ class Dropdown(Component):
                 id=menu_id,
                 className=self.class_menu,
                 role="listbox",
+                data_channel_keys=True,
                 aria_label=self.label,
                 data_channel_popover=trigger_id,
             ) if self.open else "",

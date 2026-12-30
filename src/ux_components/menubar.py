@@ -60,6 +60,7 @@ class Menubar(Component):
             id=self.id,
             className=self.class_name,
             role="menubar",
+            data_channel_keys=True,
             aria_label=self.label,
             **self.attrs,
         )
@@ -93,6 +94,7 @@ class Menubar(Component):
                 id=menu_id,
                 className=self.class_menu,
                 role="menu",
+                data_channel_keys=True,
                 aria_labelledby=trigger_id,
                 data_channel_popover=trigger_id,
             ) if is_open else "",

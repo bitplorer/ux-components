@@ -6,7 +6,7 @@ A11y: a region named by its title. All answers are buttons that look the same.
 
 from collections.abc import Callable, Mapping, Sequence
 
-from ux_compose import Component, Content, MorphState, action, bind, button, div, h2, notify, section, update_with
+from ux_compose import Component, Content, MorphState, action, bind, button, div, focus, h2, notify, section, update_with
 
 
 class Consent(Component):
@@ -95,7 +95,7 @@ class Consent(Component):
     @action
     def show(self, on: bool = True):
         self.open = on
-        return update_with(self)
+        return self._painted(f"item-{self.items[0][0]}" if on or not self.value else "again")
 
     @action
     def choose(self, key: str = ""):
@@ -103,8 +103,12 @@ class Consent(Component):
             return update_with(self)
         if key == self.value:
             self.open = False
-            return update_with(self)
+            return self._painted("again")
         said = self.on_change(key) if self.on_change else None
         self.value = key
         self.open = False
-        return notify(said) if said else None
+        return self._painted("again", *([notify(said)] if said else []))
+
+    def _painted(self, to: str, *ops):
+        """The pressed button is gone, so the focus goes to the one in its place."""
+        return update_with(self, extra_ops=[focus(f"{self.id}-{to}"), *ops])

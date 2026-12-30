@@ -1,7 +1,7 @@
 """A row of buttons in groups, as above a text or a table.
 
 State: none. Caps: none.
-A11y (APG Toolbar): a toolbar named ``label``, and each group has a name. Tab reaches each button.
+A11y (APG Toolbar): a toolbar named ``label``, and each group has a name. The arrow keys go from button to button.
 """
 
 from collections.abc import Callable, Mapping, Sequence
@@ -62,7 +62,13 @@ class Toolbar(Component):
                 )
             )
         return div(
-            *parts, id=self.id, className=self.class_name, role="toolbar", aria_label=self.label, **self.attrs
+            *parts,
+            id=self.id,
+            className=self.class_name,
+            role="toolbar",
+            aria_label=self.label,
+            data_channel_keys=True,
+            **self.attrs,
         )
 
     @action

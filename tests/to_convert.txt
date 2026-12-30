@@ -6,9 +6,8 @@
 
 # Batch 6: shop and lists
 
-# Open questions of batch 7: copyclip copies nothing, pages is what Feed and Pagination do, and motionbox and planes
-# only explain how ux-compose works
-copyclip
+# Open questions of batch 7: pages is what Feed and Pagination do, and motionbox and planes only explain how ux-compose
+# works
 motionbox
 pages
 planes

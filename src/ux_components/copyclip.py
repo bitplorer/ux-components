@@ -1,58 +1,47 @@
-"""CopyClip — Copied is a boolean MorphState. Payload is RefState (not re-painted as MorphState).
+"""A text with a button that copies it.
 
-Ported from the ``ops`` example module (spec §4); this module is canonical and the example imports it.
+State: none. Caps: none.
+A11y: the page says "Copied.", or that it was not copied, and a screen reader reads it out. The text can be selected too.
 """
-from __future__ import annotations
 
-from ux_compose import (
-    Component,
-    MorphState,
-    RefState,
-    action,
-    notify,
-    update_with,
-    div,
-    h2,
-    p,
-    header,
-)
+from collections.abc import Callable, Mapping
 
-from ux_compose.author import act, mark_dirty, status
+from ux_compose import Component, Content, button, div, span
+
 
 class CopyClip(Component):
-    """Copied is a boolean MorphState. Payload is RefState (not re-painted as MorphState)."""
+    def __init__(
+        self,
+        text: str | Callable[[], str] = "Text",
+        copy_label: Content = "Copy",
+        *,
+        id: str = "",
+        class_name: str = "flex w-fit max-w-full items-center gap-3 text-stone-900",
+        class_text: str = "min-w-0 select-all break-all rounded-xl bg-stone-100 px-3 py-2 font-mono text-sm",
+        class_button: str = (
+            "min-h-11 shrink-0 cursor-pointer rounded-full border border-stone-200 bg-white px-5 text-sm font-medium "
+            "text-stone-900 hover:bg-stone-100"
+        ),
+        attrs: Mapping[str, object] | None = None,
+    ) -> None:
+        """``text``: what is shown and copied, or a function that gives it at each paint, for the visitor who asks.
 
-    id = "copyclip"
-    copied = MorphState(False)
-    text = RefState("atelier://piece/linen")
-    dirty = MorphState("idle")
+        The browser copies it, without a request. That needs HTTPS and the script of ux-channel.
+        """
+        super().__init__(id=id)
+        self.text = text
+        self.copy_label = copy_label
+        self.class_name = class_name
+        self.class_text = class_text
+        self.class_button = class_button
+        self.attrs = attrs or {}
 
     def render(self):
-        kids = (
-            header(
-                p("Bool copied · text silent", className="kicker"),
-                h2("Copy", className="widget-title"),
-            ),
-            p(str(self.text or ""), className="lede"),
-            status("Copied to the clipboard stand-in.", kind="ok") if self.copied else p(""),
-            div(
-                act("copyclip.copy", "Copy link", kind="primary"),
-                act("copyclip.reset", "Clear flag", kind="text"),
-                className="row-actions",
-            ),
+        text = self.text() if callable(self.text) else self.text
+        return div(
+            span(text, className=self.class_text),
+            button(self.copy_label, type="button", className=self.class_button, data_channel_copy=text),
+            id=self.id,
+            className=self.class_name,
+            **self.attrs,
         )
-        return div(*kids, id=self.id, className="widget")
-
-    @action(caps=())
-    def copy(self):
-        self.copied = True
-        mark_dirty(self)
-        return update_with(self, extra_ops=[notify("copied")])
-
-    @action(caps=())
-    def reset(self):
-        self.copied = False
-        return update_with(self)
-
-
-__all__ = ["CopyClip"]

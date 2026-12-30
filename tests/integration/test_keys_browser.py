@@ -1,0 +1,79 @@
+"""In a real browser: the arrow keys in MultiSelect, and where the focus goes in Consent."""
+
+import threading
+
+import pytest
+import uvicorn
+from fastapi.responses import HTMLResponse
+
+from tests.chrome import Chrome, free_port, wait_for
+from tests.visitor_flow import boot
+from ux_components.consent import Consent
+from ux_components.multiselect import MultiSelect
+from ux_compose.wire.caps import register_live_channel
+
+FOCUS = "document.activeElement.id"
+
+
+@pytest.fixture
+def open_page():
+    stop = []
+
+    def start(component):
+        app, asgi, unit = boot(component)
+
+        @asgi.get("/live")
+        def live():
+            script = '<script src="/ux-channel/static/ux-channel.js"></script>'
+            return HTMLResponse(
+                f'<!DOCTYPE html><body data-channel-endpoint="/ux-channel/action">{unit.render()}{script}</body>'
+            )
+
+        async def with_channel(scope, receive, send):
+            register_live_channel(app._channel)  # each request runs in a context of its own
+            await asgi(scope, receive, send)
+
+        port = free_port()
+        server = uvicorn.Server(uvicorn.Config(with_channel, host="127.0.0.1", port=port, log_level="error"))
+        thread = threading.Thread(target=server.run, daemon=True)
+        chrome = Chrome()
+        stop.append((chrome, server, thread))
+        thread.start()
+        chrome.goto(f"http://127.0.0.1:{port}/live")
+        return chrome
+
+    yield start
+    for chrome, server, thread in stop:
+        chrome.close()
+        server.should_exit = True
+        thread.join(timeout=5)
+
+
+def _key(chrome, name, code, **text):
+    event = {"key": name, "code": name, "windowsVirtualKeyCode": code}
+    for kind in ("keyDown" if text else "rawKeyDown", "keyUp"):
+        chrome.call("Input.dispatchKeyEvent", {"type": kind, **event, **(text if kind == "keyDown" else {})}, chrome.session)
+
+
+def _enter(chrome):
+    _key(chrome, "Enter", 13, text="\r")
+
+
+def test_two_quick_ticks_with_the_keys(open_page):
+    chrome = open_page(MultiSelect())
+    chrome.evaluate("document.querySelector('#multiselect-trigger').focus()")
+    _enter(chrome)
+    wait_for(chrome, f"{FOCUS} === 'multiselect-item-one'")
+    _enter(chrome)
+    _key(chrome, "ArrowDown", 40)
+    _enter(chrome)
+    wait_for(chrome, "document.querySelectorAll('#multiselect [aria-selected=true]').length === 2")
+    assert chrome.evaluate(FOCUS) == "multiselect-item-two"
+
+
+def test_the_focus_goes_to_the_button_in_place_of_the_pressed_one(open_page):
+    chrome = open_page(Consent())
+    for pressed, then in (("item-needed", "again"), ("again", "item-all")):
+        chrome.evaluate(f"document.querySelector('#consent-{pressed}').focus()")
+        _enter(chrome)
+        wait_for(chrome, f"{FOCUS} === 'consent-{then}'")
