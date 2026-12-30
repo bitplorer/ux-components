@@ -5,9 +5,8 @@ A11y: each field has its label, and its hint is read out with it. What the actio
 """
 
 from collections.abc import Callable, Mapping, Sequence
-from typing import Literal, NamedTuple
+from typing import NamedTuple
 
-from ux_components.parts import known_parts
 from ux_compose import (
     Component,
     Content,
@@ -49,32 +48,17 @@ class Field(NamedTuple):
     choices: Sequence[tuple[str, str]] = ()
     hint: Content = ""
 
-Part = Literal["form", "field", "check", "label", "input", "box", "hint", "button"]
-FORM = "flex flex-col gap-4 [&_[role=alert]]:m-0 [&_[role=alert]]:text-xs [&_[role=alert]]:text-rose-700"
-CHECK = "flex flex-wrap items-center gap-x-3 gap-y-1 [&_[role=alert]]:order-last [&_[role=alert]]:basis-full"
-INPUT = (
-    "min-h-11 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-2 text-sm "
-    "aria-[invalid=true]:border-rose-300"
-)
-BUTTON = (
-    "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border-0 bg-stone-800 px-5 "
-    "text-sm font-medium text-stone-50 disabled:cursor-default disabled:bg-stone-200 disabled:text-stone-600"
-)
-
 
 class FormLayout(Component):
-    def __init__(
+    def render(
         self,
         fields: Sequence[Field] = (Field("name", "Name", "text", "name"), Field("email", "Email", "email", "email")),
         submit: Callable | None = None,
         values: Mapping[str, object] | None = None,
         submit_label: Content = "Save",
-        *,
-        id: str = "",
-        class_name: str = "w-full max-w-xl text-stone-900",
-        classes: Mapping[Part, str] | None = None,
+        class_name: str = "",
         attrs: Mapping[str, object] | None = None,
-    ) -> None:
+    ):
         """``fields``: such as ``Field("email", "Email", "email")``.
 
         ``submit``: the action of your component, such as ``self.join`` with ``def join(self, form: Joining)``. The
@@ -85,37 +69,53 @@ class FormLayout(Component):
         For ``choices`` it is the value of one.
         For the values of one visitor make the FormLayout in your ``render``: one made earlier shows the same to all.
         """
-        super().__init__(id=id)
-        self.fields = fields
-        self.submit = submit
-        self.values = values or {}
-        self.submit_label = submit_label
-        self.class_name = class_name
-        self.classes = known_parts(classes, Part)
-        self.attrs = attrs or {}
+        around, does = (post_form, bind(submit)) if submit else (form, {"disabled": True})
+        return div(
+            around(
+                *(self._field(field) for field in fields),
+                button(
+                    submit_label,
+                    type="submit",
+                    className=(
+                        "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border-0 "
+                        "bg-stone-800 px-5 text-sm font-medium text-stone-50 disabled:cursor-default "
+                        "disabled:bg-stone-200 disabled:text-stone-600"
+                    ),
+                    **does,
+                ),
+                className=(
+                    "flex flex-col gap-4 [&_[role=alert]]:m-0 [&_[role=alert]]:text-xs [&_[role=alert]]:text-rose-700"
+                ),
+            ),
+            id=self.id,
+            className=class_name or "w-full max-w-xl text-stone-900",
+            **(attrs or {}),
+        )
 
     def _field(self, field: Field):
-        value, type = self.values.get(field.name), field.type.lower()  # as HTML reads it
+        value, type = (self.values or {}).get(field.name), field.type.lower()  # as HTML reads it
         shown = "" if value is None else str(value)
         id, hint_id = f"{self.id}-field-{field.name}", f"{self.id}-hint-{field.name}"
-        hint = p(
-            field.hint, id=hint_id, className=self.classes.get("hint", "m-0 basis-full text-xs text-stone-600")
-        ) if field.hint else ""
-        said = label_(field.label, className=self.classes.get("label", "text-sm font-medium"), html_for=id)
+        hint = p(field.hint, id=hint_id, className="m-0 basis-full text-xs text-stone-600") if field.hint else ""
+        said = label_(field.label, className="text-sm font-medium", html_for=id)
         same = {"name": field.name, "id": id, "aria_describedby": hint_id if field.hint else None}
         if type == "checkbox" and not field.choices:
-            box = input_(
-                type=type, checked=bool(value), className=self.classes.get("box", "h-5 w-5 accent-stone-800"), **same
-            )
+            box = input_(type=type, checked=bool(value), className="h-5 w-5 accent-stone-800", **same)
             return div(
                 box,
                 said,
                 hint,
-                className=self.classes.get("check", CHECK),
+                className=(
+                    "flex flex-wrap items-center gap-x-3 gap-y-1 [&_[role=alert]]:order-last "
+                    "[&_[role=alert]]:basis-full"
+                ),
             )
         same |= {
             "autocomplete": field.autocomplete,
-            "className": self.classes.get("input", INPUT),
+            "className": (
+                "min-h-11 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-2 text-sm "
+                "aria-[invalid=true]:border-rose-300"
+            ),
         }
         if field.choices:
             tag = select(*(option(text, value=key, selected=key == shown) for key, text in field.choices), **same)
@@ -125,22 +125,4 @@ class FormLayout(Component):
             tag = input_(type=type, **same)
         else:
             tag = input_(type=type, value=shown, **same)
-        return div(said, tag, hint, className=self.classes.get("field", "flex flex-col gap-1.5"))
-
-    def render(self):
-        around, does = (post_form, bind(self.submit)) if self.submit else (form, {"disabled": True})
-        return div(
-            around(
-                *(self._field(field) for field in self.fields),
-                button(
-                    self.submit_label,
-                    type="submit",
-                    className=self.classes.get("button", BUTTON),
-                    **does,
-                ),
-                className=self.classes.get("form", FORM),
-            ),
-            id=self.id,
-            className=self.class_name,
-            **self.attrs,
-        )
+        return div(said, tag, hint, className="flex flex-col gap-1.5")

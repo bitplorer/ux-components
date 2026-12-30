@@ -13,7 +13,7 @@ from ux_compose import Component, Content, MorphState, action, bind, button, div
 class Menubar(Component):
     open = MorphState("")
 
-    def __init__(
+    def render(
         self,
         items: Sequence[tuple[str, Content, Sequence[tuple[str, Content]]]] = (
             ("one", "One", (("first", "First"), ("second", "Second"))),
@@ -21,48 +21,22 @@ class Menubar(Component):
         ),
         label: str = "Menu",
         on_run: Callable[[str, str], str | None] | None = None,
-        *,
-        id: str = "",
-        class_name: str = "relative z-20 flex flex-wrap gap-1 rounded-2xl bg-stone-100 p-1 text-stone-900",
-        class_trigger: str = (
-            "inline-flex min-h-11 cursor-pointer items-center rounded-xl border-0 "
-            "bg-transparent px-3 text-sm font-medium text-stone-700 hover:bg-white "
-            "aria-expanded:bg-white aria-expanded:text-stone-900 aria-expanded:shadow-sm"
-        ),
-        class_menu: str = (
-            "absolute left-0 top-[calc(100%+0.35rem)] z-30 flex min-w-44 flex-col "
-            "rounded-2xl border border-stone-200 bg-white p-1.5 shadow-lg"
-        ),
-        class_item: str = (
-            "flex min-h-11 cursor-pointer items-center rounded-xl border-0 "
-            "bg-transparent px-3.5 text-left text-sm hover:bg-stone-100"
-        ),
+        class_name: str = "",
         attrs: Mapping[str, object] | None = None,
-    ) -> None:
+    ):
         """``items``: (key of the menu, what its button shows, its items), and each item is (key, what it shows).
 
         ``on_run(menu, item)`` does the work, with two keys of ``items``. It needs no Cap, so check there
         what this visitor may do. A text that it returns is shown as a notice.
         """
-        super().__init__(id=id)
-        self.items = items
-        self.label = label
-        self.on_run = on_run
-        self.class_name = class_name
-        self.class_trigger = class_trigger
-        self.class_menu = class_menu
-        self.class_item = class_item
-        self.attrs = attrs or {}
-
-    def render(self):
         return div(
-            *[self._menu(*menu) for menu in self.items],
+            *[self._menu(*menu) for menu in items],
             id=self.id,
-            className=self.class_name,
+            className=class_name or "relative z-20 flex flex-wrap gap-1 rounded-2xl bg-stone-100 p-1 text-stone-900",
             role="menubar",
             data_channel_keys=True,
-            aria_label=self.label,
-            **self.attrs,
+            aria_label=label,
+            **(attrs or {}),
         )
 
     def _menu(self, key: str, shown: Content, items: Sequence[tuple[str, Content]]):
@@ -72,7 +46,10 @@ class Menubar(Component):
                 text,
                 type="button",
                 role="menuitem",
-                className=self.class_item,
+                className=(
+                    "flex min-h-11 cursor-pointer items-center rounded-xl border-0 "
+                    "bg-transparent px-3.5 text-left text-sm hover:bg-stone-100"
+                ),
                 **bind(self.run, menu=key, item=item),
             )
             for item, text in items
@@ -83,7 +60,11 @@ class Menubar(Component):
                 type="button",
                 id=trigger_id,
                 role="menuitem",
-                className=self.class_trigger,
+                className=(
+                    "inline-flex min-h-11 cursor-pointer items-center rounded-xl border-0 "
+                    "bg-transparent px-3 text-sm font-medium text-stone-700 hover:bg-white "
+                    "aria-expanded:bg-white aria-expanded:text-stone-900 aria-expanded:shadow-sm"
+                ),
                 aria_haspopup="menu",
                 aria_expanded="true" if is_open else "false",
                 aria_controls=menu_id,
@@ -92,12 +73,17 @@ class Menubar(Component):
             div(
                 *rows,
                 id=menu_id,
-                className=self.class_menu,
+                className=(
+                    "absolute left-0 top-[calc(100%+0.35rem)] z-30 flex min-w-44 flex-col "
+                    "rounded-2xl border border-stone-200 bg-white p-1.5 shadow-lg"
+                ),
                 role="menu",
                 data_channel_keys=True,
                 aria_labelledby=trigger_id,
                 data_channel_popover=trigger_id,
-            ) if is_open else "",
+            )
+            if is_open
+            else "",
             className="relative",
             role="none",
         )

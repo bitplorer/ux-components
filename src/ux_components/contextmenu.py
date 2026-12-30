@@ -13,58 +13,44 @@ from ux_compose import Component, Content, MorphState, action, bind, button, div
 class ContextMenu(Component):
     open = MorphState(False)
 
-    def __init__(
+    def render(
         self,
         items: Sequence[tuple[str, Content]] = (("one", "One"), ("two", "Two")),
         trigger: Content = "Hold or click",
         label: str = "Actions",
         on_run: Callable[[str], str | None] | None = None,
-        *,
-        id: str = "",
-        class_name: str = "relative w-full text-stone-900",
-        class_trigger: str = (
-            "flex min-h-40 w-full cursor-pointer select-none flex-col items-center justify-center gap-1 "
-            "rounded-2xl border border-dashed border-stone-300 bg-stone-50 px-4 text-center text-sm"
-        ),
-        class_menu: str = (
-            "absolute left-1/2 top-1/2 z-30 flex w-56 -translate-x-1/2 -translate-y-1/2 flex-col "
-            "rounded-2xl border border-stone-200 bg-white p-1.5 shadow-xl"
-        ),
-        class_item: str = (
-            "flex min-h-11 w-full cursor-pointer items-center rounded-xl border-0 "
-            "bg-transparent px-3 text-left text-sm text-stone-900 hover:bg-stone-100 "
-            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900/15"
-        ),
+        class_name: str = "",
         attrs: Mapping[str, object] | None = None,
-    ) -> None:
+    ):
         """``items``: (key, what the item shows). ``trigger``: what the menu belongs to, such as a picture.
 
         ``on_run(key)`` does the work, with a key of ``items``. It needs no Cap, so check there what this
         visitor may do. A text that it returns is shown as a notice.
         """
-        super().__init__(id=id)
-        self.items = items
-        self.trigger = trigger
-        self.label = label
-        self.on_run = on_run
-        self.class_name = class_name
-        self.class_trigger = class_trigger
-        self.class_menu = class_menu
-        self.class_item = class_item
-        self.attrs = attrs or {}
-
-    def render(self):
         trigger_id, menu_id = f"{self.id}-trigger", f"{self.id}-menu"
         rows = [
-            button(shown, type="button", role="menuitem", className=self.class_item, **bind(self.run, key=key))
-            for key, shown in self.items
+            button(
+                shown,
+                type="button",
+                role="menuitem",
+                className=(
+                    "flex min-h-11 w-full cursor-pointer items-center rounded-xl border-0 "
+                    "bg-transparent px-3 text-left text-sm text-stone-900 hover:bg-stone-100 "
+                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900/15"
+                ),
+                **bind(self.run, key=key),
+            )
+            for key, shown in items
         ]
         return div(
             button(
-                self.trigger,
+                trigger,
                 type="button",
                 id=trigger_id,
-                className=self.class_trigger,
+                className=(
+                    "flex min-h-40 w-full cursor-pointer select-none flex-col items-center justify-center gap-1 "
+                    "rounded-2xl border border-dashed border-stone-300 bg-stone-50 px-4 text-center text-sm"
+                ),
                 aria_haspopup="menu",
                 aria_expanded="true" if self.open else "false",
                 aria_controls=menu_id,
@@ -74,15 +60,20 @@ class ContextMenu(Component):
             div(
                 *rows,
                 id=menu_id,
-                className=self.class_menu,
+                className=(
+                    "absolute left-1/2 top-1/2 z-30 flex w-56 -translate-x-1/2 -translate-y-1/2 flex-col "
+                    "rounded-2xl border border-stone-200 bg-white p-1.5 shadow-xl"
+                ),
                 role="menu",
                 data_channel_keys=True,
-                aria_label=self.label,
+                aria_label=label,
                 data_channel_popover=trigger_id,
-            ) if self.open else "",
+            )
+            if self.open
+            else "",
             id=self.id,
-            className=self.class_name,
-            **self.attrs,
+            className=class_name or "relative w-full text-stone-900",
+            **(attrs or {}),
         )
 
     @action
