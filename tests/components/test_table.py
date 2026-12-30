@@ -18,6 +18,7 @@ def test_inputs():
         sort=lambda x: {"sort": "name"},
         descending=lambda x: {"sort": "name", "descending": True},
         selected=lambda x: {"selected": ("one",)},
+        danger=None,
         sortable=lambda x: {"sortable": ()},
         empty=lambda x: {"rows": (), "empty": x},
     )
@@ -35,6 +36,22 @@ def test_on_archive_gets_the_selected_keys_of_this_visitor():
     assert "This has changed" in str(app.dispatch("table.archive", **old)) and got == []
     new = browser_intent(table.__render__(), "table.archive")["args"]
     assert "Archived" in str(app.dispatch("table.archive", **new)) and got == [("one", "two")]
+
+
+def test_the_button_is_red_only_if_the_app_says_so():
+    assert "bg-danger" not in Table().__render__()
+    assert "bg-danger" in Table(danger=True).__render__()
+
+
+def test_the_checkbox_for_all_says_that_some_are_selected():
+    said = [Table(selected=keys).__render__().count('aria-checked="mixed"') for keys in ((), ("one",), ("one", "two", "three"))]
+    assert said == [0, 1, 0]
+
+
+def test_a_column_of_numbers_stands_at_the_right_with_its_heading():
+    html = Table(rows=(("one", ("One", 1)), ("two", ("Two", Decimal("2.5"))))).__render__()
+    assert html.count("text-right") == 3
+    assert "text-right" not in Table(rows=(("one", ("One", "1")),)).__render__()
 
 
 def test_a_second_press_on_a_heading_sorts_the_other_way():
