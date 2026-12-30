@@ -11,6 +11,7 @@ backdrop run ``cancel``, and the focus goes back to the button that opened it, b
 
 from collections.abc import Callable, Mapping
 from inspect import isroutine
+from typing import Literal
 
 from ux_components.overlay import overlay
 from ux_compose import (
@@ -25,6 +26,11 @@ from ux_compose import (
     h2,
     notify,
     update_with,
+)
+
+BUTTON = (
+    "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
+    "border border-stone-200 bg-white px-5 text-sm font-medium text-stone-900 hover:bg-stone-100"
 )
 
 
@@ -43,21 +49,7 @@ class Dialog(Component):
         *,
         id: str = "",
         class_name: str = "",
-        class_panel: str = (
-            "fixed inset-0 z-50 m-auto h-fit w-[min(28rem,calc(100vw-2rem))] flex-col gap-3 "
-            "rounded-3xl border-0 bg-white px-7 py-6 text-stone-900 shadow-xl "
-            "open:flex backdrop:bg-stone-900/40"
-        ),
-        class_title: str = "m-0 font-serif text-2xl font-semibold tracking-tight",
-        class_body: str = "text-sm leading-relaxed text-stone-600",
-        class_button: str = (
-            "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
-            "border border-stone-200 bg-white px-5 text-sm font-medium text-stone-900 hover:bg-stone-100"
-        ),
-        class_confirm: str = (
-            "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
-            "border-0 bg-rose-800 px-5 text-sm font-medium text-rose-50 hover:bg-rose-700"
-        ),
+        classes: Mapping[Literal["panel", "title", "body", "button", "confirm"], str] | None = None,
         attrs: Mapping[str, object] | None = None,
     ) -> None:
         """``title`` and ``body`` may be a function: it gets the target at each paint, and gives what to show.
@@ -78,11 +70,7 @@ class Dialog(Component):
         self.close_label = close_label
         self.on_confirm = on_confirm
         self.class_name = class_name
-        self.class_panel = class_panel
-        self.class_title = class_title
-        self.class_body = class_body
-        self.class_button = class_button
-        self.class_confirm = class_confirm
+        self.classes = classes or {}
         self.attrs = attrs or {}
 
     def _chrome(self):
@@ -93,8 +81,13 @@ class Dialog(Component):
 
     def render(self):
         return div(
-            button(self.trigger, type="button", id=f"{self.id}-open", className=self.class_button, **bind(self.ask))
-            if self.trigger else "",
+            button(
+                self.trigger,
+                type="button",
+                id=f"{self.id}-open",
+                className=self.classes.get("button", BUTTON),
+                **bind(self.ask),
+            ) if self.trigger else "",
             self._panel() if self.open else "",
             id=self.id,
             className=self.class_name,
@@ -108,14 +101,18 @@ class Dialog(Component):
         title_id, body_id = f"{self.id}-title", f"{self.id}-desc"
         body = self._shown(self.body)
         return dialog(
-            h2(self._shown(self.title), id=title_id, className=self.class_title),
-            div(body, id=body_id, className=self.class_body),
+            h2(
+                self._shown(self.title),
+                id=title_id,
+                className=self.classes.get("title", "m-0 font-serif text-2xl font-semibold tracking-tight"),
+            ),
+            div(body, id=body_id, className=self.classes.get("body", "text-sm leading-relaxed text-stone-600")),
             div(
                 button(
                     self.close_label,
                     type="button",
                     id=edge.dismiss_id,
-                    className=self.class_button,
+                    className=self.classes.get("button", BUTTON),
                     autofocus=bool(self.confirm_label),  # the safe answer; without a question the content gets it
                     data_channel_on=edge.swipe_on_dismiss(),
                     **bind(self.cancel),
@@ -124,12 +121,21 @@ class Dialog(Component):
                     self.confirm_label,
                     type="button",
                     id=f"{self.id}-confirm",
-                    className=self.class_confirm,
+                    className=self.classes.get(
+                        "confirm",
+                        "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
+                        "border-0 bg-rose-800 px-5 text-sm font-medium text-rose-50 hover:bg-rose-700",
+                    ),
                     **bind(self.confirm, id=self.target),
                 ) if self.confirm_label else "",
                 className="mt-3 flex justify-end gap-2",
             ),
-            className=self.class_panel,
+            className=self.classes.get(
+                "panel",
+                "fixed inset-0 z-50 m-auto h-fit w-[min(28rem,calc(100vw-2rem))] flex-col gap-3 "
+                "rounded-3xl border-0 bg-white px-7 py-6 text-stone-900 shadow-xl "
+                "open:flex backdrop:bg-stone-900/40",
+            ),
             aria_labelledby=title_id,
             aria_describedby=body_id if isinstance(body, str) else None,  # a form is not a description
             **edge.modal_attrs(),

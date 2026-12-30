@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 import ux_components
-from tests.component_inputs import TODO, check_inputs, page_of
+from tests.component_inputs import TODO, check_inputs, class_parts, page_of
 from tests.visitor_flow import page_controls
 from ux_behavior.action import ActionMethod
 from ux_behavior.validate import action_signature
@@ -95,8 +95,12 @@ def test_its_inputs_are_in_the_constructor(stem):
     inputs = inspect.signature(cls).parameters
     names = list(inputs)
     keyword = [name for name in names if inputs[name].kind is inspect.Parameter.KEYWORD_ONLY]
-    assert keyword[0] == "id" and keyword[-1] == "attrs" and "class_name" in keyword
-    assert all(name.startswith("class_") for name in keyword[1:-1])
+    assert keyword[:2] == ["id", "class_name"] and keyword[-1] == "attrs"
+    # One change moves the rest from ``class_<part>`` to ``classes``. Nobody adds a ``class_<part>``.
+    assert keyword[2:-1] in ([], ["classes"]) or all(name.startswith("class_") for name in keyword[2:-1])
+    used = {node.args[0].value for node in ast.walk(_tree(stem))
+            if isinstance(node, ast.Call) and ast.unparse(node.func) == "self.classes.get"}
+    assert used == set(class_parts(cls)), "a name of ``classes`` without a tag, or a tag whose name is missing there"
     assert not [name for name in names if name.startswith("class_") and name not in keyword]
     for name, param in inputs.items():
         assert param.annotation is not param.empty, name
