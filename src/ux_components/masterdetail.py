@@ -53,7 +53,7 @@ class MasterDetail(Component):
             )
             for key, shown in rows
         ]
-        body = self.body(chosen) if rows and isroutine(self.body) else self.body
+        body = body(chosen) if rows and isroutine(body) else body
         return div(
             ul(*choices, className="m-0 flex list-none flex-col gap-1 p-0", aria_label=label) if rows else "",
             div(

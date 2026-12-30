@@ -43,7 +43,7 @@ class Switch(Component):
         A text that it returns is shown as a notice.
         """
         button_id, hint_id = f"{self.id}-button", f"{self.id}-hint"
-        hint = self.hint(self.value) if isroutine(self.hint) else self.hint
+        hint = hint(self.value) if isroutine(hint) else hint
         disabled = self._disabled()
         return div(
             div(

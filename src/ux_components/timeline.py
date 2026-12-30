@@ -31,7 +31,7 @@ class Timeline(Component):
         ``groups``: (key, name). ``Timeline(value=...)``: the group each visitor starts with, ``""`` for all.
         ``submit_label``: the button that a browser without the script shows.
         """
-        items = self.items() if callable(self.items) else self.items
+        items = items() if callable(items) else items
         names = dict(groups)
         choices = [("", all_label, None), *((key, name, None) for key, name in groups)]
         rows = [

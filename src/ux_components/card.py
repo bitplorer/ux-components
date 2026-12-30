@@ -25,7 +25,7 @@ class Card(Component):
         one visitor.
         """
         title_id = f"{self.id}-title"
-        action = self.action() if isroutine(self.action) else self.action
+        action = action() if isroutine(action) else action
         return article(
             h3(title, id=title_id, className="m-0 font-serif text-2xl font-semibold tracking-tight"),
             div(body, className="text-sm leading-relaxed text-stone-600"),

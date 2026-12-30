@@ -24,7 +24,7 @@ class Chart(Component):
 
         A number below 0 has no bar. ``empty``: what stands there without items.
         """
-        items = self.items() if callable(self.items) else self.items
+        items = items() if callable(items) else items
         most = max((number for _, number in items), default=0)
         bars = [self._item(name, number, most if most > 0 else 1) for name, number in items]
         return div(

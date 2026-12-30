@@ -24,7 +24,7 @@ class Breadcrumb(Component):
 
         A function gives them at each paint: use it if the same component stands on several pages.
         """
-        items = self.items() if callable(self.items) else self.items
+        items = items() if callable(items) else items
         last = len(items) - 1
         crumbs = [
             li(span(text, className="px-2 font-medium", aria_current="page"))

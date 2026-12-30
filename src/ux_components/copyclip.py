@@ -22,7 +22,7 @@ class CopyClip(Component):
 
         The browser copies it, without a request. That needs HTTPS and the script of ux-channel.
         """
-        text = self.text() if callable(self.text) else self.text
+        text = text() if callable(text) else text
         return div(
             span(text, className="min-w-0 select-all break-all rounded-xl bg-stone-100 px-3 py-2 font-mono text-sm"),
             button(

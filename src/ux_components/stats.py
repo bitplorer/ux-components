@@ -22,7 +22,7 @@ class Stats(Component):
 
         A function gives them at each paint, for the visitor who asks.
         """
-        items = self.items() if callable(self.items) else self.items
+        items = items() if callable(items) else items
         return dl(
             *(
                 div(

@@ -28,8 +28,8 @@ class UserMenu(Component):
         sign out there, and do not use this component. It needs the Cap ``auth.logout``.
         """
         menu_id = f"{self.id}-menu"
-        name = self.name() if callable(self.name) else self.name
-        email = self.email() if callable(self.email) else self.email
+        name = name() if callable(name) else name
+        email = email() if callable(email) else email
         return div(
             button(
                 span(

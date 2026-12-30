@@ -20,7 +20,7 @@ The browser tests need Chrome 155 or newer. They fail without it; they do not sk
 Read `src/ux_components/badge.py` (short) and `dialog.py` (opens, asks, does something) first. `tests/unit/test_component_style.py`
 checks what a test can check. `tests/to_convert.txt` has the components that are still in the old style.
 
-**Inputs** are the parameters of `render`, each with a default. A component has no `__init__`, no class constant and no subclass.
+**Inputs** are the parameters of `render`, each with a default. A component has no `__init__` and no class constant, and an app needs no subclass.
 ux-compose keeps what the app gave, so an action reads it as `self.items`, and paints the component again with it.
 
 ```python
@@ -61,7 +61,8 @@ input says how the state starts, as `start` in Counter, the state is `None` unti
 the input until then.
 
 **Classes** stand in `render`, at their tag. An app can replace those of the outer tag, with `class_name`. Who wants another look
-inside copies the component into the app with `ux-compose add`, and changes it there.
+inside copies the component into the app with `uxcompose add`, and changes it there. A long class string that two tags need is a local
+variable of `render`, such as `wide_button`.
 
 - **Order:** what it shows, labels, `on_...`, `class_name`, `attrs`.
 - **Names:** `items`, `value`, `title`, `body`, `label` (also for a screen reader), `<what>_label` for a button, `empty`, `trigger`,
@@ -76,7 +77,8 @@ inside copies the component into the app with `ux-compose add`, and changes it t
   For a `Content`, `isroutine(title)`: a tag is callable too.
 - **`on_...`** does the work of the app. Without it, say that nothing was done; never a success. If it gets an id from the request,
   the docstring says that the app has to check it. An input that is a function and gets such an id has to check it too. The docstring
-  also says which Cap the action needs, or that it needs none: then every visitor can run it. To refuse, `on_...` raises
+  also says which Cap the action needs, or that it needs none: then every visitor can run it. A subclass gives `on_...`, or a check
+  such as `available`, to the constructor or as a default of its own `render`. Given only in `super().render(...)`, the action does not see it. To refuse, `on_...` raises
   `ValidationError("...", fields={...})`, and the `post_form` shows it. A plain button shows only the message.
 - **A click says what the visitor wants, not "the other one":** `bind(self.show, on=not self.open)` and `def show(self, on: bool = True)`, never
   `self.open = not self.open`. The page of the click may be old. Doing it twice has the same result as doing it once, and a deed that

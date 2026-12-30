@@ -27,7 +27,7 @@ MORE = 1000  # characters over the limit that are still counted
 
 
 class LimitedNote(Component):
-    value = MorphState(None)  # None: nothing was saved yet, so ``text`` is shown
+    value = MorphState(None)  # None: nothing was typed yet, so ``text`` is shown
     saved = MorphState(False)
 
     def render(

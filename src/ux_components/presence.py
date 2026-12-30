@@ -35,7 +35,7 @@ class Presence(Component):
         kept.
         It needs no Cap, and refuses with a ``ValidationError``. A text that it returns is shown as a notice.
         """
-        people = self.people() if callable(self.people) else self.people
+        people = people() if callable(people) else people
         names = dict(items)
         rows = [
             li(

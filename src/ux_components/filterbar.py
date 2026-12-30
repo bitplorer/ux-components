@@ -54,7 +54,7 @@ class FilterBar(Component):
         """
         field = f"{self.id}-text"
         text = self.query.strip().casefold()
-        items = self.items() if callable(self.items) else self.items
+        items = items() if callable(items) else items
         found = [name for key, name in items if self.value in ("all", key) and text in name.casefold()]
         return div(
             post_form(

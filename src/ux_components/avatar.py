@@ -21,8 +21,8 @@ class Avatar(Component):
 
         Both can be a function for the visitor of this request, such as one that asks ``current_user()``.
         """
-        name = self.name() if callable(self.name) else self.name
-        picture = self.picture() if callable(self.picture) else self.picture
+        name = name() if callable(name) else name
+        picture = picture() if callable(picture) else picture
         initials = "".join(word[0] for word in name.split()[:2]).upper()
         return span(
             img(src=picture, alt="", className="size-full object-cover") if picture else initials,
