@@ -57,8 +57,9 @@ class Typeahead(Component):
         attrs: Mapping[str, object] | None = None,
     ) -> None:
         """``items``: the texts to suggest from, or a function that finds them: it gets the text of the visitor, at
-        most 200 characters. It also gets the text when one is chosen, and only what it gives then can be chosen.
-        The first 8 are shown. ``submit_label``: the button that a browser without the script shows.
+        most 200 characters, and none at the first paint. It also gets the text when one is chosen, and
+        only what it gives then can be chosen. The first 8 are shown.
+        ``submit_label``: the button that a browser without the script shows.
 
         ``on_change(text)`` gets the suggestion that was chosen. It needs no Cap, and refuses with a
         ``ValidationError``. A text that it returns is shown as a notice.

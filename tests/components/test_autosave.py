@@ -67,3 +67,14 @@ def test_a_later_visit_shows_what_the_app_kept():
     kept["text"] = "zz-newer"  # from her other device
     for page in (visit(asgi, ada)[1], visit(asgi)[1]):
         assert "zz-newer" in page and "zz-kept" not in page
+
+
+def test_a_saved_text_paints_the_error_before_it_away():
+    kept = {"text": ""}
+    _app, asgi, _ = boot(Autosave(value=lambda: kept["text"], maximum=5, on_save=lambda text: kept.update(text=text)))
+    ada, _ = visit(asgi)
+    for text, status in (("one", 200), ("too long", 422), ("two", 200)):
+        answer = browser_post(asgi, ada, "autosave.save", typed={"text": text})
+        assert answer.status_code == status
+    (op,) = answer.json()["ops"]
+    assert "Saved" in op["html"] and "Write at most" not in op["html"]

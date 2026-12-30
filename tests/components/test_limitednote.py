@@ -68,3 +68,23 @@ def test_a_later_visit_shows_what_the_app_kept():
     kept["text"] = "zz-newer"  # from her other device
     for page in (visit(asgi, ada)[1], visit(asgi)[1]):
         assert "zz-newer" in page and "zz-kept" not in page
+
+
+def test_a_saved_text_paints_the_error_before_it_away():
+    kept = {"text": ""}
+    _app, asgi, _ = boot(LimitedNote(value=lambda: kept["text"], maximum=5, on_save=lambda text: kept.update(text=text)))
+    ada, _ = visit(asgi)
+    for text, status in (("one", 200), ("too long", 422), ("two", 200)):
+        answer = browser_post(asgi, ada, "limitednote.save", typed={"text": text})
+        assert answer.status_code == status
+    (op,) = answer.json()["ops"]
+    assert "Saved" in op["html"] and "Write at most" not in op["html"]
+
+
+def test_a_refused_text_is_counted_and_not_called_saved():
+    """Without the script nothing counts before the save."""
+    app = _app(LimitedNote(maximum=5, on_save=lambda text: None))
+    app.dispatch("limitednote.save", text="good")
+    _refused(app, "limitednote.save", text="too long")
+    page = app.behavior.get("limitednote").__render__()
+    assert "Characters too many: 3" in page and "Saved" not in page
