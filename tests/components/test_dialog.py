@@ -1,7 +1,7 @@
 from tests.component_inputs import check_inputs, page_of
 from tests.visitor_flow import browser_intent
 from ux_components.dialog import Dialog
-from ux_compose import App
+from ux_compose import App, p
 
 
 def _open(app, component):
@@ -9,7 +9,7 @@ def _open(app, component):
 
 
 def test_inputs():
-    check_inputs(Dialog, _open)
+    check_inputs(Dialog, _open, alert=lambda x: {"alert": True})
     assert "About 7" in page_of(Dialog, _open, title=lambda id: f"About {id}")
 
 
@@ -39,6 +39,15 @@ def test_a_button_confirms_only_what_its_page_asked_about():
     app.dispatch("dialog.confirm", **new)
     assert got == ["8"]
     assert "data-open=" in str(app.dispatch("dialog.confirm", **new)) and got == ["8"]  # the old page gets a paint
+
+
+def test_an_alert_waits_for_an_answer():
+    page = page_of(Dialog, _open, alert=True, body=p("The board is gone."))
+    assert 'role="alertdialog"' in page and 'aria-describedby="dialog-desc"' in page
+    assert "closedby" not in page  # a click outside is no answer
+    assert "autofocus" in page_of(Dialog, _open, alert=True, confirm_label="")
+    page = page_of(Dialog, _open)
+    assert "alertdialog" not in page and 'closedby="any"' in page
 
 
 def test_a_too_long_id_is_refused():

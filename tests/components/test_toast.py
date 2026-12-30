@@ -1,3 +1,5 @@
+from functools import partial
+
 from tests.component_inputs import check_inputs, page_of
 from tests.intent_from_control import intent_from_control
 from tests.visitor_flow import boot, post, visit
@@ -5,12 +7,15 @@ from ux_components.toast import Toast
 from ux_compose import App, Component, bind, button, div
 
 
-def _open(app, component):
-    app.dispatch(f"{component.id}.push", message="Saved")
+def _open(app, component, kind="success"):
+    app.dispatch(f"{component.id}.push", message="Saved", kind=kind)
 
 
 def test_inputs():
-    check_inputs(Toast, _open, items=lambda x: {"items": [x]}, max_items=lambda x: {"max_items": 1, "items": ["a", "b"]})
+    start = {"items": lambda x: {"items": [x]}, "max_items": lambda x: {"max_items": 1, "items": ["a", "b"]}}
+    check_inputs(Toast, _open, **start, class_info=None, class_error=None)
+    check_inputs(Toast, partial(_open, kind="info"), **start, class_success=None, class_error=None)
+    check_inputs(Toast, partial(_open, kind="error"), **start, class_info=None, class_success=None)
     assert "&lt;i&gt;" in page_of(Toast, items=["<i>"])
 
 
@@ -20,11 +25,19 @@ def test_push_dismiss_and_clear():
     app.add(messages)
     for text in ("One", "Two", ""):
         app.dispatch("toast.push", message=text)
-    assert messages.items == [["1", "One"], ["2", "Two"]]
+    assert messages.items == [["1", "One", "success"], ["2", "Two", "success"]]
     app.dispatch("toast.dismiss", id="2")
     _open(app, messages)
-    assert messages.items == [["1", "One"], ["3", "Saved"]]  # no id twice: a late click closes the right one
+    assert messages.items == [["1", "One", "success"], ["3", "Saved", "success"]]  # no id twice: a late click closes the right one
     app.dispatch("toast.clear")
+    assert messages.items == []
+
+
+def test_an_unknown_kind_of_message_is_not_kept():
+    app = App.boot("toast", strict_caps=False)
+    messages = Toast()
+    app.add(messages)
+    _open(app, messages, kind="zz")
     assert messages.items == []
 
 
