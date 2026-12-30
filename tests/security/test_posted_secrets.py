@@ -50,13 +50,13 @@ def _pages(asgi, _inst):
 
 def test_posted_password_is_absent_from_every_visitors_page():
     asgi, inst = _serve(Login)
-    ctrl = _control(asgi, "login.submit")
+    ctrl = _control(asgi, "login.login")
     posted = _post(asgi, ctrl, {"email": "ada-a@x.test", "password": _PASSWORD})
     assert posted.status_code == 422, posted.text
     assert _PASSWORD not in posted.text
     for html in _pages(asgi, inst):
         assert _PASSWORD not in html
-        password = _input(html, "login-password")
+        password = _input(html, "login-field-password")
         assert password.get("value", "") == ""
 
 
@@ -86,7 +86,7 @@ def test_every_password_type_input_renders_empty():
                     found.append((kit, name, node["form"].get(name, "")))
     assert {kit for kit, _name, _value in found} == {"login", "passwordfield"}
     asgi, inst = _serve(Login)
-    ctrl = _control(asgi, "login.submit")
+    ctrl = _control(asgi, "login.login")
     _post(asgi, ctrl, {"password": _PASSWORD})
     for html in _pages(asgi, inst):
         typed = [

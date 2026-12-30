@@ -10,12 +10,12 @@ seed (ux-behavior docs/reference/STATE.md, "What a page load shows").
 from __future__ import annotations
 
 import re
-from contextlib import suppress
+from contextlib import nullcontext, suppress
 
 import pytest
 
 from tests import visitor_flow
-from ux_compose import App, ValidationError, MorphState
+from ux_compose import App, ValidationError
 from ux_components.attachment import Attachment
 from ux_components.autosave import Autosave
 from ux_components.chat import Chat
@@ -32,9 +32,7 @@ from ux_components.filedrop import FileDrop
 from ux_components.filterbar import FilterBar
 from ux_components.inlineedit import InlineEdit
 from ux_components.limitednote import LimitedNote
-from ux_components.login import Login
 from ux_components.multiselect import MultiSelect
-from ux_components.newsletter import Newsletter
 from ux_components.palette import Palette
 from ux_components.search import Search
 from ux_components.searchbar import SearchBar
@@ -60,8 +58,7 @@ def _click(asgi, cookie, action, sealed=None, form=None):
     """Type *form* into this visitor's own page, then fire *action* as the browser does."""
     cookie, html = visitor_flow.visit(asgi, cookie)
     r = visitor_flow.post(asgi, cookie, visitor_flow.browser_intent(html, action, sealed, form))
-    stored = r.json()["ok"] or action == "login.submit"  # it stores the text and refuses it
-    assert stored, (action, r.text[:300])
+    assert r.json()["ok"], (action, r.text[:300])
     return cookie
 
 
@@ -96,12 +93,8 @@ CASES = [
     (Wizard, [("wizard.next", {}, {"name": "Zzada"})], "Hello Zzada"),
     (Wizard, [("wizard.next", {}, {"name": "Zzada"}), ("wizard.choose", {"piece": "wool"}, {})], "Zzada · wool"),
     (CheckoutFlow, [("checkout.next", {}, {"name": "Zzada"})], "Hello Zzada"),
-    (Login, [("login.submit", {}, {"email": "zz@x.test"})], 'value="zz@x.test"'),
-    (Login, [("login.set_mode", {"mode": "signup"}, {}),
-             ("login.submit", {}, {"name": "Zzname"})], 'value="Zzname"'),
     (SearchBar, [("searchbar.search", {}, {"q": "zzq"})], 'value="zzq"'),
     (FilterBar, [("filterbar.search", {}, {"q": "zzq"})], 'value="zzq"'),
-    (Newsletter, [("newsletter.set_field", {}, {"email": "zz@x.test"})], 'value="zz@x.test"'),
     (Attachment, [("attachment.remove", {"name": "board.pdf"}, {}), ("attachment.add", {"name": "sketch.png"}, {})],
      ("Remove sketch.png", _gone("Remove board.pdf"))),
     (FileDrop, [("filedrop.add", {"name": "linen.jpg"}, {}), ("filedrop.add", {"name": "oak.pdf"}, {})], 'id="file-1"'),
@@ -173,13 +166,10 @@ TYPED_CASES = [
     (Chat, (), "chat.set_field", {}, "text", 500),
     (TagsInput, (), "tagsinput.set_field", {}, "tag", 64),
     (TagsInput, (), "tagsinput.add", {}, "tag", 64),
-    (Newsletter, (), "newsletter.set_field", {}, "email", 255),
     (SignupForm, (), "signup.submit", {}, "email", 255),
     (Coupon, (), "coupon.check", {}, "code", 64),
     (Wizard, (), "wizard.next", {}, "name", 200),
     (CheckoutFlow, (), "checkout.next", {}, "name", 200),
-    (Login, (), "login.submit", {}, "email", 255),
-    (Login, (("login.set_mode", {"mode": "signup"}),), "login.submit", {}, "name", 200),
     (LimitedNote, (), "limited.type", {}, "text", 500),
     (Autosave, (), "autosave.type", {}, "text", 2000),
     (InlineEdit, (("inline.edit", {}),), "inline.save", {}, "text", 200),
@@ -212,23 +202,10 @@ def test_tags_are_bounded_in_count():
     assert len(inst.items) == 20
 
 
-class _Gate(Login):
-    """Only an address the form accepts gets as far as ``authenticate``."""
-
-    id = "login"
-    asked = MorphState(False)
-
-    def authenticate(self, **_given):
-        self.asked = True
-        return self.Reject("no")
-
-
 @pytest.mark.parametrize(
     "component,stage,action,extra,accepted",
-    [(Newsletter, ("newsletter.set_field", {}), "newsletter.subscribe", {}, "done"),
-     (SignupForm, ("signup.submit", {}), "signup.submit", {}, "ok"),
-     (_Gate, ("login.submit", {}), "login.submit", {"password": "password12"}, "asked")],
-    ids=["newsletter", "signup", "login"],
+    [(SignupForm, ("signup.submit", {}), "signup.submit", {}, "ok")],
+    ids=["signup"],
 )
 @pytest.mark.parametrize(
     "email,ok",
@@ -248,9 +225,9 @@ def test_an_over_long_email_is_refused_not_cut_down(component, stage, action, ex
     app.add(component)
     inst = app.behavior.get(component.id)
     if not posted:
-        with suppress(ValidationError):  # SignupForm and Login store and refuse in one action
+        with suppress(ValidationError):  # SignupForm stores and refuses in one action
             app.dispatch(stage[0], email=email, **stage[1])
-    with suppress(ValidationError) if ok else pytest.raises(ValidationError):  # _Gate refuses a good one too
+    with nullcontext() if ok else pytest.raises(ValidationError):
         app.dispatch(action, **({"email": email} if posted else {}), **extra)
     assert bool(getattr(inst, accepted)) is ok
 

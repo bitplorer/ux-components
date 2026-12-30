@@ -43,7 +43,7 @@ KIT = [
     (Combobox, None, "q", "combobox.type_query"),
     (Command, "command.open_pal", "q", "command.type_query"),
     (FilterBar, None, "q", "filterbar.search"),
-    (Login, None, "password", "login.submit"),
+    (Login, None, "password", "login.login"),
     (Newsletter, None, "email", "newsletter.subscribe"),
     (Otp, None, "code", "otp.verify"),
     (SearchBar, None, "q", "searchbar.search"),
@@ -186,7 +186,7 @@ def test_without_the_script_the_address_stays_clean(chrome, site, component, ope
         chrome.evaluate("document.querySelector('form button[type=submit]').click()")
     _until(lambda: site["seen"], "the browser sent nothing")
     # These two refuse what was typed: the page with the error is the answer to the post.
-    after = "/ux-channel/action" if action in ("login.submit", "otp.verify") else path
+    after = "/ux-channel/action" if action in ("login.login", "otp.verify") else path
     wait_for(chrome, f"location.pathname === '{after}' && document.readyState === 'complete'")
     assert site["seen"][0][0] == "POST"
     _address_is_clean(chrome, site, after)

@@ -24,7 +24,7 @@ SHARED = {
     Chat: ("lines",),
 }
 PER_VISITOR = {
-    Login: ("email", "name"),
+    Login: ("joining",),
     Chat: ("draft",),
 }
 

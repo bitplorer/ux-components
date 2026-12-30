@@ -196,8 +196,8 @@ GOOD = {"email": "ada@example.test", "password": "correct horse 1"}
 class Gate(Login):
     id = "login"
 
-    def authenticate(self, *, email, password, name, signup):
-        return self.Accept(7) if password == GOOD["password"] else self.Reject("Wrong address or password.")
+    def __init__(self):
+        super().__init__(on_login=lambda email, password: 7 if password == GOOD["password"] else None)
 
 
 def _title(why):
@@ -233,7 +233,7 @@ def test_the_dialog_is_closed_after_a_sign_in(shop):
     browser_post(asgi, cookie, "sign_in.ask")
     page = visit(asgi, cookie)[1]
     assert "<dialog" in page and "Delete" not in page
-    done = browser_post(asgi, cookie, "login.submit", typed=GOOD)
+    done = browser_post(asgi, cookie, "login.login", typed=GOOD)
     assert done.json()["ops"] == [{"op": "reload"}]
     assert "<dialog" not in visit(asgi, done.headers["set-cookie"].split(";", 1)[0])[1]
 
@@ -246,12 +246,12 @@ def test_it_works_without_the_script(shop):
     client.cookies.set(*cookie.split("=", 1))
 
     def send(page, typed):
-        form = Forms(page).of("login.submit")
+        form = Forms(page).of("login.login")
         return client.post(form["to"], data={**form["fields"], **typed})
 
     wrong = send(client.get("/").text, {**GOOD, "password": "wrong horse 1"})
     assert wrong.status_code == 422
-    assert "<dialog" in wrong.text and "Wrong address or password." in wrong.text
+    assert "<dialog" in wrong.text and "That did not work." in wrong.text
     assert "wrong horse 1" not in wrong.text
     client.cookies.clear()
     client.cookies.set(*cookie.split("=", 1))
@@ -314,10 +314,10 @@ def test_typed_text_and_focus_stay_when_the_dialog_around_is_painted(browser):
     wait_for(chrome, "document.querySelector('#sign_in-title').textContent.includes('Sign in to vote')")
     assert chrome.evaluate(seen) == typed
 
-    chrome.evaluate("document.querySelector('[data-channel-action=\"login.submit\"]').click()")
-    wait_for(chrome, "document.body.innerText.includes('Wrong address or password.')")
+    chrome.evaluate("document.querySelector('[data-channel-action=\"login.login\"]').click()")
+    wait_for(chrome, "document.body.innerText.includes('That did not work.')")
     assert chrome.evaluate(seen) == typed
 
     chrome.evaluate(f"document.querySelector('#login-password').value = {json.dumps(GOOD['password'])}")
-    chrome.evaluate("document.querySelector('[data-channel-action=\"login.submit\"]').click()")
+    chrome.evaluate("document.querySelector('[data-channel-action=\"login.login\"]').click()")
     wait_for(chrome, "document.readyState === 'complete' && !document.querySelector('dialog')")

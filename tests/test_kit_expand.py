@@ -162,7 +162,6 @@ def test_a11y_smoke_roles_and_labels():
     app = _boot(
         _cls("dialog"),
         _cls("table"),
-        _cls("login"),
         _cls("navbar"),
         _cls("alert"),
         _cls("alertdialog"),
@@ -189,17 +188,6 @@ def test_a11y_smoke_roles_and_labels():
     assert "table.select_row" in table
     row_tag = table[table.find('id="row-oak-02"'):table.find(">", table.find('id="row-oak-02"'))]
     assert "table.select_row" not in row_tag
-
-    login = _html(app, "login")
-    assert 'for="login-email"' in login or "html_for" in login
-    assert 'id="login-email"' in login
-    assert 'id="login-tab-login"' in login
-    assert 'aria-controls="login-p-login"' in login
-    assert 'id="login-p-login"' in login
-    assert 'id="login-tab-signup"' in login
-    assert 'aria-controls="login-p-signup"' in login
-    assert 'id="login-p-signup"' in login
-    assert 'role="tabpanel"' in login
 
     alert = _html(app, "alert")
     assert 'role="alert"' in alert

@@ -19,7 +19,6 @@ from ux_components.combobox import Combobox
 from ux_components.command import Command
 from ux_components.filterbar import FilterBar
 from ux_components.login import Login
-from ux_components.newsletter import Newsletter
 from ux_components.searchbar import SearchBar
 from ux_components.slider import Slider
 from ux_components.spinbutton import SpinButton
@@ -57,7 +56,6 @@ STORED = [
     (Combobox, None, "combobox.set_field", {}, {"q": "zzquery"}),
     (Command, "command.open_pal", "command.set_field", {}, {"q": "zzquery"}),
     (FilterBar, None, "filterbar.search", {}, {"q": "zzquery"}),
-    (Newsletter, None, "newsletter.set_field", {}, {"email": "zz@x.test"}),
     (SearchBar, None, "searchbar.search", {}, {"q": "zzquery"}),
     (TagsInput, None, "tagsinput.set_field", {}, {"tag": "zzdraft"}),
 ]
@@ -74,7 +72,7 @@ def test_browser_set_field_keeps_what_the_visitor_typed(component, opener, actio
 @pytest.mark.parametrize(
     "component,action,sealed,typed,secret",
     [
-        (Login, "login.submit", {}, {"email": "zz@x.test", "password": "zz-pw-5150"}, "zz-pw-5150"),
+        (Login, "login.login", {}, {"email": "zz@x.test", "password": "zz-pw-5150"}, "zz-pw-5150"),
         (Code, "otp.verify", {}, {"code": "918273"}, "918273"),
     ],
     ids=["login-email", "otp-code"],

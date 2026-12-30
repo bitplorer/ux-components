@@ -24,7 +24,7 @@ CATALOG: dict[str, KitEntry] = {
         "name": "Login",
         "module": "ux_components.login",
         "stem": "login",
-        "exports": ["Login", "AuthDecision"],
+        "exports": ["Login"],
         "description": "Sign-in / sign-up card. Mode tabs are tablist + tabpanel. Submit is a Cap.",
         "css": False,
         "page": True,

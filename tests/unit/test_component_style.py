@@ -14,6 +14,7 @@ import ux_components
 from tests.component_inputs import TODO, check_inputs, page_of
 from tests.visitor_flow import page_controls
 from ux_behavior.action import ActionMethod
+from ux_behavior.validate import action_signature
 from ux_compose import App, Component, Content, MorphState, RefState, ValidationError, div, raw
 
 ROOT = Path(ux_components.__file__).parent
@@ -136,7 +137,12 @@ def test_it_has_a_test_of_its_own_that_checks_all_inputs(stem):
 
 
 # What a visitor types where neither "zz" nor the value of the page gets as far as ``on_...``.
-TYPED = {"otp": {"code": "123456"}, "slider": {"value": 7}}
+TYPED = {
+    "login": {"name": "Ada", "email": "ada@example.com", "password": "analytical 1"},
+    "newsletter": {"email": "ada@example.com"},
+    "otp": {"code": "123456"},
+    "slider": {"value": 7},
+}
 
 # sign_in() and sign_out() need the request of a visitor, and run after ``on_...``.
 REFUSED = (ValidationError, RuntimeError)
@@ -160,7 +166,7 @@ def _heard(stem, no=()):
     component = cls(**{name: on(name) for name in inspect.signature(cls).parameters if name.startswith("on_")})
     app = App.boot("actions", strict_caps=False)
     app.add(component)
-    actions = [(name, [p for p in inspect.signature(getattr(cls, name)).parameters if p != "self"])
+    actions = [(name, list(action_signature(getattr(cls, name)).parameters))
                for name in dir(cls) if isinstance(inspect.getattr_static(cls, name), ActionMethod)]
     return app, component, actions, got
 
@@ -185,7 +191,7 @@ def _buttons(component, all=False):
             continue
         method = inspect.getattr_static(type(component), control["action"].removeprefix(f"{component.id}."))
         if all or method._ux_behavior_caps != ("auth.logout",) and "Each press counts." not in (method.__doc__ or ""):
-            types = inspect.signature(method).parameters
+            types = action_signature(method).parameters
             # Without a channel the page has "True" for True.
             yield control["action"], {
                 name: ast.literal_eval(value) if types[name].annotation in (bool, int) else value
@@ -240,7 +246,7 @@ def test_what_the_app_refuses_is_not_kept(stem):
     for first in [None, *["open"][:closed], *_buttons(_heard(stem)[1], all=True)]:
         sent = [*_buttons(after(first)[1], all=True)]
         typed = [(action, {name: value or "zz" for name, value in given.items()}) for action, given in sent if "" in given.values()]
-        typed += [(action, given | TYPED[stem]) for action, given in sent if TYPED.get(stem, {}).keys() & given]
+        typed += [(action, given | {name: value for name, value in TYPED.get(stem, {}).items() if name in given}) for action, given in sent]
         for action, given in sent + typed:
             app, component, got = after(first)
             before, calls = _state(component), len(got)

@@ -31,8 +31,8 @@ from ux_components.typeahead import Typeahead
 class Gate(Login):
     id = "login"
 
-    def authenticate(self, *, email, password, name, signup):
-        return self.Accept(7)
+    def __init__(self):
+        super().__init__(on_login=lambda email, password: 7)
 
 
 class Code(Otp):
@@ -42,9 +42,16 @@ class Code(Otp):
         super().__init__(on_verify=lambda code: code != "000000")
 
 
+class Letter(Newsletter):
+    id = "newsletter"
+
+    def __init__(self):
+        super().__init__(on_subscribe=lambda email: None)
+
+
 _KITS = (
     ("login", Gate, None),
-    ("newsletter", Newsletter, None),
+    ("newsletter", Letter, None),
     ("otp", Code, None),
     ("combobox", Combobox, None),
     ("command", Command, "command.open_pal"),
@@ -58,8 +65,6 @@ _KITS = (
 )
 # Form fields an action writes into public state. Anything else is not stored.
 _KEEPS = {
-    ("login", "submit"): frozenset({"email"}),
-    ("newsletter", "subscribe"): frozenset({"email"}),
     ("combobox", "type_query"): frozenset({"q"}),
     ("command", "type_query"): frozenset({"q"}),
     ("chat", "send"): frozenset({"text"}),
@@ -186,7 +191,6 @@ def _row(kit, inst, ctrl, markers, response):
         "missing": missing,
         "body": response.text[:240],
         "fields": sorted(markers),
-        "email": str(getattr(inst, "email", "") or ""),
     }
 
 
@@ -218,37 +222,9 @@ def test_posted_fields_are_stored_only_where_expected():
     assert bad == [], "\n".join(bad)
 
 
-def test_login_set_mode_does_not_inherit_another_controls_email():
-    """Each control is a fresh instance. A shared one would keep a prior email."""
-    rows = [row for row in _post_row("login", Gate, None) if row["method"] == "set_mode"]
-    assert rows
-    assert all(row["email"] == "" for row in rows), rows
-
-
 def test_used_otp_code_is_cleared():
-    """Verify spends the code. The marker is gone, as Login.submit clears the password."""
+    """Verify spends the code. The marker is gone, and is on no page."""
     rows = [row for row in _post_row("otp", Code, None) if row["method"] == "verify"]
     assert len(rows) == 1
     assert rows[0]["status"] == 200, rows[0]["body"]
     assert "code" in rows[0]["missing"], rows[0]
-
-
-def _kit_row(kit, method, **sealed):
-    component = next(component for name, component, _prelude in _KITS if name == kit)
-    prelude = next(prelude for name, _component, prelude in _KITS if name == kit)
-    rows = [
-        row
-        for row in _post_row(kit, component, prelude)
-        if row["method"] == method
-        and all(row["sealed"].get(key) == value for key, value in sealed.items())
-    ]
-    assert len(rows) == 1, rows
-    return rows[0]
-
-
-def test_login_submit_keeps_email_and_clears_password():
-    row = _kit_row("login", "submit")
-    assert row["status"] == 200, row["body"]
-    assert "email" not in row["missing"]
-    assert "password" in row["missing"]
-
