@@ -9,7 +9,7 @@ def test_inputs():
     check_inputs(Plans, items=lambda x: {"items": [("one", "", x, ())]}, **value)
     check_inputs(Plans, items=lambda x: {"items": [("one", "", "", [x])]}, **value)
     page = page_of(Plans, value="two")
-    assert page.count('role="radiogroup"') == 1 and page.count('role="radio"') == 3
+    assert page.count('role="radiogroup"') == 1 and page.count('type="radio"') == 3
 
 
 def test_a_choice_is_kept_and_on_change_gets_its_key():
@@ -19,4 +19,4 @@ def test_a_choice_is_kept_and_on_change_gets_its_key():
     app.add(component)
     assert "Now two" in str(app.dispatch("plans.choose", key="two"))
     assert (component.value, got) == ("two", ["two"])
-    assert component.__render__().count('aria-checked="true"') == 1
+    assert component.__render__().count(' checked="checked"') == 1

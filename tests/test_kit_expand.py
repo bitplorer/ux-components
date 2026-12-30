@@ -227,8 +227,7 @@ def test_a11y_smoke_roles_and_labels():
 
     plans = _html(app, "plans")
     assert 'role="radiogroup"' in plans
-    assert 'role="radio"' in plans
-    assert "aria-checked" in plans
+    assert 'type="radio"' in plans
 
     app.dispatch("contextmenu.open_menu")
     ctx = _html(app, "contextmenu")

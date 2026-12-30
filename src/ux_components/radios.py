@@ -1,4 +1,4 @@
-"""One choice out of a few, as native radio buttons. For Questionnaire, Rating, ThemeSwitch and ToggleGroup.
+"""One choice out of a few, as native radio buttons.
 
 The arrow keys, Space and one Tab stop for the group come from the browser. A move with an arrow chooses. Channel
 waits a moment and sends what is checked then, so several quick moves are one choice.
