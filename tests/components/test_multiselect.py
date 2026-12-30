@@ -14,6 +14,8 @@ def test_inputs():
         _open,
         items=lambda x: {"items": [("one", x)]},
         value=lambda x: {"value": ["two"]},
+        disabled=lambda x: {"disabled": ["two"]},
+        inline=lambda x: {"inline": True},
         none_label=lambda x: {"value": ["one", "two", "three"], "none_label": x},
     )
     page = page_of(MultiSelect, _open)
@@ -41,3 +43,21 @@ def test_the_same_button_in_two_requests_counts_once():
     post(asgi, ann, press)
     assert "#multiselect" in post(asgi, ann, press).text  # the old page is painted again
     assert got == [("one", "two", "three")]
+
+
+def test_all_choices_inline_need_no_button():
+    page = page_of(MultiSelect, inline=True, label="Extras")
+    assert "multiselect-trigger" not in page and "data-channel-popover" not in page
+    assert page.count('role="option"') == 3 and 'aria-labelledby="multiselect-label"' in page
+
+
+def test_all_and_none_leave_a_disabled_choice_as_it_is():
+    app = App.boot("multiselect", strict_caps=False)
+    box = MultiSelect(value=["one"], disabled=["one", "two"], inline=True)
+    app.add(box)
+    assert "Select all" in box.__render__()
+    app.dispatch("multiselect.choose_all")
+    assert box.value == ("one", "three") and "Clear all" in box.__render__()
+    app.dispatch("multiselect.choose_all", on=False)
+    app.dispatch("multiselect.choose", key="one", on=False)
+    assert box.value == ("one",)

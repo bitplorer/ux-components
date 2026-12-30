@@ -8,7 +8,13 @@ def _open(app, component):
 
 
 def test_inputs():
-    check_inputs(Dropdown, _open, items=lambda x: {"items": [("one", x)]}, value=lambda x: {"value": "two"})
+    check_inputs(
+        Dropdown,
+        _open,
+        items=lambda x: {"items": [("one", x)]},
+        value=lambda x: {"value": "two"},
+        disabled=lambda x: {"disabled": ["two"]},
+    )
     assert ">Pick<" in page_of(Dropdown, value="", label="Pick").replace("\n", "").replace(" ", "")
 
 

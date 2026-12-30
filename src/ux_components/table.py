@@ -32,13 +32,15 @@ from ux_compose import (
     update_with,
 )
 
-type Cell = Content | int | float | Decimal | date
+type Cell = Content | int | float | Decimal | date | None
 type Columns = Sequence[tuple[str, Content] | tuple[str, Content, Callable[[Any], Content]]]
 type Rows = Sequence[tuple[str, Sequence[Cell]]]
 
 
 def _in_order(cell: Cell) -> tuple:
-    """Numbers by value, then dates, then texts: 9 before 10, and "oak" next to "Oak"."""
+    """Numbers by value, then dates, then texts, then the empty ones: 9 before 10, and "oak" next to "Oak"."""
+    if cell is None:
+        return 3, 0
     if isinstance(cell, int | float | Decimal):
         return 0, cell
     if isinstance(cell, date):
@@ -74,7 +76,7 @@ class Table(Component):
 
         An ``int``, ``float``, ``Decimal`` or ``date`` sorts by its value, so give amounts and dates as they are and
         show them your way: ``("price", "Price", lambda price: f"{price:,.2f}")``. A text sorts as text, also "1,250" or
-        "-3".
+        "-3". So give all cells of a column as one kind. ``None`` shows nothing, and its column's function does not get it.
         ``rows`` may be a function. It runs at each paint and each action, for the visitor who asks:
         use it for rows that change, or that are not the same for everybody.
         Give a long list one page at a time: the answer to a click has the whole table in it.
@@ -133,6 +135,9 @@ class Table(Component):
 
     def _rows(self) -> Rows:
         rows = self.rows() if callable(self.rows) else self.rows
+        for key, cells in rows:
+            if len(cells) != len(self.columns):
+                raise ValueError(f"{self.id}: the row {key!r} has {len(cells)} cells for {len(self.columns)} columns")
         for at, column in enumerate(self.columns):
             if column[0] == self.sort:
                 return sorted(rows, key=lambda row: _in_order(row[1][at]), reverse=self.descending)
@@ -183,12 +188,12 @@ class Table(Component):
     def _shown(self, cells: Sequence[Cell]) -> list[Content]:
         shows = [column[2] if len(column) > 2 else None for column in self.columns]
         return [
-            show(cell) if show else str(cell) if isinstance(cell, int | float | Decimal | date) else cell
-            for show, cell in zip(shows, cells, strict=True)
+            "" if cell is None else show(cell) if show else str(cell) if isinstance(cell, int | float | Decimal | date) else cell
+            for show, cell in zip(shows, cells)
         ]
 
     def _row(self, key: str, cells: Sequence[Content], on: bool, look: str):
-        name = cells[0] if cells and isinstance(cells[0], str) else key
+        name = cells[0] if cells and isinstance(cells[0], str) and cells[0] else key
         check = self._check(on, f"{self.select_label} {name}", bind(self.select_row, key=key, on=not on))
         return tr(
             td(check) if self.archive_label else "",

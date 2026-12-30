@@ -41,3 +41,17 @@ def test_only_a_suggestion_can_be_chosen_and_it_goes_into_the_field():
     app.dispatch("typeahead.choose", key="Oak")
     page = field.__render__()
     assert got == ["Oak"] and 'value="Oak"' in page and "Suggestions: 0" in page
+
+
+def test_enter_takes_the_first_suggestion_for_the_text_that_was_sent():
+    got = []
+    app, field = _app(items=("Oak board", "Oak", "Wool"), on_change=got.append)
+    assert "ring-1" not in field.__render__()
+    app.dispatch("typeahead.take", q=" ")
+    app.dispatch("typeahead.take", q="zzz")
+    assert got == []
+    app.dispatch("typeahead.search", q="wo")
+    assert field.__render__().count("ring-1") == 1
+    app.dispatch("typeahead.take", q="oak")
+    app.dispatch("typeahead.take", q="Oak")  # Enter again: it is chosen already
+    assert got == ["Oak"] and 'value="Oak"' in field.__render__()

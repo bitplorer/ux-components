@@ -248,8 +248,8 @@ def test_a_button_pressed_twice_does_what_it_says_once(stem):
             again = _press(app, *button)
             assert component.__render__() == page, button
             method = inspect.getattr_static(type(component), button[0].removeprefix(f"{component.id}."))
-            # Here ``on_...`` changes nothing, so an app that keeps it cannot see that it is done.
-            assert got == heard or "The app keeps it." in (method.__doc__ or ""), button
+            # Here ``on_...`` changes nothing, so an app that keeps it cannot see that it is done. Nor is there a browser.
+            assert got == heard or re.search("The (app|browser) keeps it.", method.__doc__ or ""), button
             assert again is None or f"#{component.id}" in again, f"{button}: an old page stays old"
 
 
