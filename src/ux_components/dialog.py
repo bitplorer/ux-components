@@ -4,8 +4,8 @@
 State, for each visitor: ``open``, and ``target``, the ``id`` that ``ask`` got. A question on an old page
 is not answered any more once the visitor asked something else.
 Caps: ``items.delete`` on ``confirm``. ``ask`` and ``cancel`` need none.
-A11y (APG Dialog): a modal ``<dialog>`` named by its title. Escape and a click on the
-backdrop run ``cancel``, and the focus goes back to the button that opened it, by its
+A11y (APG Dialog, and Alert Dialog with ``alert``): a modal ``<dialog>`` named by its title. Escape and a
+click on the backdrop run ``cancel``, and the focus goes back to the button that opened it, by its
 ``id``: give a button of your own one.
 """
 
@@ -45,6 +45,7 @@ class Dialog(Component):
         trigger: Content = "Open",
         confirm_label: Content = "Confirm",
         close_label: Content = "Close",
+        alert: bool = False,
         on_confirm: Callable[[str], str | None] | None = None,
         *,
         id: str = "",
@@ -58,6 +59,8 @@ class Dialog(Component):
 
         ``trigger=""``: no button of its own. The page has one, with ``bind(ask_delete.ask, id=...)`` for
         ``ask_delete = Dialog(id="ask_delete", ...)``, the object that was added to the app.
+        ``alert``: it needs an answer. A click on the backdrop does not close it, and a screen reader says the text
+        at once.
         ``confirm_label=""``: nothing to confirm, only a panel, such as one around a form.
         ``on_confirm(target)`` does the work, and needs the Cap ``items.delete``. A text that it returns
         is shown as a notice.
@@ -68,6 +71,7 @@ class Dialog(Component):
         self.trigger = trigger
         self.confirm_label = confirm_label
         self.close_label = close_label
+        self.alert = alert
         self.on_confirm = on_confirm
         self.class_name = class_name
         self.classes = classes or {}
@@ -113,7 +117,8 @@ class Dialog(Component):
                     type="button",
                     id=edge.dismiss_id,
                     className=self.classes.get("button", BUTTON),
-                    autofocus=bool(self.confirm_label),  # the safe answer; without a question the content gets it
+                    # The safe answer. Without a question the content gets it.
+                    autofocus=self.alert or bool(self.confirm_label),
                     data_channel_on=edge.swipe_on_dismiss(),
                     **bind(self.cancel),
                 ),
@@ -136,9 +141,10 @@ class Dialog(Component):
                 "rounded-3xl border-0 bg-white px-7 py-6 text-stone-900 shadow-xl "
                 "open:flex backdrop:bg-stone-900/40",
             ),
+            role="alertdialog" if self.alert else None,
             aria_labelledby=title_id,
-            aria_describedby=body_id if isinstance(body, str) else None,  # a form is not a description
-            **edge.modal_attrs(),
+            aria_describedby=body_id if self.alert or isinstance(body, str) else None,  # a form is not a description
+            **edge.modal_attrs(backdrop_closes=not self.alert),
         )
 
     @action
