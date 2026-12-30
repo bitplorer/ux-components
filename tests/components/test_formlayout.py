@@ -41,10 +41,7 @@ def test_inputs():
         fields=lambda x: {"fields": [Field("one", x)]},
         submit=None,
         values=lambda x: {"values": {"name": "Ada"}},
-        class_check=lambda x: {"fields": [Field("one", "One", "checkbox")], "classes": {"check": x}},
-        class_box=lambda x: {"fields": [Field("one", "One", "checkbox")], "classes": {"box": x}},
-        class_hint=lambda x: {"fields": [Field("one", "One", hint="Two")], "classes": {"hint": x}},
-    )
+        )
 
 
 def test_without_an_action_the_button_is_disabled():

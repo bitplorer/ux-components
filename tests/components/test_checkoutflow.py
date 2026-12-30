@@ -21,20 +21,18 @@ def _button(component):
 
 
 def _placed(app, component):
-    component.on_place = lambda address, key: None
     _written(app, component)
     app.dispatch("checkoutflow.place", **_button(component))
 
 
-FORM = dict.fromkeys(("title", *(f"{name}_label" for name in ADDRESS), "next_label", "class_form", "class_field", "class_label", "class_input"))
-REVIEW = dict.fromkeys(("items", "summary", "review_title", "change_label", "items_label", "submit_label",
-                        "class_address", "class_items", "class_item", "class_change"))
+FORM = dict.fromkeys(("title", *(f"{name}_label" for name in ADDRESS), "next_label"))
+REVIEW = dict.fromkeys(("items", "summary", "review_title", "change_label", "items_label", "submit_label"))
 
 
 def test_inputs():
     check_inputs(CheckoutFlow, **REVIEW, finished=None, again_label=None)
     check_inputs(CheckoutFlow, _written, **FORM | {"items": lambda x: {"items": (("post", x),)}}, finished=None, again_label=None)
-    check_inputs(CheckoutFlow, _placed, **FORM, **REVIEW, class_title=None, class_button=None)
+    check_inputs(CheckoutFlow, _placed, on_place=lambda address, key: None, **FORM, **REVIEW)
 
 
 def _app(**inputs):

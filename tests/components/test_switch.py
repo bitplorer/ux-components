@@ -8,7 +8,6 @@ def test_inputs():
         Switch,
         value=lambda x: {"value": True},
         disabled=lambda x: {"disabled": True},
-        class_hint=lambda x: {"hint": "Line", "classes": {"hint": x}},
     )
     page = page_of(Switch)
     assert 'role="switch"' in page and 'for="switch-button"' in page and 'id="switch-button"' in page

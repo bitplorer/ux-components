@@ -17,27 +17,26 @@ def test_inputs():
     check_inputs(
         DatePicker,
         _open,
-        value=lambda x: {"value": AUGUST},
+        value=lambda x: {"value": AUGUST.isoformat()},
         months=lambda x: {"months": [x] * 12},
         weekdays=lambda x: {"weekdays": [x] * 7},
         available=lambda x: {"available": lambda day: False},
         shortcuts=lambda x: {"shortcuts": [(x, AUGUST)]},
-        class_shortcut=lambda x: {"shortcuts": [("One", AUGUST)], "classes": {"shortcut": x}},
-    )
+        )
 
 
 def test_the_button_is_named_by_the_label_and_the_day():
-    page = page_of(DatePicker, value=AUGUST)
+    page = page_of(DatePicker, value=AUGUST.isoformat())
     assert "26 August 2026</button>" in page and "<table" not in page
     assert 'for="datepicker-trigger"' in page and 'aria-labelledby="datepicker-label datepicker-trigger"' in page
-    page = page_of(DatePicker, _open, value=AUGUST)
+    page = page_of(DatePicker, _open, value=AUGUST.isoformat())
     assert 'role="dialog"' in page and page.count('aria-pressed="') == 31
 
 
 def test_a_choice_closes_the_calendar_and_is_told_once():
     got = []
     app = App.boot("datepicker", strict_caps=False)
-    picker = DatePicker(value=AUGUST, on_change=lambda day: got.append(day) or "Kept")
+    picker = DatePicker(value=AUGUST.isoformat(), on_change=lambda day: got.append(day) or "Kept")
     app.add(picker)
     _open(app, picker)
     app.dispatch("datepicker.show_month", month="2026-09")
@@ -53,7 +52,7 @@ def test_a_day_that_is_not_available_cannot_be_chosen_from_the_page_or_by_hand()
     got = []
     app = App.boot("datepicker", strict_caps=False)
     picker = DatePicker(
-        value=AUGUST,
+        value=AUGUST.isoformat(),
         available=lambda day: day.weekday() < 5,
         shortcuts=lambda: [("Saturday", date(2026, 8, 29)), ("Monday", date(2026, 8, 31))],
         on_change=got.append,
@@ -80,7 +79,7 @@ def test_a_day_that_the_app_refuses_is_not_kept():
         asked.append(day)
         raise ValidationError("This day is full.")
 
-    _app, asgi, _ = boot(DatePicker(value=AUGUST, on_change=full))
+    _app, asgi, _ = boot(DatePicker(value=AUGUST.isoformat(), on_change=full))
     ann, _html = visit(asgi)
     browser_post(asgi, ann, "datepicker.show")
     for _ in range(2):

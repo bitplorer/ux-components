@@ -16,11 +16,9 @@ def test_inputs():
         length=None,
         done=None,
         again_label=None,
-        class_done=None,
         resend_label=lambda x: {"resend_label": x, "on_resend": str},
-        class_resend=lambda x: {"classes": {"resend": x}, "on_resend": str},
-    )
-    form = dict.fromkeys(("label", "submit_label", "resend_label", "class_form", "class_label", "class_input", "class_resend"))
+        )
+    form = dict.fromkeys(("label", "submit_label", "resend_label"))
     check_inputs(Otp, _done, length=None, **form)
 
 

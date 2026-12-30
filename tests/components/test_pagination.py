@@ -11,8 +11,7 @@ def test_inputs():
         pages=lambda x: {"pages": 7},
         page=lambda x: {"page": 2},
         window=lambda x: {"window": 2},
-        class_gap=lambda x: {"pages": 9, "classes": {"gap": x}},
-    )
+        )
 
 
 def test_the_body_and_the_number_of_pages_come_from_the_app_at_each_paint():

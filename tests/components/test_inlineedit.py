@@ -13,9 +13,9 @@ def _open(app, component):
 
 
 def test_inputs():
-    field = dict.fromkeys(("submit_label", "cancel_label", "maximum", "class_form", "class_label", "class_input", "class_button"))
+    field = dict.fromkeys(("submit_label", "cancel_label", "maximum"))
     check_inputs(InlineEdit, **field)
-    check_inputs(InlineEdit, _open, edit_label=None, class_text=None, maximum=lambda x: {"maximum": 7})
+    check_inputs(InlineEdit, _open, edit_label=None, maximum=lambda x: {"maximum": 7})
 
 
 def _app(component):
@@ -32,7 +32,7 @@ def _refused(app, action, **typed):
 
 def test_the_button_becomes_the_field_and_back():
     got = []
-    app = _app(InlineEdit(value="Old", label="Name", on_save=lambda text: got.append(text) or "Kept"))
+    app = _app(InlineEdit(text="Old", label="Name", on_save=lambda text: got.append(text) or "Kept"))
     edit = app.behavior.get("inlineedit")
     assert re.search(r'<button[^>]* id="inlineedit-text"[^>]*>', edit.__render__())
     assert 'aria-label="Edit: Name"' in edit.__render__()
@@ -61,7 +61,7 @@ def test_cancel_keeps_the_old_text_and_without_the_app_nothing_is_saved():
 
 def test_a_later_visit_shows_what_the_app_kept():
     kept = {"text": "Start"}
-    _app, asgi, _ = boot(InlineEdit(value=lambda: kept["text"], on_save=lambda text: kept.update(text=text)))
+    _app, asgi, _ = boot(InlineEdit(text=lambda: kept["text"], on_save=lambda text: kept.update(text=text)))
     ada, page = visit(asgi)
     assert "Start" in page
     browser_post(asgi, ada, "inlineedit.show")
@@ -74,7 +74,7 @@ def test_a_later_visit_shows_what_the_app_kept():
 
 def test_a_text_that_changed_while_the_field_was_open_is_not_replaced_unseen():
     kept = {"text": "Start"}
-    _app, asgi, _ = boot(InlineEdit(value=lambda: kept["text"], on_save=lambda text: kept.update(text=text)))
+    _app, asgi, _ = boot(InlineEdit(text=lambda: kept["text"], on_save=lambda text: kept.update(text=text)))
     ada, _ = visit(asgi)
     old = browser_post(asgi, ada, "inlineedit.show").json()["ops"][0]["html"]
     kept["text"] = "zz-newer"

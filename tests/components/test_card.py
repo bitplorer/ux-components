@@ -9,8 +9,7 @@ def test_inputs():
     check_inputs(
         Card,
         action=lambda x: {"action": lambda: x},
-        class_action=lambda x: {"action": "Go", "class_action": x},
-    )
+        )
 
 
 def test_a_component_and_a_button_in_it_work_for_each_visitor():
