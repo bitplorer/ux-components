@@ -1,4 +1,4 @@
-"""One choice out of a few, as native radio buttons. For Rating, ThemeSwitch and ToggleGroup.
+"""One choice out of a few, as native radio buttons. For Questionnaire, Rating, ThemeSwitch and ToggleGroup.
 
 The arrow keys, Space and one Tab stop for the group come from the browser. A move with an arrow chooses. Channel
 waits a moment and sends what is checked then, so several quick moves are one choice.
@@ -16,6 +16,7 @@ def radios(
     value: str,
     class_item: str,
     submit_label: Content,
+    **given: object,
 ):
     """``id``: of the component. Each radio gets one of its own, by which Channel gives the focus back after a paint.
 
@@ -36,7 +37,7 @@ def radios(
                     aria_label=name,
                     className="sr-only",
                     data_channel_on="change",  # a click that Channel takes would not check it
-                    **bind(choose),
+                    **bind(choose, **given),
                 ),
                 shown,
                 className=f"relative {class_item}",
@@ -47,7 +48,7 @@ def radios(
             submit_label,
             type="submit",
             className="hidden min-h-11 px-4 text-sm font-medium noscript:block",
-            **bind(choose),
+            **bind(choose, **given),
         ),
         className="contents",
     )

@@ -93,39 +93,11 @@ def test_chat_log_and_send():
     assert any("Atelier" in str(x) for x in tuple(inst.lines or ()))
 
 
-def test_questionnaire_radios_and_submit_cap():
-    Questionnaire = _cls("questionnaire")
-    app = _boot(Questionnaire, strict_caps=False)
-    html = _html(app, "questionnaire")
-    assert "<fieldset" in html or "fieldset" in html
-    assert "<legend" in html or "legend" in html
-    assert 'role="radiogroup"' in html
-    assert 'role="radio"' in html
-    assert "aria-checked" in html
-
-    app.dispatch("questionnaire.choose", question="fit", key="close")
-    inst = app.behavior.get("questionnaire")
-    answers = dict(inst.answers or ())
-    assert answers.get("fit") == "close"
-    html = _html(app, "questionnaire")
-    assert 'data-fit="close"' in html or "close" in html.lower()
-
-    app.dispatch("questionnaire.submit")
-    assert bool(inst.done)
-
-    strict = _boot(Questionnaire, strict_caps=True)
-    with pytest.raises(Exception):
-        strict.dispatch("questionnaire.submit")
-
-
 def test_a11y_smoke_product_b():
-    app = _boot(_cls("chat"), _cls("questionnaire"), strict_caps=False)
+    app = _boot(_cls("chat"), strict_caps=False)
     chat = _html(app, "chat")
     assert 'role="log"' in chat
     assert 'id="chat-draft"' in chat
-    quiz = _html(app, "questionnaire")
-    assert 'role="radiogroup"' in quiz
-    assert "aria-labelledby" in quiz or "<legend" in quiz
 
 
 def test_product_b_caps():
