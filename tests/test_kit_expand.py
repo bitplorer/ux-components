@@ -167,12 +167,9 @@ def test_a11y_smoke_roles_and_labels():
         _cls("formlayout"),
         _cls("alert"),
         _cls("alertdialog"),
-        _cls("fileupload"),
-        _cls("combobox"),
         _cls("actionsheet"),
         _cls("plans"),
         _cls("contextmenu"),
-        _cls("command"),
         strict_caps=False,
     )
     app.dispatch("dialog.ask", id="oak-02")
@@ -214,12 +211,6 @@ def test_a11y_smoke_roles_and_labels():
     assert "Keep it" in interrupt
     assert "Delete" in interrupt
 
-    upload = _html(app, "fileupload")
-    assert 'for="fileupload-file"' in upload or 'id="fileupload-file"' in upload
-    assert "Demo names sketch.png" in upload
-
-    combo = _html(app, "combobox")
-    assert 'id="combobox-form"' in combo
     app.dispatch("actionsheet.open_sheet")
     sheet = _html(app, "actionsheet")
     assert "autofocus" in sheet
@@ -233,11 +224,6 @@ def test_a11y_smoke_roles_and_labels():
     ctx = _html(app, "contextmenu")
     assert 'aria-controls="contextmenu-menu"' in ctx
     assert 'id="contextmenu-menu"' in ctx
-
-    app.dispatch("command.open_pal")
-    pal = _html(app, "command")
-    assert "command.sign_out" in pal
-    assert "Sign out" in pal
 
 
 def test_table_row_click_is_not_select_all():

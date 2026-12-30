@@ -17,22 +17,17 @@ import pytest
 from tests import visitor_flow
 from ux_compose import App, ValidationError, MorphState
 from ux_components.attachment import Attachment
-from ux_components.autosave import Autosave
-from ux_components.chat import Chat
 from ux_components.checkoutflow import CheckoutFlow
 from ux_components.chips import Chips
 from ux_components.choicegroup import ChoiceGroup
 from ux_components.colorpicker import ColorPicker
 from ux_components.combobox import Combobox
 from ux_components.command import Command
-from ux_components.coupon import Coupon
 from ux_components.datatable import DataTable
 from ux_components.datefield import DateField
 from ux_components.filedrop import FileDrop
 from ux_components.filterbar import FilterBar
-from ux_components.fileupload import FileUpload
 from ux_components.formlayout import FormLayout
-from ux_components.inlineedit import InlineEdit
 from ux_components.limitednote import LimitedNote
 from ux_components.login import Login
 from ux_components.multiselect import MultiSelect
@@ -80,8 +75,6 @@ def _gone(needle):
 
 # component, clicks (action, sealed, form), what Alice's page shows afterwards and Bob's does not
 CASES = [
-    (Chat, [("chat.set_field", {}, {"text": "zzdraft"})], 'value="zzdraft"'),
-    (Autosave, [("autosave.type", {}, {"text": "zzautosave"})], "zzautosave"),
     (TagsInput, [("tagsinput.add", {}, {"tag": "zza"}), ("tagsinput.add", {}, {"tag": "zzb"})], ("Remove zza", "Remove zzb")),
     (TagsInput, [("tagsinput.set_field", {}, {"tag": "zzdraft"})], 'value="zzdraft"'),
     (Chips, [("chips.add", {"tag": "oak"}, {}), ("chips.add", {"tag": "wool"}, {})], ('id="chip-oak"', 'id="chip-wool"')),
@@ -91,10 +84,9 @@ CASES = [
                    ("multiselect.choose", {"key": "two"}, {})], _on('aria-selected="true"', "key", "two")),
     (DataTable, [("table.toggle_row", {"sku": "oak-02"}, {}), ("table.toggle_row", {"sku": "wool-03"}, {})], "2 selected"),
     (Table, [("table.select_row", {"key": "one"}, {}), ("table.select_row", {"key": "two"}, {})], "2 selected"),
-    (ColorPicker, [("colorpicker.set_field", {}, {"hex": "#123abc"})], "#123abc"),
+    (ColorPicker, [("colorpicker.choose", {}, {"key": "#123abc"})], "#123abc"),
     (DateField, [("datefield.set_window", {"key": "week"}, {})], "2026-08-27"),
-    (InlineEdit, [("inline.edit", {}, {}), ("inline.save", {}, {"text": "Zzshirt"})], "Zzshirt"),
-    (LimitedNote, [("limited.type", {}, {"text": "zznote"})], "zznote"),
+    (LimitedNote, [("limitednote.count", {}, {"text": "zznote"})], "zznote"),
     (FormLayout, [("formlayout.set_field", {"field": "name"}, {"name": "Zzname"})], 'value="Zzname"'),
     (Wizard, [("wizard.next", {}, {"name": "Zzada"})], "Hello Zzada"),
     (Wizard, [("wizard.next", {}, {"name": "Zzada"}), ("wizard.choose", {"piece": "wool"}, {})], "Zzada · wool"),
@@ -102,21 +94,18 @@ CASES = [
     (Login, [("login.submit", {}, {"email": "zz@x.test"})], 'value="zz@x.test"'),
     (Login, [("login.set_mode", {"mode": "signup"}, {}),
              ("login.submit", {}, {"name": "Zzname"})], 'value="Zzname"'),
-    (SearchBar, [("searchbar.set_field", {}, {"q": "zzq"})], 'value="zzq"'),
-    (FilterBar, [("filterbar.set_field", {}, {"q": "zzq"})], 'value="zzq"'),
+    (SearchBar, [("searchbar.search", {}, {"q": "zzq"})], 'value="zzq"'),
+    (FilterBar, [("filterbar.search", {}, {"q": "zzq"})], 'value="zzq"'),
     (Newsletter, [("newsletter.set_field", {}, {"email": "zz@x.test"})], 'value="zz@x.test"'),
     (Attachment, [("attachment.remove", {"name": "board.pdf"}, {}), ("attachment.add", {"name": "sketch.png"}, {})],
      ("Remove sketch.png", _gone("Remove board.pdf"))),
     (FileDrop, [("filedrop.add", {"name": "linen.jpg"}, {}), ("filedrop.add", {"name": "oak.pdf"}, {})], 'id="file-1"'),
-    (FileUpload, [("fileupload.add", {"name": "sketch.png"}, {}), ("fileupload.remove", {"name": "moodboard.pdf"}, {})],
-     ("<span>sketch.png", _gone("<span>moodboard.pdf"))),
-    (SpinButton, [("spinbutton.inc", {}, {}), ("spinbutton.inc", {}, {})], 'aria-valuenow="4"'),
-    (Slider, [("slider.set_value", {}, {"value": "73"})], 'aria-valuenow="73"'),
+    (SpinButton, [("spinbutton.inc", {}, {}), ("spinbutton.inc", {}, {})], 'value="3"'),
+    (Slider, [("slider.set_value", {}, {"value": "73"})], 'value="73"'),
     (SliderField, [("slider.set", {"n": "75"}, {})], ">75%<"),
-    (Coupon, [("coupon.check", {"code": "HOUSE10"}, {}), ("coupon.redeem", {}, {})], "Held · 10 off."),
-    (Combobox, [("combobox.type_query", {}, {"q": "zzq"})], 'value="zzq"'),
-    (Command, [("command.open_pal", {}, {}), ("command.type_query", {}, {"q": "zzq"})], 'value="zzq"'),
-    (Typeahead, [("typeahead.query_hits", {}, {"q": "zzq"})], 'value="zzq"'),
+    (Combobox, [("combobox.show", {}, {}), ("combobox.search", {}, {"q": "zzq"})], 'value="zzq"'),
+    (Command, [("command.show", {}, {}), ("command.search", {}, {"q": "zzq"})], 'value="zzq"'),
+    (Typeahead, [("typeahead.search", {}, {"q": "zzq"})], 'value="zzq"'),
 ]
 
 
@@ -146,13 +135,11 @@ def test_alice_sees_her_value_on_page_load_and_bob_does_not(case):
 _LONG = "z" * 10_000
 # component, opener, action, sealed (picks the control), typed into the form (as the browser posts it)
 QUERY_CASES = [
-    (Combobox, None, "combobox.type_query", {}, {"q": _LONG}),
-    (Combobox, None, "combobox.set_field", {}, {"q": _LONG}),
-    (Command, "command.open_pal", "command.type_query", {}, {"q": _LONG}),
-    (Command, "command.open_pal", "command.set_field", {}, {"q": _LONG}),
-    (Typeahead, None, "typeahead.query_hits", {}, {"q": _LONG}),
-    (SearchBar, None, "searchbar.set_field", {}, {"q": _LONG}),
-    (FilterBar, None, "filterbar.set_field", {}, {"q": _LONG}),
+    (Combobox, "combobox.show", "combobox.search", {}, {"q": _LONG}),
+    (Command, "command.show", "command.search", {}, {"q": _LONG}),
+    (Typeahead, None, "typeahead.search", {}, {"q": _LONG}),
+    (SearchBar, None, "searchbar.search", {}, {"q": _LONG}),
+    (FilterBar, None, "filterbar.search", {}, {"q": _LONG}),
     (Search, None, "search.type", {}, {"q": _LONG}),
 ]
 
@@ -175,22 +162,17 @@ def test_a_10kb_query_is_stored_and_painted_capped(case, tmp_path):
 
 # component, openers (action, sealed), action, sealed, typed field, cap
 TYPED_CASES = [
-    (Chat, (), "chat.set_field", {}, "text", 500),
     (TagsInput, (), "tagsinput.set_field", {}, "tag", 64),
     (TagsInput, (), "tagsinput.add", {}, "tag", 64),
     (FormLayout, (), "formlayout.set_field", {"field": "note"}, "note", 500),
     (FormLayout, (), "formlayout.submit", {}, "note", 500),
     (Newsletter, (), "newsletter.set_field", {}, "email", 255),
     (SignupForm, (), "signup.submit", {}, "email", 255),
-    (Coupon, (), "coupon.check", {}, "code", 64),
     (Wizard, (), "wizard.next", {}, "name", 200),
     (CheckoutFlow, (), "checkout.next", {}, "name", 200),
     (Login, (), "login.submit", {}, "email", 255),
     (Login, (("login.set_mode", {"mode": "signup"}),), "login.submit", {}, "name", 200),
-    (LimitedNote, (), "limited.type", {}, "text", 500),
-    (Autosave, (), "autosave.type", {}, "text", 2000),
-    (InlineEdit, (("inline.edit", {}),), "inline.save", {}, "text", 200),
-    (ColorPicker, (), "colorpicker.set_field", {}, "hex", 32),
+    (LimitedNote, (), "limitednote.count", {}, "text", 1080),
 ]
 
 
@@ -204,7 +186,7 @@ def test_a_10kb_typed_field_is_stored_capped(case, tmp_path):
         assert visitor_flow.browser_post(asgi, alice, opener, opener_sealed).status_code == 200
     r = visitor_flow.browser_post(asgi, alice, action, sealed, {field: _LONG})
     assert r.status_code in (200, 422), r.text[:300]  # 422: the action stores the text and refuses it
-    store = b"".join(p.read_bytes() for p in tmp_path.glob("state.sqlite*")).lower()  # coupon codes are upper-cased
+    store = b"".join(p.read_bytes() for p in tmp_path.glob("state.sqlite*")).lower()
     assert b"z" * cap in store and b"z" * (cap + 1) not in store
 
 

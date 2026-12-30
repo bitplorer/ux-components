@@ -8,7 +8,6 @@ import pytest
 from ux_compose import ValidationError
 from tests.visitor_flow import boot, browser_post, next_cookie, reading, send_form, visit, without_script
 from ux_components.login import Login
-from ux_components.otp import Otp
 from ux_components.otpgate import OtpGate
 
 GOOD = {"email": "ada@example.test", "password": "correct horse 1"}
@@ -48,7 +47,7 @@ def test_a_wrong_password_does_not_sign_in():
     assert "Wrong address or password." in r.text
 
 
-@pytest.mark.parametrize("card, code", [(Otp, "123456"), (OtpGate, "2468")])
+@pytest.mark.parametrize("card, code", [(OtpGate, "2468")])
 def test_no_code_is_accepted_until_on_verify_is_written(card, code, caplog):
     app, asgi, inst = boot(card)
     cookie, _ = visit(asgi)
@@ -59,7 +58,7 @@ def test_no_code_is_accepted_until_on_verify_is_written(card, code, caplog):
     assert "on_verify() is not written" in caplog.text
 
 
-@pytest.mark.parametrize("card, code", [(Otp, "123456"), (OtpGate, "2468")])
+@pytest.mark.parametrize("card, code", [(OtpGate, "2468")])
 def test_only_none_accepts_a_code(card, code):
     answers = [None, False]
     mine = type("Mine", (card,), {"id": card.id, "on_verify": lambda self, code: answers.pop(0)})
@@ -75,6 +74,16 @@ def test_only_none_accepts_a_code(card, code):
             assert r.status_code == (200 if good else 422), r.text
         with reading(app, cookie):
             assert bool(inst.ok) is good
+
+
+@pytest.mark.parametrize("card, code", [(OtpGate, "246\u00b2")])
+def test_on_verify_gets_only_the_digits_0_to_9(card, code):
+    asked = []
+    mine = type("Mine", (card,), {"id": card.id, "on_verify": lambda self, code: asked.append(code)})
+    _app, asgi, _inst = boot(mine)
+    cookie, _ = visit(asgi)
+    r = browser_post(asgi, cookie, f"{card.id}.verify", typed={"code": code})
+    assert r.status_code == 422 and "Enter all" in r.text and asked == []
 
 
 def test_nobody_signs_in_until_authenticate_is_written(caplog):

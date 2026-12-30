@@ -22,9 +22,9 @@ def test_a_choice_is_kept_and_on_change_gets_its_key():
     for old_page in ("start", "unknown"):  # nothing to do: it paints, and the app hears nothing
         assert 'id="resizable"' in str(app.dispatch("resizable.choose", key=old_page))
     assert mine.value == "start" and got == ["start"]
-    assert mine.__render__().count('aria-checked="true"') == 1
+    assert mine.__render__().count(' checked="checked"') == 1
 
 
 def test_the_choices_are_a_named_group():
     page = page_of(Resizable)
-    assert 'role="radiogroup"' in page and 'aria-label="Widths"' in page and page.count('role="radio"') == 3
+    assert 'role="radiogroup"' in page and 'aria-label="Widths"' in page and page.count('type="radio"') == 3

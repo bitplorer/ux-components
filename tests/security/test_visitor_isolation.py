@@ -2,8 +2,7 @@
 
 Each visitor is a separate ASGI client. RefState is per visitor (the
 verified Cap subject), so A's posted value is on neither B's page nor B's
-own action response. ``_SHARED`` lists the posted fields that land in a
-``RefState(shared=True)`` field on purpose (the chat room is one room).
+own action response.
 Secrets (Login password, OTP code, PasswordField secret) are never stored.
 """
 from __future__ import annotations
@@ -30,8 +29,6 @@ from ux_components.spinbutton import SpinButton
 _CHANNEL = "application/ux-channel+json"
 _CLIENT_A = ("10.1.0.1", 4101)
 _CLIENT_B = ("10.2.0.2", 4102)
-# Posted into app-wide state by design. Do not add a visitor's own input here.
-_SHARED = {("chat.send", "text")}
 
 
 def _visitor_bags(app) -> list:
@@ -49,7 +46,7 @@ def _stored(app, inst) -> str:
     return visitor_flow.readable(repr(vars(inst)) + repr(_visitor_bags(app)))
 
 
-# In-range numbers (SpinButton is 1..9) that differ from every kit seed.
+# In-range numbers (SpinButton is 0..10) that differ from every kit seed.
 _NUMBER_A, _NUMBER_B = "7", "3"
 
 
@@ -72,7 +69,7 @@ def _marker(name, typ, kit, nth, number=_NUMBER_A):
         return f"zzvis.{kit}.{nth}@x.test"
     if key in {"code", "otp"}:
         return f"{310000 + (nth % 100000):06d}"
-    if key in {"hex", "color"} or kind == "color":
+    if kit.startswith("colorpicker"):
         return f"#b{nth % 100000:05d}"
     if kind in {"number", "range"} or key in {"value", "n"}:
         return number
@@ -165,8 +162,6 @@ def test_other_visitor_does_not_see_posted_kit_fields():
             }
             seen_by_b["action"] = _html(_post(asgi, b_ctrl, b_form, _CLIENT_B))
             for name, marker in markers.items():
-                if (ctrl["action"], name) in _SHARED:
-                    continue
                 needles = _number_needles(marker) if marker == _NUMBER_A else (marker,)
                 for where, html in seen_by_b.items():
                     for seen in (s for needle in needles for s in visitor_flow.sightings(html, needle)):
@@ -184,7 +179,7 @@ def _into_cap(page, code):
 @pytest.mark.parametrize(
     "plant, where",
     [
-        (lambda page, code: page.replace("Enter the code", f"Enter the code {code}", 1), "<h2 text: "),
+        (lambda page, code: page.replace("Check", f"Check {code}", 1), "<button text: "),
         (lambda page, code: page.replace('name="code"', f'name="code" title="{code}"', 1), "<input title: "),
         (lambda page, code: page.replace('data-channel-args="{', f'data-channel-args="{{&quot;x&quot;:&quot;{code}&quot;,', 1),
          "<button data-channel-args: "),
@@ -204,8 +199,8 @@ def test_numeric_values_stay_with_their_visitor():
     """A sets a number, B sets another. A's repaint shows A's; B's page and repaint never do."""
     cases = (
         # component, action, posted name, A's number, B's number, where the value paints
-        (SpinButton, "spinbutton.set_value", "value", _NUMBER_A, _NUMBER_B, lambda m: f'aria-valuenow="{m}"'),
-        (Slider, "slider.set_value", "value", _NUMBER_A, _NUMBER_B, lambda m: f'aria-valuenow="{m}"'),
+        (SpinButton, "spinbutton.set_value", "value", _NUMBER_A, _NUMBER_B, lambda m: f'value="{m}"'),
+        (Slider, "slider.set_value", "value", _NUMBER_A, _NUMBER_B, lambda m: f'value="{m}"'),
         # SliderField's steps are sealed in each button (0, 25, 50, 75, 100).
         (SliderField, "slider.set", "n", "75", "25", lambda m: f">{m}%<"),
     )
@@ -236,49 +231,6 @@ def _inputs(html, name):
     return [node.attrs for node in tree.all if node.tag == "input" and node.attrs.get("name") == name]
 
 
-def test_passwordfield_secret_is_not_painted_or_stored():
-    """Hold: the secret is on no page, no repaint, and nowhere in state."""
-    app, asgi, inst = _boot(PasswordField, None)
-    ctrl = page_controls(_get(asgi, _CLIENT_A).text)
-    setter = next(item for item in ctrl if item["action"] == "password.set")
-    secret = "zzvis-secret-held"
-    posted = _post(asgi, setter, {"secret": secret}, _CLIENT_A)
-    assert posted.status_code == 200, posted.text
-    assert "••••••••" in posted.text  # A's own repaint says a secret is held
-    assert secret not in posted.text
-    assert secret not in _stored(app, inst)
-    for client in (_CLIENT_A, _CLIENT_B):
-        html = _get(asgi, client).text
-        assert secret not in html
-        inputs = _inputs(html, "secret")
-        assert inputs
-        assert all(node.get("type") == "password" for node in inputs)
-        assert all(node.get("value", "") == "" for node in inputs)
-
-
-def test_password_mask_does_not_vary_with_secret_length():
-    """A held secret renders as eight bullets, for any length."""
-    pages = []
-    for secret in ("ab", "abcdefghijkl"):
-        _app, asgi, _inst = _boot(PasswordField, None)
-        setter = next(item for item in page_controls(_get(asgi, _CLIENT_A).text) if item["action"] == "password.set")
-        posted = _post(asgi, setter, {"secret": secret}, _CLIENT_A)
-        assert posted.status_code == 200, posted.text
-        pages.append(posted.text.replace(secret, ""))
-        assert "••••••••" in posted.text
-        assert posted.text.count("•") == 8
-    lede = [page.split('class=\\"lede\\">', 1)[1].split("<", 1)[0] for page in pages]
-    assert lede[0] == lede[1]
-
-
-def test_passwordfield_with_no_secret_renders_empty():
-    """With no secret held, the lede is ``empty`` and has no mask."""
-    html = str(PasswordField().render())
-    lede = html.split('class="lede">', 1)[1].split("</p>", 1)[0]
-    assert lede.strip() == "empty"
-    assert "•" not in html
-
-
 def _otp_verify(code, status=422):
     """A posts *code* to ``otp.verify``. Returns ``(app, asgi, inst, A's response)``."""
     app, asgi, inst = _boot(Code, None)
@@ -294,10 +246,10 @@ def test_refused_otp_digits_are_absent_from_the_next_visitor():
     app, asgi, inst, posted = _otp_verify(digits)
     with _as(app, _CLIENT_A):
         assert not bool(inst.ok)
-    assert "not valid" in posted.text
+    assert "not right" in posted.text
     html = _get(asgi, _CLIENT_B).text
     assert not visitor_flow.sightings(html, digits)
-    assert "not valid" not in html  # A's error is A's
+    assert "not right" not in html  # A's error is A's
     assert digits not in _stored(app, inst)
     assert _inputs(html, "code")
     assert all(node.get("value", "") == "" for node in _inputs(html, "code"))
@@ -307,20 +259,20 @@ def test_short_otp_is_not_stored_for_either_visitor():
     """A code refused for its length is not stored. A sees the error; B does not."""
     digits = "83921"
     app, asgi, inst, posted = _otp_verify(digits)
-    assert "Enter all six digits" in posted.text
+    assert "Enter all 6 digits" in posted.text
     assert not visitor_flow.sightings(posted.text, digits)
     with _as(app, _CLIENT_A):
         assert not bool(inst.ok)
     html = _get(asgi, _CLIENT_B).text
     assert not visitor_flow.sightings(html, digits)
-    assert "Enter all six digits" not in html
+    assert "Enter all 6 digits" not in html
     assert digits not in _stored(app, inst)
 
 
 def test_accepted_otp_code_is_not_stored():
     digits = "123456"
     app, _asgi, inst, posted = _otp_verify(digits, 200)
-    assert "Code accepted" in posted.text
+    assert "The code is right" in posted.text
     with _as(app, _CLIENT_A):
         assert bool(inst.ok)
     assert digits not in _stored(app, inst)

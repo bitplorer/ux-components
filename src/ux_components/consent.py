@@ -95,7 +95,9 @@ class Consent(Component):
     @action
     def show(self, on: bool = True):
         self.open = on
-        return self._painted(f"item-{self.items[0][0]}" if on or not self.value else "again")
+        # The answer that is kept: a second quick press must not give another one.
+        now = self.value if self.value in {key for key, _ in self.items} else self.items[0][0]
+        return self._painted(f"item-{now}" if on or not self.value else "again")
 
     @action
     def choose(self, key: str = ""):

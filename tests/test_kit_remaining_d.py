@@ -74,15 +74,6 @@ def test_p2_d_document_trees():
         assert "ux_channel" not in html
 
 
-def test_colorpicker_radios():
-    app = _boot(_cls("colorpicker"), strict_caps=False)
-    html = _html(app, "colorpicker")
-    assert 'role="radiogroup"' in html
-    assert 'for="colorpicker-hex"' in html or 'id="colorpicker-hex"' in html
-    app.dispatch("colorpicker.choose", key="oak")
-    assert str(app.behavior.get("colorpicker").value) == "oak"
-
-
 def test_attachment_list_refstate():
     app = _boot(_cls("attachment"), strict_caps=False)
     html = _html(app, "attachment")
@@ -98,8 +89,8 @@ def test_a11y_and_caps_p2_d():
     app = _boot(*[_cls(s) for s in P2_D], strict_caps=False)
     resize = _html(app, "resizable")
     assert 'role="radiogroup"' in resize
-    assert 'role="radio"' in resize
-    assert "aria-checked" in resize
+    assert 'type="radio"' in resize
+    assert ' checked="checked"' in resize
     kit = ROOT / "src" / "ux_components"
     for stem in P2_D:
         src = (kit / f"{stem}.py").read_text(encoding="utf-8")

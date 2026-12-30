@@ -1,4 +1,4 @@
-"""In a real browser: the arrow keys in MultiSelect, where the focus goes in Consent, and what CopyClip says."""
+"""In a real browser: the arrow keys in MultiSelect and Combobox, where the focus goes in Consent, and what CopyClip says."""
 
 import threading
 
@@ -8,6 +8,7 @@ from fastapi.responses import HTMLResponse
 
 from tests.chrome import Chrome, free_port, wait_for
 from tests.visitor_flow import boot
+from ux_components.combobox import Combobox
 from ux_components.consent import Consent
 from ux_components.copyclip import CopyClip
 from ux_components.multiselect import MultiSelect
@@ -72,9 +73,23 @@ def test_two_quick_ticks_with_the_keys(open_page):
     assert chrome.evaluate(FOCUS) == "multiselect-item-two"
 
 
+def test_the_field_of_a_combobox_has_the_focus_and_the_arrows_move_in_its_list(open_page):
+    items = (("one", "One"), ("two", "Two"), ("three", "Three"))
+    chrome = open_page(Combobox(items=items))
+    chrome.evaluate("document.querySelector('#combobox-trigger').focus()")
+    _enter(chrome)
+    wait_for(chrome, f"{FOCUS} === 'combobox-text'")
+    chrome.evaluate("document.querySelector('#combobox [role=option]').focus()")
+    _key(chrome, "ArrowDown", 40)
+    assert chrome.evaluate("document.activeElement.textContent.trim()") == "Two"
+    _enter(chrome)
+    wait_for(chrome, f"{FOCUS} === 'combobox-trigger' && !document.querySelector('#combobox-panel')")
+    assert "Two" in chrome.evaluate("document.activeElement.textContent")
+
+
 def test_the_focus_goes_to_the_button_in_place_of_the_pressed_one(open_page):
     chrome = open_page(Consent())
-    for pressed, then in (("item-needed", "again"), ("again", "item-all")):
+    for pressed, then in (("item-needed", "again"), ("again", "item-needed")):
         chrome.evaluate(f"document.querySelector('#consent-{pressed}').focus()")
         _enter(chrome)
         wait_for(chrome, f"{FOCUS} === 'consent-{then}'")

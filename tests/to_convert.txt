@@ -13,29 +13,12 @@ pages
 planes
 
 # Batch 8: forms
-colorpicker
-fileupload
-filterbar
 formlayout
 login
 newsletter
-otp
-searchbar
-slider
-spinbutton
 
 # Batch 9: forms
-autosave
-chat
 checkoutflow
-combobox
-command
-comments
-coupon
-inlineedit
-limitednote
-passwordfield
-typeahead
 wizard
 
 # Doubles of another component. The owner decides, no batch touches them

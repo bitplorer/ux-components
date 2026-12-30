@@ -94,6 +94,14 @@ def test_a_list_of_tabs_or_menu_items_has_its_keys(stem):
 
 
 @each
+def test_no_role_promises_keys_that_nobody_handles(stem):
+    """``radios()`` has the keys of the browser. The others have none here: take a table, a list, or an ``<input>``."""
+    tags = [{word.arg: word.value for word in node.keywords} for node in ast.walk(_tree(stem)) if isinstance(node, ast.Call)]
+    roles = {tag["role"].value for tag in tags if isinstance(tag.get("role"), ast.Constant)}
+    assert not roles & {"radio", "grid", "gridcell", "treegrid", "tree", "treeitem", "feed", "slider", "spinbutton"}
+
+
+@each
 def test_its_inputs_are_in_the_constructor(stem):
     cls = _class(stem)
     inputs = inspect.signature(cls).parameters
@@ -140,6 +148,16 @@ def test_a_key_does_not_take_the_id_of_another_part(component):
 
 
 @each
+def test_a_field_that_keeps_its_text_is_in_a_form_with_an_id(stem):
+    """Without the id Channel only warns, and the text that was typed is gone."""
+    component = _class(stem)()
+    if getattr(component, "open", None) is False:
+        component.open = True
+    for form in re.findall(r"<form\b.*?</form>", component.__render__(), re.S):
+        assert "data-ux-keep-value" not in form or re.match(r'<form[^>]*\sid="', form)
+
+
+@each
 def test_a_wrong_name_and_a_render_input_fail(stem):
     cls = _class(stem)
     with pytest.raises(TypeError, match="unexpected keyword argument 'itmes'"):
@@ -156,6 +174,9 @@ def test_it_has_a_test_of_its_own_that_checks_all_inputs(stem):
     for name in inspect.signature(_class(stem)).parameters:
         assert not name.startswith("on_") or name in text, f"{name} has no test"
 
+
+# What a visitor types where neither "zz" nor the value of the page gets as far as ``on_...``.
+TYPED = {"otp": {"code": "123456"}, "passwordfield": {"password": "analytical 1"}, "slider": {"value": 7}}
 
 # sign_in() and sign_out() need the request of a visitor, and run after ``on_...``.
 REFUSED = (ValidationError, RuntimeError)
@@ -256,9 +277,12 @@ def test_what_the_app_refuses_is_not_kept(stem):
         return app, component, got
 
     closed = getattr(_heard(stem)[1], "open", None) is False
-    for first in [None, *["open"][:closed], *_buttons(_heard(stem)[1], all=True)]:
+    buttons = [*_buttons(_heard(stem)[1], all=True)]
+    filled = [(action, {name: value or "zz" for name, value in given.items()}) for action, given in buttons if "" in given.values()]
+    for first in [None, *["open"][:closed], *buttons, *filled]:
         sent = [*_buttons(after(first)[1], all=True)]
         typed = [(action, {name: value or "zz" for name, value in given.items()}) for action, given in sent if "" in given.values()]
+        typed += [(action, given | TYPED[stem]) for action, given in sent if TYPED.get(stem, {}).keys() & given]
         for action, given in sent + typed:
             app, component, got = after(first)
             before, calls = _state(component), len(got)
