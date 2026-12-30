@@ -138,7 +138,7 @@ class Dialog(Component):
     @action
     def ask(self, id: str = ""):
         if len(id) > 200:
-            return None  # cut, it would be another id
+            return update_with(self)  # cut, it would be another id
         self.target = id
         self.open = True
         return update_with(self, self._chrome().open_plan())
@@ -147,6 +147,7 @@ class Dialog(Component):
     def cancel(self):
         self.open = False
         self.target = ""
+        return update_with(self)
 
     @action(caps=("items.delete",))
     def confirm(self, id: str = ""):

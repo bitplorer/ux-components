@@ -139,7 +139,7 @@ class Table(Component):
     def _row(self, key: str, cells: Sequence[Content], on: bool):
         name = cells[0] if cells and isinstance(cells[0], str) else key
         return tr(
-            td(self._check(on, f"{self.select_label} {name}", bind(self.toggle_row, key=key))),
+            td(self._check(on, f"{self.select_label} {name}", bind(self.select_row, key=key, on=not on))),
             *(td(cell, className=self.class_cell) for cell in cells),
             id=f"{self.id}-{key}",
             className=self.class_row,
@@ -149,7 +149,8 @@ class Table(Component):
     def render(self):
         rows = self._rows()
         chosen = self._selected(rows)
-        every = self._check(bool(rows) and len(chosen) == len(rows), self.select_all_label, bind(self.toggle_all))
+        every = bool(rows) and len(chosen) == len(rows)
+        all_rows = self._check(every, self.select_all_label, bind(self.select_all, on=not every))
         body = [self._row(key, cells, key in chosen) for key, cells in rows]
         nothing = tr(td(self.empty, className=self.class_cell, colspan=str(len(self.columns) + 1)))
         return div(
@@ -165,7 +166,7 @@ class Table(Component):
                 className="flex flex-wrap items-center justify-between gap-3 text-sm",
             ),
             table(
-                thead(tr(th(every, scope="col"), *(self._head(key, heading) for key, heading in self.columns))),
+                thead(tr(th(all_rows, scope="col"), *(self._head(key, heading) for key, heading in self.columns))),
                 tbody(*(body or [nothing])),
                 className=self.class_table,
                 aria_label=self.label,
@@ -179,20 +180,19 @@ class Table(Component):
     def sort_by(self, key: str = ""):
         if key in {known for known, _ in self.columns}:
             self.sort = key
+        return update_with(self)
 
     @action
-    def toggle_row(self, key: str = ""):
+    def select_row(self, key: str = "", on: bool = True):
         rows = self._rows()
-        chosen = self._selected(rows)
-        if key in chosen:
-            self.selected = tuple(other for other in chosen if other != key)
-        elif key in {known for known, _ in rows}:
-            self.selected = (*chosen, key)
+        chosen = {*self._selected(rows), key} if on else {*self._selected(rows)} - {key}
+        self.selected = tuple(known for known, _ in rows if known in chosen)
+        return update_with(self)
 
     @action
-    def toggle_all(self):
-        rows = self._rows()
-        self.selected = () if len(self._selected(rows)) == len(rows) else tuple(key for key, _ in rows)
+    def select_all(self, on: bool = True):
+        self.selected = tuple(key for key, _ in self._rows()) if on else ()
+        return update_with(self)
 
     @action(caps=("items.archive",))
     def archive(self, shown: str = ""):

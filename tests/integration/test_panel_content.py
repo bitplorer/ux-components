@@ -59,7 +59,7 @@ class Name(Component):
 PANELS = {
     Dialog: ("ask", {"ask", "cancel"}),
     Sheet: ("open_sheet", {"open_sheet", "close"}),
-    Popover: ("toggle", {"toggle"}),
+    Popover: ("show", {"show"}),
     HoverCard: ("toggle", {"toggle"}),
     Card: (None, set()),
 }

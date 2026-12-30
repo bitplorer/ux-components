@@ -97,7 +97,7 @@ CATALOG: dict[str, KitEntry] = {
         "module": "ux_components.table",
         "stem": "table",
         "exports": ["Table"],
-        "description": "Sort key MorphState, selection RefState. Row checkbox is focusable; bind is on the checkbox, not the row. Header toggle_all is not a row click. Archive is a Cap.",
+        "description": "Sort key MorphState, selection RefState. Row checkbox is focusable; bind is on the checkbox, not the row. Header select_all is not a row click. Archive is a Cap.",
         "css": False,
         "page": True,
     },

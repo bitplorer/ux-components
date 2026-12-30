@@ -6,7 +6,7 @@ A11y: a group named ``label``. A screen reader says the new number.
 
 from collections.abc import Callable, Mapping
 
-from ux_compose import Component, Content, MorphState, action, bind, button, div, notify, span
+from ux_compose import Component, Content, MorphState, action, bind, button, div, notify, span, update_with
 
 
 class Counter(Component):
@@ -63,16 +63,21 @@ class Counter(Component):
         )
 
     def _set(self, value: int):
-        self.value = value if self.minimum is None else max(self.minimum, value)
-        said = self.on_change(self.value) if self.on_change else None
+        value = value if self.minimum is None else max(self.minimum, value)
+        if value == self.value:
+            return update_with(self)
+        said = self.on_change(value) if self.on_change else None
+        self.value = value
         return notify(said) if said else None
 
     @action
     def inc(self):
+        """Each press counts."""
         return self._set(self.value + self.step)
 
     @action
     def dec(self):
+        """Each press counts."""
         return self._set(self.value - self.step)
 
     @action(caps=("admin.reset",))

@@ -7,7 +7,7 @@ A11y (APG Disclosure): the button says if the panel is open and which one it is.
 
 from collections.abc import Mapping
 
-from ux_compose import Component, Content, MorphState, action, bind, button, div, h2
+from ux_compose import Component, Content, MorphState, action, bind, button, div, h2, update_with
 
 
 class Popover(Component):
@@ -56,7 +56,7 @@ class Popover(Component):
                 aria_expanded="true" if self.open else "false",
                 aria_haspopup="dialog",
                 aria_controls=panel_id,
-                **bind(self.toggle),
+                **bind(self.show, on=not self.open),
             ),
             div(
                 h2(self.title, id=title_id, className=self.class_title),
@@ -73,5 +73,6 @@ class Popover(Component):
         )
 
     @action
-    def toggle(self):
-        self.open = not self.open
+    def show(self, on: bool = True):
+        self.open = on
+        return update_with(self)

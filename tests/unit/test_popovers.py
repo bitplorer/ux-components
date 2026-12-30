@@ -21,14 +21,14 @@ from ux_components.tooltip import Tooltip
 KIT = {
     ContextMenu: ("open_menu", {}),
     DatePicker: ("toggle", {}),
-    Dropdown: ("toggle", {}),
-    Fab: ("toggle", {}),
+    Dropdown: ("show", {}),
+    Fab: ("show", {}),
     HoverCard: ("toggle", {}),
     Menubar: ("open_menu", {"key": "two"}),
     MultiSelect: ("toggle_open", {}),
-    Popover: ("toggle", {}),
+    Popover: ("show", {}),
     Select: ("toggle", {}),
-    Tooltip: ("toggle", {}),
+    Tooltip: ("show", {}),
 }
 
 
@@ -61,7 +61,8 @@ def test_the_open_panel(widget):
     assert "keydown.escape" not in html and "fixed inset-0" not in html
 
     # What the opener runs now closes it, with and without the script.
-    app.dispatch(re.search('data-channel-action="([^"]+)"', opener)[1], **args)
+    off = {"on": False} if 'data-ux-arg-on="False"' in opener else {}
+    app.dispatch(re.search('data-channel-action="([^"]+)"', opener)[1], **args, **off)
     html = str(unit.render())
     assert _open_panels(html) == []
     assert 'aria-expanded="false"' in _tag(html, f' id="{opener_id}"')

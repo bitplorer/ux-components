@@ -7,7 +7,7 @@ from one option to the next. Escape or a click outside closes the list.
 
 from collections.abc import Callable, Mapping, Sequence
 
-from ux_compose import Component, Content, MorphState, action, bind, button, div, notify, span
+from ux_compose import Component, Content, MorphState, action, bind, button, div, notify, span, update_with
 
 
 class Dropdown(Component):
@@ -43,8 +43,8 @@ class Dropdown(Component):
         """``items``: (key, what the option shows). ``value``: the key each visitor starts with, ``""`` for none.
 
         ``label`` names the list, and stands on the button while nothing is chosen.
-        ``on_change(key)`` runs after a choice, with a key of ``items``. It needs no Cap. A text that it
-        returns is shown as a notice.
+        ``on_change(key)`` runs before a new choice is kept, with a key of ``items``. It needs no Cap, and refuses with a
+        ``ValidationError``. A text that it returns is shown as a notice.
         """
         super().__init__(id=id)
         self.items = items
@@ -82,7 +82,7 @@ class Dropdown(Component):
                 aria_expanded="true" if self.open else "false",
                 aria_haspopup="listbox",
                 aria_controls=menu_id,
-                **bind(self.toggle),
+                **bind(self.show, on=not self.open),
             ),
             div(
                 *options,
@@ -98,14 +98,15 @@ class Dropdown(Component):
         )
 
     @action
-    def toggle(self):
-        self.open = not self.open
+    def show(self, on: bool = True):
+        self.open = on
+        return update_with(self)
 
     @action
     def choose(self, key: str = ""):
         if key not in {known for known, _ in self.items}:
-            return None
+            return update_with(self)
+        said = self.on_change(key) if self.on_change and key != self.value else None
         self.open = False
         self.value = key
-        said = self.on_change(key) if self.on_change else None
-        return notify(said) if said else None
+        return update_with(self, extra_ops=[notify(said)] if said else None)

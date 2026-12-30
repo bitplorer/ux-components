@@ -7,7 +7,7 @@ from ux_compose import App
 def test_inputs():
     check_inputs(
         Table,
-        lambda app, table: table.rows and app.dispatch("table.toggle_row", key="two"),
+        lambda app, table: table.rows and app.dispatch("table.select_row", key="two"),
         columns=lambda x: {"columns": [("name", x)], "rows": [("two", ("Two",))]},
         rows=lambda x: {"rows": [("two", (x, "1"))]},
         sort=lambda x: {"sort": "name"},
@@ -20,10 +20,10 @@ def test_on_archive_gets_the_selected_keys_of_this_visitor():
     app = App.boot("table", strict_caps=False)
     table = Table(on_archive=lambda keys: got.append(keys) or "Archived")
     app.add(table)
-    app.dispatch("table.toggle_row", key="two")
-    app.dispatch("table.toggle_row", key="unknown")
+    app.dispatch("table.select_row", key="two")
+    app.dispatch("table.select_row", key="unknown")
     old = browser_intent(table.__render__(), "table.archive")["args"]
-    app.dispatch("table.toggle_row", key="one")
+    app.dispatch("table.select_row", key="one")
     assert "This has changed" in str(app.dispatch("table.archive", **old)) and got == []
     new = browser_intent(table.__render__(), "table.archive")["args"]
     assert "Archived" in str(app.dispatch("table.archive", **new)) and got == [("one", "two")]

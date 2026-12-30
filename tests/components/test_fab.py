@@ -4,7 +4,7 @@ from ux_compose import App
 
 
 def _open(app, component):
-    app.dispatch(f"{component.id}.toggle")
+    app.dispatch(f"{component.id}.show")
 
 
 def test_inputs():

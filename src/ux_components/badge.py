@@ -6,7 +6,7 @@ A11y: a group named ``label``. The chosen chip has ``aria-pressed="true"``.
 
 from collections.abc import Callable, Mapping, Sequence
 
-from ux_compose import Component, Content, MorphState, action, bind, button, div, notify
+from ux_compose import Component, Content, MorphState, action, bind, button, div, notify, update_with
 
 
 class Badge(Component):
@@ -30,7 +30,8 @@ class Badge(Component):
     ) -> None:
         """``items``: (key, what the chip shows). ``value``: the key each visitor starts with, ``""`` for none.
 
-        ``on_change(key)`` runs after a choice, which needs no Cap. A text that it returns is shown as a notice.
+        ``on_change(key)`` runs before the choice is kept. It needs no Cap, and refuses with a ``ValidationError``.
+        A text that it returns is shown as a notice.
         """
         super().__init__(id=id)
         self.items = items
@@ -56,8 +57,8 @@ class Badge(Component):
 
     @action
     def choose(self, key: str = ""):
-        if key not in {known for known, _ in self.items}:
-            return None
-        self.value = key
+        if key == self.value or key not in {known for known, _ in self.items}:
+            return update_with(self)
         said = self.on_change(key) if self.on_change else None
+        self.value = key
         return notify(said) if said else None

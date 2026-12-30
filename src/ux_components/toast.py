@@ -8,7 +8,7 @@ A11y: a live region, so a screen reader says a new message. It does not take the
 
 from collections.abc import Mapping, Sequence
 
-from ux_compose import Component, MorphState, action, bind, button, li, span, ul
+from ux_compose import Component, MorphState, action, bind, button, li, span, ul, update_with
 
 
 class Toast(Component):
@@ -78,8 +78,9 @@ class Toast(Component):
 
     @action
     def push(self, message: str = ""):
+        """Each press counts."""
         if not message:
-            return
+            return update_with(self)
         items = [*self.items, [str(self.count), message[:200]]]
         self.items = items[max(0, len(items) - self.max_items):]
         self.count += 1
@@ -87,7 +88,9 @@ class Toast(Component):
     @action
     def dismiss(self, id: str = ""):
         self.items = [row for row in self.items if row[0] != id]
+        return update_with(self)
 
     @action
     def clear(self):
         self.items = []
+        return update_with(self)

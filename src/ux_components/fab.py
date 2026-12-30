@@ -68,7 +68,7 @@ class Fab(Component):
                 aria_haspopup="menu",
                 aria_expanded="true" if self.open else "false",
                 aria_controls=menu_id,
-                **bind(self.toggle),
+                **bind(self.show, on=not self.open),
             ),
             div(
                 *rows,
@@ -84,14 +84,13 @@ class Fab(Component):
         )
 
     @action
-    def toggle(self):
-        self.open = not self.open
+    def show(self, on: bool = True):
+        self.open = on
+        return update_with(self)
 
     @action
     def run(self, key: str = ""):
-        if key not in {known for known, _ in self.items}:
-            return None
-        if not self.open:
+        if not self.open or key not in {known for known, _ in self.items}:
             return update_with(self)  # this page still has it open
         if self.on_run is None:
             return notify("Not set up yet, so nothing was done.")

@@ -7,7 +7,7 @@ Escape closes it.
 
 from collections.abc import Mapping
 
-from ux_compose import Component, Content, MorphState, action, bind, button, div, span
+from ux_compose import Component, Content, MorphState, action, bind, button, div, span, update_with
 
 
 class Tooltip(Component):
@@ -49,7 +49,7 @@ class Tooltip(Component):
                 aria_describedby=body_id,
                 aria_expanded="true" if self.open else "false",
                 aria_controls=body_id,
-                **bind(self.toggle),
+                **bind(self.show, on=not self.open),
             ),
             span(
                 self.body,
@@ -65,5 +65,6 @@ class Tooltip(Component):
         )
 
     @action
-    def toggle(self):
-        self.open = not self.open
+    def show(self, on: bool = True):
+        self.open = on
+        return update_with(self)

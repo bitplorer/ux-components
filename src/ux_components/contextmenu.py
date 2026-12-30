@@ -87,16 +87,16 @@ class ContextMenu(Component):
     @action
     def open_menu(self):
         self.open = True
+        return update_with(self)
 
     @action
     def close(self):
         self.open = False
+        return update_with(self)
 
     @action
     def run(self, key: str = ""):
-        if key not in {known for known, _ in self.items}:
-            return None
-        if not self.open:
+        if not self.open or key not in {known for known, _ in self.items}:
             return update_with(self)  # this page still has it open
         if self.on_run is None:
             return notify("Not set up yet, so nothing was done.")

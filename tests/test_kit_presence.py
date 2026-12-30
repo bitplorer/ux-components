@@ -172,14 +172,14 @@ def test_table_sort_select_archive():
     html = _html(app, "table")
     assert html.index("Pourer") < html.index("Serving board") < html.index("Work shirt")  # 9, 72, 110
     assert html.count('aria-sort="ascending"') == 1
-    app.dispatch("table.toggle_row", key="oak")
+    app.dispatch("table.select_row", key="oak")
     inst = app.behavior.get("table")
     assert tuple(inst.selected) == ("oak",)
-    app.dispatch("table.toggle_all")
+    app.dispatch("table.select_all")
     assert set(inst.selected) == set(pieces)
-    app.dispatch("table.toggle_all")
+    app.dispatch("table.select_all", on=False)
     assert tuple(inst.selected) == ()
-    app.dispatch("table.toggle_row", key="oak")
+    app.dispatch("table.select_row", key="oak")
     assert "Archived 1" in str(app.dispatch("table.archive", shown="['oak']"))
     html = _html(app, "table")
     assert "Serving board" not in html

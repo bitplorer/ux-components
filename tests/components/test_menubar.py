@@ -17,6 +17,18 @@ def test_one_menu_is_open_and_its_button_names_it():
     assert 'aria-labelledby="menubar-two"' in page and "Third" in page and "First" not in page
 
 
+def test_the_button_of_an_open_menu_closes_only_that_one():
+    app = App.boot("menubar", strict_caps=False)
+    bar = Menubar()
+    app.add(bar)
+    _open(app, bar)
+    app.dispatch("menubar.open_menu", key="two", on=False)  # an old page
+    assert bar.open == "one"
+    for _ in range(2):
+        app.dispatch("menubar.open_menu", key="one", on=False)
+        assert bar.open == ""
+
+
 def test_on_run_gets_the_menu_and_its_item_and_without_it_nothing_is_done():
     got = []
     app = App.boot("menubar", strict_caps=False)

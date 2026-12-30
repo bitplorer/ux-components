@@ -116,7 +116,7 @@ class Sheet(Component):
     @action
     def open_sheet(self, which: str = ""):
         if len(which) > 200:
-            return None  # cut, it would name another thing
+            return update_with(self)  # cut, it would name another thing
         self.which = which
         self.open = True
         return update_with(self, self._chrome().open_plan())
@@ -125,3 +125,4 @@ class Sheet(Component):
     def close(self):
         self.open = False
         self.which = ""
+        return update_with(self)

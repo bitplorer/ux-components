@@ -52,10 +52,10 @@ class Badge(Component):
 
     @action
     def choose(self, key: str = ""):
-        if key not in {known for known, _ in self.items}:
-            return None
-        self.value = key
+        if key == self.value or key not in {known for known, _ in self.items}:
+            return update_with(self)
         said = self.on_change(key) if self.on_change else None
+        self.value = key
         return notify(said) if said else None
 ```
 
@@ -68,21 +68,29 @@ The outer tag always has these three: `id`, `className=self.class_name` and `**s
   it is, also an empty list.
 - **`Content`** is the type of what is shown: a text, a tag or a component. A text is escaped. What goes into an attribute, such as
   `aria-label`, is `str`. So `label` is `str` in Badge and `Content` in TagsInput, where it is a `<label>`.
+  What one paint shows in several places, such as a separator, is `str` too: a tag can stand in one place only.
 - **Data of the app** (orders, comments, stock) is an input. If it changes, or is not the same for everybody, the app gives a
   function, `rows=my_rows`. It runs at each paint, since one object serves all visitors. For a list, `rows() if callable(rows) else rows`.
   For a `Content`, `isroutine(title)`: a tag is callable too.
 - **`on_...`** does the work of the app. Without it, say that nothing was done; never a success. If it gets an id from the request,
   the docstring says that the app has to check it. An input that is a function and gets such an id has to check it too. The docstring
   also says which Cap the action needs, or that it needs none: then every visitor can run it. To refuse, `on_...` raises
-  `ValidationError("...", fields={...})`, and the `post_form` shows it. A plain button has no place for that text: there `on_...` returns the text of a notice.
+  `ValidationError("...", fields={...})`, and the `post_form` shows it. A plain button shows only the message.
+- **A click says what the visitor wants, not "the other one":** `bind(self.show, on=not self.open)` and `def show(self, on: bool = True)`, never
+  `self.open = not self.open`. The page of the click may be old. Doing it twice has the same result as doing it once, and a deed that
+  must run once (`on_finish`) runs only in the step that the page showed.
+  If there is nothing to do (it is so already, the key is unknown), `return update_with(self)` and call no `on_...`: this paints the old page again.
+  `None` paints only if a state changed. Where each press is meant to count, as "+1" in Counter or "add another", the second press is
+  a second wish: the action says so with the docstring "Each press counts." If that is not what the visitor means, it needs the value.
 - **A deed carries what its button showed.** The visitor may have gone on in another tab, and the state is the same for both:
   `bind(self.confirm, id=self.target)`. The action does it only if this is still open and still the same. If it is closed, `return update_with(self)`
   paints the old page again. If it is another one, `return update_with(self, extra_ops=[notify("This has changed, look again.")])`.
-  What a button carries arrives as text, also a number. For several things, compare one text: `shown=str(sorted(keys))`, as in `table.py`.
+  What a button carries keeps its type, so write `on: bool` or `page: int`: anything else is refused before the action runs.
+  For several things, compare one text: `shown=str(sorted(keys))`, as in `table.py`.
 - **Signing out always runs**, also from an old page or a closed panel. Refused, the visitor would stay signed in after pressing "Sign out".
   So the rule above does not hold for an action with only the Cap `auth.logout`.
-- **Order in an action:** first check, then a deed asks the app (`on_confirm`) and changes the state after that. A choice changes the
-  state and then calls `on_change`.
+- **Ask the app first, then remember.** An action checks what it got, calls `on_...`, and changes the state after that. The app can refuse
+  by raising, and a state that was changed before would stay. So `on_change` gets the new value, while the component still has the old one.
 - **Old names** go without a replacement: constants, hooks to override, slots of `render`. The names of the rights (`caps=`) stay. A class from
   a stylesheet of its own (`kanban-col`) becomes a `class_<part>` with Tailwind text.
 - **No demo:** no kicker, no explaining text, no card around it.
@@ -99,13 +107,15 @@ The outer tag always has these three: `id`, `className=self.class_name` and `**s
 - **A state with the name of an input** starts there: `value = MorphState("")` and `self.value = value` in `__init__`. That is the start of
   each visitor. Keep it once more, `self.start = value`, only if an action goes back to it, as in Counter.
 - What is never changed by an action is an input, not a state. What can be worked out is worked out in `render`.
+- A tuple that a state keeps comes back as a list in the next request. Compare `value == tuple(self.value)`. A test sees this only with
+  two real requests (`browser_post`), not with `dispatch`.
 - An action assigns a new value, `self.items = [*self.items, new]`. Any other attribute, or a change in place, raises.
 - A change is painted by itself. `return notify("Saved")` adds a notice, `update_with(self, plan)` adds motion. No `dirty` flag.
 
 **What a visitor sends has a limit.** Every value that arrives in an action and is kept, or given to `on_...`, is one of these:
 
 - A text is cut: `validate=lambda v: str(v)[:200]` on the field. `on_...` gets the cut value, never the raw one.
-- An id is refused, since a cut one is another id: `if len(id) > 200: return None`.
+- An id is refused, since a cut one is another id: `if len(id) > 200: return update_with(self)`.
 - A key is compared with `items`, and a form refuses by its rules.
 - A list has a longest length.
 - A text that only the app writes is an input, never a parameter of an action. Codes and passwords are arguments and never a state.
@@ -118,6 +128,7 @@ The outer tag always has these three: `id`, `className=self.class_name` and `**s
 - The text of an icon button is in `aria-label`.
 - Nothing here moves the focus with the arrow keys, so no `tabindex="-1"` on an option or a tab: Tab reaches each.
 - What leads to another page is a link: `items` as (address, text), painted as `<a href=...>`.
+  A menu of links is not a state, or it would still be open on the next page: `popover="auto"` on the panel and `popovertarget` on its button.
 - What opens over the page takes ids, closing and motion from `overlay()`, as `dialog.py` does. Other motion stays if it says what
   happened (it moved, it is new) and goes if it only decorates.
 - What the visitor types is in a `post_form`, so that it works without a script.
@@ -129,8 +140,8 @@ as `max_items`, stands in the action: `raise ValidationError(..., fields={"tag":
 a name and a type do not say.
 
 **Tests:** `tests/components/test_<name>.py`. One call, `check_inputs(Badge, ...)`, covers all inputs. Then the behaviour: each
-`on_...`, and what this component can do. A deed with a target: the button of an old page. The style test covers an unknown key, a deed with
-nothing open and a very long text.
+`on_...`, and what this component can do. A deed with a target: the button of an old page. The style test covers each button pressed twice,
+an unknown key, a deed with nothing open and a very long text.
 
 **What the style test refuses:** `control`, `act`, `.ui`, `field`, `status`, `mark_dirty`, `optional_plan`, `arrange_slots`, `wrap_in_card`,
 `build_heading`, a name in quotes in `bind`, a second import from `ux_compose`, any import from the libraries below it, and a second

@@ -3,7 +3,7 @@ from ux_components.tooltip import Tooltip
 
 
 def _open(app, component):
-    app.dispatch(f"{component.id}.toggle")
+    app.dispatch(f"{component.id}.show")
 
 
 def test_inputs():

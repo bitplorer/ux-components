@@ -86,7 +86,7 @@ class Menubar(Component):
                 aria_haspopup="menu",
                 aria_expanded="true" if is_open else "false",
                 aria_controls=menu_id,
-                **bind(self.open_menu, key=key),
+                **bind(self.open_menu, key=key, on=not is_open),
             ),
             div(
                 *rows,
@@ -101,15 +101,18 @@ class Menubar(Component):
         )
 
     @action
-    def open_menu(self, key: str = ""):
-        """Opens this menu instead of the open one. The open one closes."""
-        self.open = key if key != self.open and key in {menu for menu, _, _ in self.items} else ""
+    def open_menu(self, key: str = "", on: bool = True):
+        """Opens this menu instead of the open one, or closes it."""
+        if on and key in {menu for menu, _, _ in self.items}:
+            self.open = key
+        elif key == self.open:
+            self.open = ""
+        return update_with(self)
 
     @action
     def run(self, menu: str = "", item: str = ""):
-        if (menu, item) not in {(key, known) for key, _, items in self.items for known, _ in items}:
-            return None
-        if menu != self.open:
+        known = {(key, item) for key, _, items in self.items for item, _ in items}
+        if menu != self.open or (menu, item) not in known:
             return update_with(self)  # this page still has it open
         if self.on_run is None:
             return notify("Not set up yet, so nothing was done.")

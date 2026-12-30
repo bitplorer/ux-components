@@ -30,7 +30,8 @@ class UserMenu(Component):
         ),
         class_email: str = "block text-xs text-stone-500",
         class_menu: str = (
-            "inset-auto m-0 mt-1.5 w-[anchor-size(width)] [position-area:bottom_center] flex-col "
+            "m-auto w-[anchor-size(width)] flex-col [position-anchor:auto] [position-area:bottom_center] "
+            "supports-[position-area:bottom]:m-0 supports-[position-area:bottom]:mt-1.5 "
             "rounded-2xl border border-stone-200 bg-white p-1.5 text-stone-900 shadow-lg open:flex"
         ),
         class_item: str = (

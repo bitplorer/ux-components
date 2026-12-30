@@ -25,7 +25,8 @@ class NavMenu(Component):
             "rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm"
         ),
         class_menu: str = (
-            "inset-auto m-0 mt-1.5 w-[anchor-size(width)] [position-area:bottom_center] list-none flex-col "
+            "m-auto w-[anchor-size(width)] list-none flex-col [position-anchor:auto] [position-area:bottom_center] "
+            "supports-[position-area:bottom]:m-0 supports-[position-area:bottom]:mt-1.5 "
             "rounded-2xl border border-stone-200 bg-white p-1.5 text-stone-900 shadow-lg open:flex"
         ),
         class_item: str = (

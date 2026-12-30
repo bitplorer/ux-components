@@ -4,7 +4,7 @@ from ux_compose import App
 
 
 def _open(app, component):
-    app.dispatch(f"{component.id}.toggle")
+    app.dispatch(f"{component.id}.show")
 
 
 def test_inputs():
@@ -22,3 +22,6 @@ def test_a_choice_closes_the_list_and_on_change_gets_its_key():
     assert (dropdown.value, dropdown.open) == ("two", False)
     app.dispatch("dropdown.choose", key="unknown")
     assert (dropdown.value, got) == ("two", ["two"])
+    _open(app, dropdown)
+    app.dispatch("dropdown.choose", key="two")  # it is chosen already: the list closes, and the app hears nothing
+    assert (dropdown.open, got) == (False, ["two"])
