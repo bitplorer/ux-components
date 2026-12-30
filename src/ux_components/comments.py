@@ -1,12 +1,13 @@
 """Comments on something, and a field to write one or to answer one.
 
-State, for each visitor: ``to``, the key of the comment that is answered, and ``turn``, which changes when one is sent.
+State, for each visitor: ``to``, the key of the comment that is answered, and ``turn``, new for each one that is sent.
 The comments are data of the app.
 Caps: ``comments.post`` on ``send``, ``comments.moderate`` on ``remove``.
 A11y: the field has its label, which says who is answered. Each button says whose comment it is about.
 """
 
 from collections.abc import Callable, Mapping, Sequence
+from secrets import token_hex
 
 from ux_compose import (
     Component,
@@ -33,7 +34,7 @@ type Rows = Sequence[tuple[str, str, Content] | tuple[str, str, Content, bool]]
 
 class Comments(Component):
     to = MorphState("")
-    turn = MorphState(False)
+    turn = MorphState("0")
 
     def __init__(
         self,
@@ -144,7 +145,7 @@ class Comments(Component):
                     className=self.class_button,
                     **bind(self.send, to="" if answered is None else self.to),
                 ),
-                id=f"{self.id}-form-{'b' if self.turn else 'a'}",  # Channel keeps a text only in the same form
+                id=f"{self.id}-form-{self.turn}",  # Channel keeps a text only in the same form
                 className=self.class_form,
             ),
             "" if answered is None else button(
@@ -178,7 +179,7 @@ class Comments(Component):
             raise ValidationError("Not set up yet, so nothing was sent.")
         said = self.on_send(text, to)
         self.to = ""
-        self.turn = not self.turn
+        self.turn = token_hex(4)
         return update_with(self, extra_ops=[notify(said)] if said else [])
 
     @action(caps=("comments.moderate",))

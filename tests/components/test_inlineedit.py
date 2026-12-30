@@ -3,6 +3,7 @@ import re
 import pytest
 
 from tests.component_inputs import check_inputs
+from tests.visitor_flow import boot, browser_post, visit
 from ux_components.inlineedit import InlineEdit
 from ux_compose import App, ValidationError
 
@@ -56,3 +57,16 @@ def test_cancel_keeps_the_old_text_and_without_the_app_nothing_is_saved():
     assert "nothing was saved" in str(_refused(app, "inlineedit.save", text="New"))
     app.dispatch("inlineedit.show", on=False)
     assert ">Text<" in app.behavior.get("inlineedit").__render__()
+
+
+def test_a_later_visit_shows_what_the_app_kept():
+    kept = {"text": "Start"}
+    _app, asgi, _ = boot(InlineEdit(value=lambda: kept["text"], on_save=lambda text: kept.update(text=text)))
+    ada, page = visit(asgi)
+    assert "Start" in page
+    browser_post(asgi, ada, "inlineedit.show")
+    browser_post(asgi, ada, "inlineedit.save", typed={"text": "zz-kept"})
+    assert kept["text"] == "zz-kept"
+    kept["text"] = "zz-newer"  # from her other device
+    for page in (visit(asgi, ada)[1], visit(asgi)[1]):
+        assert "zz-newer" in page and "zz-kept" not in page

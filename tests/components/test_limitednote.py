@@ -1,6 +1,7 @@
 import pytest
 
 from tests.component_inputs import check_inputs
+from tests.visitor_flow import boot, browser_post, visit
 from ux_components.limitednote import LimitedNote
 from ux_compose import App, ValidationError
 
@@ -53,3 +54,17 @@ def test_the_app_gets_only_a_text_that_fits_and_each_text_once():
     app.dispatch("limitednote.count", text="abcd")
     assert "Saved" not in note.__render__()
     assert "nothing was saved" in str(_refused(_app(LimitedNote), "limitednote.save", text="abc"))
+
+
+def test_a_later_visit_shows_what_the_app_kept():
+    kept = {"text": "Start"}
+    _app, asgi, _ = boot(LimitedNote(value=lambda: kept["text"], on_save=lambda text: kept.update(text=text)))
+    ada, page = visit(asgi)
+    assert "Start" in page
+    browser_post(asgi, ada, "limitednote.count", typed={"text": "zz-kept"})
+    assert "zz-kept" in visit(asgi, ada)[1] and kept["text"] == "Start"
+    browser_post(asgi, ada, "limitednote.save", typed={"text": "zz-kept"})
+    assert kept["text"] == "zz-kept"
+    kept["text"] = "zz-newer"  # from her other device
+    for page in (visit(asgi, ada)[1], visit(asgi)[1]):
+        assert "zz-newer" in page and "zz-kept" not in page

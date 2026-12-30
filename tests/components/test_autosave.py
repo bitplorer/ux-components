@@ -55,3 +55,15 @@ def test_the_browser_saves_with_and_without_the_script():
     client = without_script(Autosave(on_save=lambda text: None))
     send_form(client, client.get("/").text, "autosave.save", text="zz-mine")
     assert "zz-mine" in client.get("/").text
+
+
+def test_a_later_visit_shows_what_the_app_kept():
+    kept = {"text": "Start"}
+    _app, asgi, _ = boot(Autosave(value=lambda: kept["text"], on_save=lambda text: kept.update(text=text)))
+    ada, page = visit(asgi)
+    assert "Start" in page
+    browser_post(asgi, ada, "autosave.save", typed={"text": "zz-kept"})
+    assert kept["text"] == "zz-kept"
+    kept["text"] = "zz-newer"  # from her other device
+    for page in (visit(asgi, ada)[1], visit(asgi)[1]):
+        assert "zz-newer" in page and "zz-kept" not in page

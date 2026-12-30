@@ -58,7 +58,8 @@ class PasswordField(Component):
         """``minimum``: the characters a password needs. ``saved``: the notice after that.
 
         ``on_save(password)`` gets it as it was typed, and keeps only a hash. It needs no Cap: check who the visitor
-        is, and ask for the old password. It refuses with ``ValidationError("...", fields={"password": "..."})``.
+        is, and that the old password was asked for before this field is shown. It refuses with
+        ``ValidationError("...", fields={"password": "..."})``.
         A text that it returns is shown instead of ``saved``.
         """
         super().__init__(id=id)

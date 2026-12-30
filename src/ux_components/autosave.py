@@ -1,6 +1,7 @@
 """A text that saves itself when the visitor pauses.
 
-State, for each visitor: ``value``, the text that was saved last, and ``saved``, if there was one. Caps: none.
+State, for each visitor: ``value``, the text that was saved last if the app gave no
+function for it, and ``saved``, if there was one. Caps: none.
 A11y: the field has its label. A screen reader says when the text is saved.
 """
 
@@ -30,7 +31,7 @@ class Autosave(Component):
 
     def __init__(
         self,
-        value: str = "",
+        value: str | Callable[[], str] = "",
         label: Content = "Text",
         saved_label: Content = "Saved",
         submit_label: Content = "Save",
@@ -38,7 +39,7 @@ class Autosave(Component):
         on_save: Callable[[str], str | None] | None = None,
         *,
         id: str = "",
-        class_name: str = "w-full text-stone-900",
+        class_name: str = "group w-full text-stone-900",
         class_form: str = (
             "flex flex-col gap-2 [&_[role=alert]]:m-0 [&_[role=alert]]:text-xs [&_[role=alert]]:text-rose-700"
         ),
@@ -47,18 +48,21 @@ class Autosave(Component):
             "min-h-24 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 text-sm "
             "aria-[invalid=true]:border-rose-300"
         ),
-        class_saved: str = "m-0 min-h-5 text-xs text-stone-500",
+        class_saved: str = "m-0 min-h-5 text-xs text-stone-500 group-has-[[role=alert]]:hidden",
         attrs: Mapping[str, object] | None = None,
     ) -> None:
-        """``value``: the text each visitor starts with. ``maximum``: a text with more characters is not saved.
-        ``submit_label``: the button that a browser without the script shows.
+        """``value``: the text at the start, or a function that gives the text the app keeps for ``current_user()``. A
+        fixed one is back in the next visit, and the visitor then writes over what was saved.
+        ``maximum``: a text with more characters is not saved. ``submit_label``: the button that a browser without the
+        script shows.
 
         ``on_save(text)`` gets the whole text after each pause, and keeps it. It needs no Cap: check that this visitor
         may write there. It refuses with ``ValidationError("...", fields={"text": "..."})``. A text that it returns
         is shown as a notice.
         """
         super().__init__(id=id)
-        self.value = value
+        self.current = value
+        self.value = None if callable(value) else value  # None: ask the app at each paint
         self.label = label
         self.saved_label = saved_label
         self.submit_label = submit_label
@@ -71,13 +75,16 @@ class Autosave(Component):
         self.class_saved = class_saved
         self.attrs = attrs or {}
 
+    def _value(self) -> str:
+        return self.current() if self.value is None else self.value
+
     def render(self):
         field = f"{self.id}-text"
         return div(
             post_form(
                 label_(self.label, className=self.class_label, html_for=field),
                 textarea(
-                    self.value,
+                    self._value(),
                     name="text",
                     id=field,
                     className=self.class_input,
@@ -100,13 +107,13 @@ class Autosave(Component):
 
     @action
     def save(self, text: str = ""):
-        if self.saved and text == self.value:
+        if self.saved and text == self._value():
             return update_with(self)
         if len(text) > self.maximum:
             raise ValidationError("Not saved", fields={"text": f"Write at most {self.maximum} characters."})
         if self.on_save is None:
             raise ValidationError("Not set up yet, so nothing was saved.")
         said = self.on_save(text)
-        self.value = text
+        self.value = None if callable(self.current) else text
         self.saved = True
         return notify(said) if said else None

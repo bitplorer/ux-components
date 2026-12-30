@@ -1,3 +1,5 @@
+import re
+
 import pytest
 
 from tests.component_inputs import check_inputs
@@ -43,6 +45,15 @@ def test_an_answer_carries_the_comment_that_its_page_showed():
     app.dispatch("comments.send", text="All")
     assert got == [("Hi", "one"), ("All", "")]
     assert "look again" in str(_refused(app, "comments.send", text="Hi", to="gone"))
+
+
+def test_each_sent_comment_gets_a_new_form():
+    app = _app(Comments(on_send=lambda text, to: None))
+    forms = set()
+    for _ in range(4):  # another tab may still show an older one
+        forms.add(re.search(r'<form[^>]*\sid="([^"]+)"', app.behavior.get("comments").__render__())[1])
+        app.dispatch("comments.send", text="Hi")
+    assert len(forms) == 4
 
 
 def test_what_is_empty_or_too_long_is_not_sent():
