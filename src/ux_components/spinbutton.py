@@ -1,150 +1,132 @@
-"""Drop-in spinbutton — value on MorphState (per visitor), APG spinbutton.
+"""A number in a field, with a button for one less and one for one more.
 
-Host seam: constructor slots or a subclass. ``render(slot=...)`` is for that render only.
-Accepted: ``min``, ``max`` (same type as the matching class const / attr); ``shell`` (bool; ``False`` renders only the interactive unit, no demo kicker/title/lede card).
-Instance attrs win over class consts.
-Style: edit the ``class_*`` Tailwind strings. No companion CSS.
-
-MorphState: ``value``, ``dirty``. Caps: none.
-A11y (APG Spinbutton): labelled field ``role=spinbutton``
-``aria-valuemin/max/now`` ``aria-labelledby``. Label ``for`` ↔ input id.
-Plus/minus are supporting buttons, not the spinbutton. Not Slider
-(range) and not Stepper (named wizard).
-
-The value is this visitor's own input, kept as MorphState(int) under the
-session key ``{id}.value``.
+State: ``value``, the number, for each visitor. Caps: none.
+A11y (APG Spinbutton): the browser's own number field, named ``label``. The up and down keys change it.
 """
 
-from __future__ import annotations
+from collections.abc import Callable, Mapping
 
-from ux_compose.component import Component
-from ux_compose.arrange import arrange_slots, wrap_in_card
 from ux_compose import (
+    Component,
+    Content,
     MorphState,
     action,
     bind,
-    notify,
-    update_with,
     button,
     div,
-    h2,
     input_,
-    label,
-    p,
-    span,
+    label as label_,
+    notify,
+    post_form,
+    update_with,
 )
 
 
 class SpinButton(Component):
-    """How many on the board. The number is per-visitor MorphState."""
+    value = MorphState(0)
 
-    id = "spinbutton"
-    _SEAMS = {'min': 'MIN', 'max': 'MAX'}
+    def __init__(
+        self,
+        value: int = 1,
+        minimum: int = 0,
+        maximum: int = 10,
+        label: Content = "Quantity",
+        less_label: str = "Decrease",
+        more_label: str = "Increase",
+        submit_label: Content = "Set",
+        on_change: Callable[[int], str | None] | None = None,
+        *,
+        id: str = "",
+        class_name: str = "flex flex-col gap-2 text-stone-900",
+        class_label: str = "text-sm font-medium",
+        class_row: str = "flex items-center gap-2",
+        class_button: str = (
+            "inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full border "
+            "border-stone-200 bg-white text-lg font-medium aria-disabled:cursor-default aria-disabled:opacity-50"
+        ),
+        class_input: str = "min-h-11 w-20 rounded-2xl border border-stone-200 bg-stone-50 text-center text-sm",
+        attrs: Mapping[str, object] | None = None,
+    ) -> None:
+        """``value``: the number each visitor starts with. ``submit_label``: the button that a browser without
+        the script shows.
 
-    class_card = (
-        "[grid-area:card] self-start relative mx-auto flex w-full max-w-xl flex-col gap-4 "
-        "rounded-3xl border border-stone-200 bg-white p-6 text-stone-900 shadow-sm"
-    )
-    class_kicker = "text-xs font-medium uppercase tracking-widest text-stone-400"
-    class_title = "m-0 font-serif text-2xl font-semibold tracking-tight"
-    class_lede = "m-0 text-sm leading-relaxed text-stone-500"
-    class_label = "text-sm font-medium"
-    class_row = "flex items-center gap-2"
-    class_btn = (
-        "inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center "
-        "rounded-full border border-stone-200 bg-white text-lg font-medium"
-    )
-    class_input = (
-        "min-h-11 w-20 rounded-2xl border border-stone-200 bg-stone-50 text-center "
-        "text-sm outline-none focus:border-stone-400"
-    )
+        ``on_change(value)`` runs before the number is kept, and gets one from ``minimum`` to ``maximum``. It needs no
+        Cap, and refuses with a ``ValidationError``. A text that it returns is shown as a notice.
+        """
+        super().__init__(id=id)
+        self.value = value
+        self.minimum = minimum
+        self.maximum = maximum
+        self.label = label
+        self.less_label = less_label
+        self.more_label = more_label
+        self.submit_label = submit_label
+        self.on_change = on_change
+        self.class_name = class_name
+        self.class_label = class_label
+        self.class_row = class_row
+        self.class_button = class_button
+        self.class_input = class_input
+        self.attrs = attrs or {}
 
-    MIN = 1
-    MAX = 9
+    def _button(self, name, shown, label, run, end):
+        # At the end it stays, or the press that got there would lose the focus.
+        does = {"aria_disabled": "true"} if end else bind(run)
+        return button(
+            shown, type="button", id=f"{self.id}-{name}", className=self.class_button, aria_label=label, **does
+        )
 
-    value = MorphState(2)
-    dirty = MorphState("idle")
-
-    def _n(self) -> int:
-        lo, hi = int(self.MIN), int(self.MAX)
-        try:
-            return max(lo, min(hi, int(self.value or lo)))
-        except (TypeError, ValueError):
-            return lo
-
-    def _mark(self):
-        self.dirty = "b" if self.dirty == "a" else "a"
-
-    def render(self, *, shell=None, **slots):
-        arrange_slots(self, seams=getattr(self, '_SEAMS', {}), shell=shell, **slots)
-        n = self._n()
-        fid = f"{self.id}-value"
-        lab_id = f"{self.id}-label"
-        lo, hi = int(self.MIN), int(self.MAX)
-        return wrap_in_card(self,
-            h2("On the board", id=lab_id, className=self.class_title),
-            p(f"{n} of {hi}. Yours only.", className=self.class_lede),
-            label("Quantity", className=self.class_label, html_for=fid),
+    def render(self):
+        field = f"{self.id}-value"
+        return div(
+            label_(self.label, className=self.class_label, html_for=field),
             div(
-                button(
-                    "−",
-                    type="button",
-                    className=self.class_btn,
-                    aria_label="Decrease",
-                    **bind(self.dec),
+                self._button("less", "\u2212", self.less_label, self.dec, self.value <= self.minimum),
+                post_form(
+                    input_(
+                        type="number",
+                        name="value",
+                        id=field,
+                        value=self.value,
+                        min=self.minimum,
+                        max=self.maximum,
+                        className=self.class_input,
+                        data_channel_on="change",  # before a press on + or -, which counts from this number
+                        **bind(self.set_value),
+                    ),
+                    button(
+                        self.submit_label,
+                        type="submit",
+                        className="hidden min-h-11 px-4 text-sm font-medium noscript:block",
+                        **bind(self.set_value),
+                    ),
                 ),
-                input_(
-                    type="text",
-                    name="value",
-                    id=fid,
-                    value=str(n),
-                    inputmode="numeric",
-                    autocomplete="off",
-                    className=self.class_input,
-                    role="spinbutton",
-                    aria_valuemin=str(lo),
-                    aria_valuemax=str(hi),
-                    aria_valuenow=str(n),
-                    aria_labelledby=lab_id,
-                    **bind(self.set_value),
-                ),
-                button(
-                    "+",
-                    type="button",
-                    className=self.class_btn,
-                    aria_label="Increase",
-                    **bind(self.inc),
-                ),
+                self._button("more", "+", self.more_label, self.inc, self.value >= self.maximum),
                 className=self.class_row,
             ),
             id=self.id,
-            className=self.class_card,
-            data_value=str(n),
-            heading=(
-                span("Count", className=self.class_kicker),
-            ),
+            className=self.class_name,
+            **self.attrs,
         )
 
-    @action(caps=())
-    def set_value(self, value: str = ""):
-        # The browser posts the input under its own name (value). Unknown keys are refused.
-        raw = value
-        lo, hi = int(self.MIN), int(self.MAX)
-        try:
-            self.value = max(lo, min(hi, int(raw)))
-        except (TypeError, ValueError):
-            self.value = lo
-        self._mark()
-        return update_with(self, extra_ops=[notify(str(self.value))])
+    def _set(self, value: int):
+        value = max(self.minimum, min(self.maximum, value))
+        if value == self.value:
+            return update_with(self)
+        said = self.on_change(value) if self.on_change else None
+        self.value = value
+        return notify(said) if said else None
 
-    @action(caps=())
+    @action
+    def set_value(self, value: int = 0):
+        return self._set(value)
+
+    @action
     def inc(self):
-        self.value = min(int(self.MAX), self._n() + 1)
-        self._mark()
-        return update_with(self, extra_ops=[notify(str(self.value))])
+        """Each press counts."""
+        return self._set(self.value + 1)
 
-    @action(caps=())
+    @action
     def dec(self):
-        self.value = max(int(self.MIN), self._n() - 1)
-        self._mark()
-        return update_with(self, extra_ops=[notify(str(self.value))])
+        """Each press counts."""
+        return self._set(self.value - 1)

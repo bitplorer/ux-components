@@ -30,7 +30,6 @@ from ux_components.datatable import DataTable
 from ux_components.datefield import DateField
 from ux_components.filedrop import FileDrop
 from ux_components.filterbar import FilterBar
-from ux_components.fileupload import FileUpload
 from ux_components.formlayout import FormLayout
 from ux_components.inlineedit import InlineEdit
 from ux_components.limitednote import LimitedNote
@@ -91,7 +90,7 @@ CASES = [
                    ("multiselect.choose", {"key": "two"}, {})], _on('aria-selected="true"', "key", "two")),
     (DataTable, [("table.toggle_row", {"sku": "oak-02"}, {}), ("table.toggle_row", {"sku": "wool-03"}, {})], "2 selected"),
     (Table, [("table.select_row", {"key": "one"}, {}), ("table.select_row", {"key": "two"}, {})], "2 selected"),
-    (ColorPicker, [("colorpicker.set_field", {}, {"hex": "#123abc"})], "#123abc"),
+    (ColorPicker, [("colorpicker.choose", {}, {"key": "#123abc"})], "#123abc"),
     (DateField, [("datefield.set_window", {"key": "week"}, {})], "2026-08-27"),
     (InlineEdit, [("inline.edit", {}, {}), ("inline.save", {}, {"text": "Zzshirt"})], "Zzshirt"),
     (LimitedNote, [("limited.type", {}, {"text": "zznote"})], "zznote"),
@@ -102,16 +101,14 @@ CASES = [
     (Login, [("login.submit", {}, {"email": "zz@x.test"})], 'value="zz@x.test"'),
     (Login, [("login.set_mode", {"mode": "signup"}, {}),
              ("login.submit", {}, {"name": "Zzname"})], 'value="Zzname"'),
-    (SearchBar, [("searchbar.set_field", {}, {"q": "zzq"})], 'value="zzq"'),
-    (FilterBar, [("filterbar.set_field", {}, {"q": "zzq"})], 'value="zzq"'),
+    (SearchBar, [("searchbar.search", {}, {"q": "zzq"})], 'value="zzq"'),
+    (FilterBar, [("filterbar.search", {}, {"q": "zzq"})], 'value="zzq"'),
     (Newsletter, [("newsletter.set_field", {}, {"email": "zz@x.test"})], 'value="zz@x.test"'),
     (Attachment, [("attachment.remove", {"name": "board.pdf"}, {}), ("attachment.add", {"name": "sketch.png"}, {})],
      ("Remove sketch.png", _gone("Remove board.pdf"))),
     (FileDrop, [("filedrop.add", {"name": "linen.jpg"}, {}), ("filedrop.add", {"name": "oak.pdf"}, {})], 'id="file-1"'),
-    (FileUpload, [("fileupload.add", {"name": "sketch.png"}, {}), ("fileupload.remove", {"name": "moodboard.pdf"}, {})],
-     ("<span>sketch.png", _gone("<span>moodboard.pdf"))),
-    (SpinButton, [("spinbutton.inc", {}, {}), ("spinbutton.inc", {}, {})], 'aria-valuenow="4"'),
-    (Slider, [("slider.set_value", {}, {"value": "73"})], 'aria-valuenow="73"'),
+    (SpinButton, [("spinbutton.inc", {}, {}), ("spinbutton.inc", {}, {})], 'value="3"'),
+    (Slider, [("slider.set_value", {}, {"value": "73"})], 'value="73"'),
     (SliderField, [("slider.set", {"n": "75"}, {})], ">75%<"),
     (Coupon, [("coupon.check", {"code": "HOUSE10"}, {}), ("coupon.redeem", {}, {})], "Held · 10 off."),
     (Combobox, [("combobox.type_query", {}, {"q": "zzq"})], 'value="zzq"'),
@@ -151,8 +148,8 @@ QUERY_CASES = [
     (Command, "command.open_pal", "command.type_query", {}, {"q": _LONG}),
     (Command, "command.open_pal", "command.set_field", {}, {"q": _LONG}),
     (Typeahead, None, "typeahead.query_hits", {}, {"q": _LONG}),
-    (SearchBar, None, "searchbar.set_field", {}, {"q": _LONG}),
-    (FilterBar, None, "filterbar.set_field", {}, {"q": _LONG}),
+    (SearchBar, None, "searchbar.search", {}, {"q": _LONG}),
+    (FilterBar, None, "filterbar.search", {}, {"q": _LONG}),
     (Search, None, "search.type", {}, {"q": _LONG}),
 ]
 
@@ -190,7 +187,6 @@ TYPED_CASES = [
     (LimitedNote, (), "limited.type", {}, "text", 500),
     (Autosave, (), "autosave.type", {}, "text", 2000),
     (InlineEdit, (("inline.edit", {}),), "inline.save", {}, "text", 200),
-    (ColorPicker, (), "colorpicker.set_field", {}, "hex", 32),
 ]
 
 

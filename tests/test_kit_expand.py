@@ -167,7 +167,6 @@ def test_a11y_smoke_roles_and_labels():
         _cls("formlayout"),
         _cls("alert"),
         _cls("alertdialog"),
-        _cls("fileupload"),
         _cls("combobox"),
         _cls("actionsheet"),
         _cls("plans"),
@@ -213,10 +212,6 @@ def test_a11y_smoke_roles_and_labels():
     assert 'role="alertdialog"' in interrupt
     assert "Keep it" in interrupt
     assert "Delete" in interrupt
-
-    upload = _html(app, "fileupload")
-    assert 'for="fileupload-file"' in upload or 'id="fileupload-file"' in upload
-    assert "Demo names sketch.png" in upload
 
     combo = _html(app, "combobox")
     assert 'id="combobox-form"' in combo

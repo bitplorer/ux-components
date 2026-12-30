@@ -7,9 +7,8 @@ the marker has to be in the component's public state.
 
 Each action names the inputs it accepts. A ``set_field`` stores the one
 field its control names, under the input's own name. Login and Otp accept
-the password and the code and never store them. ``FilterBar.choose``
-accepts ``q`` and does not store it. RefState is per visitor, so state is
-read as the posting visitor.
+the password and the code and never store them. RefState is per visitor, so
+state is read as the posting visitor.
 """
 from __future__ import annotations
 
@@ -40,8 +39,8 @@ class Gate(Login):
 class Code(Otp):
     id = "otp"
 
-    def on_verify(self, code):
-        return "This code is not valid." if code == "000000" else None
+    def __init__(self):
+        super().__init__(on_verify=lambda code: code != "000000")
 
 
 _KITS = (
@@ -69,6 +68,8 @@ _KEEPS = {
     ("tagsinput", "add"): frozenset({"tag"}),
     ("tagsinput", "set_field"): frozenset({"tag"}),
     ("searchbar", "search"): frozenset({"q"}),
+    ("filterbar", "search"): frozenset({"q"}),
+    ("colorpicker", "choose"): frozenset({"key"}),
     ("spinbutton", "set_value"): frozenset({"value"}),
     ("typeahead", "query_hits"): frozenset({"q"}),
     ("formlayout", "submit"): frozenset({"name", "email", "note"}),
@@ -92,7 +93,7 @@ def _marker(name, typ, kit, nth):
         return f"{100000 + (nth % 900000):06d}"
     if kind == "number" or key == "value":
         return "6"
-    if key in {"hex", "color"} or kind == "color":
+    if kit == "colorpicker":
         return "#a1b2c3"
     return f"marker-{kit}-{key}-{nth}"
 
@@ -179,11 +180,6 @@ def _row(kit, inst, ctrl, markers, response):
     """What one click left in *inst*. Call while reading as the visitor."""
     state = _public_state(inst)
     missing = [name for name, marker in markers.items() if not _holds(state, marker)]
-    chip = ""
-    if ctrl["action"] == "filterbar.choose":
-        key = str(ctrl["sealed"].get("key", ""))
-        if str(inst.which) != key:
-            chip = key
     return {
         "kit": kit,
         "method": ctrl["action"].split(".", 1)[1],
@@ -191,7 +187,6 @@ def _row(kit, inst, ctrl, markers, response):
         "sealed": ctrl["sealed"],
         "status": response.status_code,
         "missing": missing,
-        "chip": chip,
         "body": response.text[:240],
         "fields": sorted(markers),
         "email": str(getattr(inst, "email", "") or ""),
@@ -207,8 +202,7 @@ def _all_rows():
 
 def _line(row):
     lost = ",".join(row["missing"]) or "-"
-    chip = f" chip={row['chip']}" if row["chip"] else ""
-    return f"{row['action']} {row['sealed']} lost={lost}{chip} status={row['status']}"
+    return f"{row['action']} {row['sealed']} lost={lost} status={row['status']}"
 
 
 def test_posted_fields_are_stored_only_where_expected():
@@ -220,7 +214,7 @@ def test_posted_fields_are_stored_only_where_expected():
         missing = set(row["missing"])
         extra = sorted(name for name in fields if name not in kept and name not in missing)
         absent = sorted(name for name in kept if name in fields and name in missing)
-        if row["status"] != 200 or "unexpected keyword" in row["body"] or extra or absent or row["chip"]:
+        if row["status"] != 200 or "unexpected keyword" in row["body"] or extra or absent:
             bad.append(
                 f"{_line(row)} extra={extra} absent={absent}"
             )

@@ -1,116 +1,111 @@
-"""Drop-in search bar — labeled query field, hits as a list.
+"""A search field, with what it finds below it.
 
-Host seam: constructor slots or a subclass. ``render(slot=...)`` is for that render only.
-Accepted: ``options`` (same type as the matching class const / attr); ``shell`` (bool; ``False`` renders only the interactive unit, no demo kicker/title/lede card).
-Instance attrs win over class consts.
-Style: edit the ``class_*`` Tailwind strings. No companion CSS.
-
-MorphState: ``query`` (per visitor), ``dirty``. Caps: none. A11y: label ``for``
-↔ input id; results ``role=listbox``.
+State: ``query``, the text that was searched, for each visitor. Caps: none.
+A11y: the field has its ``label``. A screen reader says how many results there are after each search.
 """
 
-from __future__ import annotations
+from collections.abc import Callable, Mapping, Sequence
 
-from ux_compose.component import Component
-from ux_compose.arrange import arrange_slots, wrap_in_card
 from ux_compose import (
+    Component,
+    Content,
     MorphState,
     action,
     bind,
-    notify,
-    update_with,
     button,
-    post_form,
-    h2,
+    div,
     input_,
-    label,
+    label as label_,
     li,
     p,
-    span,
+    post_form,
     ul,
+    update_with,
 )
 
 
 class SearchBar(Component):
-    """Filter in place. The field keeps focus across morphs (id stable)."""
+    query = MorphState("", validate=lambda text: str(text)[:200])
 
-    id = "searchbar"
-    _SEAMS = {'options': 'OPTIONS'}
+    def __init__(
+        self,
+        items: Sequence[str] | Callable[[str], Sequence[Content]] = ("One", "Two", "Three"),
+        label: Content = "Search",
+        placeholder: str = "",
+        submit_label: Content = "Search",
+        results_label: str = "Results",
+        empty: Content = "Nothing found",
+        *,
+        id: str = "",
+        class_name: str = "flex w-full flex-col gap-4 text-stone-900",
+        class_form: str = "flex flex-col gap-2",
+        class_label: str = "text-sm font-medium",
+        class_input: str = "min-h-11 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm",
+        class_button: str = (
+            "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
+            "border-0 bg-stone-800 px-5 text-sm font-medium text-stone-50"
+        ),
+        class_count: str = "m-0 text-sm text-stone-500",
+        class_items: str = "m-0 flex list-none flex-col gap-1 p-0",
+        class_item: str = "rounded-xl bg-stone-50 px-3 py-2 text-sm",
+        attrs: Mapping[str, object] | None = None,
+    ) -> None:
+        """``items``: the texts to look through, or a function that searches: it gets the text of the visitor.
 
-    class_card = (
-        "[grid-area:card] self-start relative mx-auto flex w-full max-w-xl flex-col gap-4 "
-        "rounded-3xl border border-stone-200 bg-white p-6 text-stone-900 shadow-sm"
-    )
-    class_kicker = "text-xs font-medium uppercase tracking-widest text-stone-400"
-    class_title = "m-0 font-serif text-2xl font-semibold tracking-tight"
-    class_lede = "m-0 text-sm leading-relaxed text-stone-500"
-    class_label = "text-sm font-medium"
-    class_form = "flex gap-2"
-    class_input = (
-        "min-h-11 w-full flex-1 rounded-2xl border border-stone-200 bg-stone-50 px-4 "
-        "text-sm outline-none focus:border-stone-400"
-    )
-    class_btn = (
-        "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
-        "border-0 bg-stone-800 px-5 text-sm font-medium text-stone-50"
-    )
-    class_list = "m-0 flex list-none flex-col gap-1 p-0"
-    class_row = "rounded-xl bg-stone-50 px-3 py-2 text-sm"
+        This text has at most 200 characters, and is ``""`` before the first search. The function runs at each
+        paint and shows every visitor only what this visitor may see. It needs no Cap.
+        """
+        super().__init__(id=id)
+        self.items = items
+        self.label = label
+        self.placeholder = placeholder
+        self.submit_label = submit_label
+        self.results_label = results_label
+        self.empty = empty
+        self.class_name = class_name
+        self.class_form = class_form
+        self.class_label = class_label
+        self.class_input = class_input
+        self.class_button = class_button
+        self.class_count = class_count
+        self.class_items = class_items
+        self.class_item = class_item
+        self.attrs = attrs or {}
 
-    OPTIONS = ("Linen work shirt", "Oak serving board", "Wool throw", "Clay pourer")
+    def _found(self):
+        text = self.query.strip()
+        if callable(self.items):
+            return self.items(text)
+        return [item for item in self.items if text.casefold() in item.casefold()]
 
-    query = MorphState("", validate=lambda q: str(q)[:200])  # cap per-visitor store
-    dirty = MorphState("idle")
-
-    def _hits(self):
-        q = str(self.query or "").strip().lower()
-        opts = tuple(self.OPTIONS)
-        if not q:
-            return opts
-        return tuple(x for x in opts if q in x.lower())
-
-    def render(self, *, shell=None, **slots):
-        arrange_slots(self, seams=getattr(self, '_SEAMS', {}), shell=shell, **slots)
-        q = str(self.query or "")
-        fid = f"{self.id}-q"
-        hits = self._hits()
-        rows = [li(x, className=self.class_row, role="option") for x in hits]
-        return wrap_in_card(self,
-            p(f"{len(hits)} match" + ("" if len(hits) == 1 else "es") + ".", className=self.class_lede),
+    def render(self):
+        field = f"{self.id}-text"
+        found = self._found()
+        return div(
             post_form(
-                label("Search the catalog", className=self.class_label, html_for=fid),
-                input_(
+                label_(self.label, className=self.class_label, html_for=field),
+                input_(  # no action of its own: Enter would send twice
                     type="search",
                     name="q",
-                    id=fid,
-                    value=q,
-                    placeholder="Filter pieces",
-                    autocomplete="off",
+                    id=field,
+                    value=self.query,
+                    placeholder=self.placeholder,
+                    maxlength=200,
                     className=self.class_input,
-                    **bind(self.set_field, field="q"),
                 ),
-                button("Search", type="submit", className=self.class_btn, **bind(self.search)),
-                className=self.class_form + " flex-col",
+                button(self.submit_label, type="submit", className=self.class_button, **bind(self.search)),
+                className=self.class_form,
+                role="search",
             ),
-            ul(*rows, className=self.class_list, role="listbox", aria_label="Results") if rows else p("No matches.", role="status", className=self.class_lede),
+            p(f"{self.results_label}: {len(found)}", className=self.class_count, role="status"),
+            ul(*(li(item, className=self.class_item) for item in found), className=self.class_items)
+            if found else p(self.empty),
             id=self.id,
-            className=self.class_card,
-            heading=(
-                span("Find", className=self.class_kicker),
-                h2("Search", className=self.class_title),
-            ),
+            className=self.class_name,
+            **self.attrs,
         )
 
-    @action(caps=())
-    def set_field(self, field: str = "", value: str = "", q: str = ""):
-        # The browser posts the input under its own name (q).
-        self.query = str(value or q or "")
-        self.dirty = "b" if self.dirty == "a" else "a"
-        return update_with(self)
-
-    @action(caps=())
+    @action
     def search(self, q: str = ""):
-        if q:
-            self.query = q
-        self.dirty = "b" if self.dirty == "a" else "a"
-        return update_with(self, extra_ops=[notify(str(self.query or "all"))])
+        self.query = q
+        return update_with(self)

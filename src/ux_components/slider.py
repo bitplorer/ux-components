@@ -1,101 +1,104 @@
-"""Drop-in slider — value on MorphState (per visitor).
+"""A number, chosen by moving a handle.
 
-Host seam: constructor slots or a subclass. ``render(slot=...)`` is for that render only.
-Accepted: (none — ``shell`` only); ``shell`` (bool; ``False`` renders only the interactive unit, no demo kicker/title/lede card).
-Instance attrs win over class consts.
-Style: edit the ``class_*`` Tailwind strings. No companion CSS.
-
-MorphState: ``value``, ``dirty``. Caps: none.
-A11y (APG Slider): ``role=slider`` ``aria-valuemin/max/now`` labelledby.
-Label ``for`` ↔ range id.
-
-The value is this visitor's own input, kept as MorphState(int) under the
-session key ``{id}.value``.
+State: ``value``, the number, for each visitor. Caps: none.
+A11y (APG Slider): the browser's own range field, named ``label``. The arrow keys move it.
 """
 
-from __future__ import annotations
+from collections.abc import Callable, Mapping
 
-from ux_compose.component import Component
-from ux_compose.arrange import arrange_slots, wrap_in_card
 from ux_compose import (
+    Component,
+    Content,
     MorphState,
     action,
     bind,
-    notify,
-    update_with,
-    h2,
+    button,
+    div,
     input_,
-    label,
-    p,
+    label as label_,
+    notify,
+    post_form,
     span,
+    update_with,
 )
 
 
 class Slider(Component):
-    """Named range. The number is per-visitor MorphState."""
+    value = MorphState(0)
 
-    id = "slider"
-    _SEAMS = {}
+    def __init__(
+        self,
+        value: int = 50,
+        minimum: int = 0,
+        maximum: int = 100,
+        step: int = 1,
+        label: Content = "Value",
+        submit_label: Content = "Set",
+        on_change: Callable[[int], str | None] | None = None,
+        *,
+        id: str = "",
+        class_name: str = "w-full text-stone-900",
+        class_form: str = "flex flex-col gap-2",
+        class_label: str = "flex justify-between text-sm font-medium",
+        class_input: str = "w-full accent-stone-800",
+        attrs: Mapping[str, object] | None = None,
+    ) -> None:
+        """``value``: the number each visitor starts with. ``submit_label``: the button that a browser without
+        the script shows.
 
-    class_card = (
-        "[grid-area:card] self-start relative mx-auto flex w-full max-w-xl flex-col gap-4 "
-        "rounded-3xl border border-stone-200 bg-white p-6 text-stone-900 shadow-sm"
-    )
-    class_kicker = "text-xs font-medium uppercase tracking-widest text-stone-400"
-    class_title = "m-0 font-serif text-2xl font-semibold tracking-tight"
-    class_lede = "m-0 text-sm leading-relaxed text-stone-500"
-    class_label = "text-sm font-medium"
-    class_input = "w-full accent-stone-800"
+        ``on_change(value)`` runs before the number is kept, and gets one from ``minimum`` to ``maximum`` that is on a
+        ``step``. It needs no Cap, and refuses with a ``ValidationError``. A text that it returns is shown as a notice.
+        """
+        super().__init__(id=id)
+        self.value = value
+        self.minimum = minimum
+        self.maximum = maximum
+        self.step = step
+        self.label = label
+        self.submit_label = submit_label
+        self.on_change = on_change
+        self.class_name = class_name
+        self.class_form = class_form
+        self.class_label = class_label
+        self.class_input = class_input
+        self.attrs = attrs or {}
 
-    value = MorphState(40)
-    dirty = MorphState("idle")
-
-    def _n(self) -> int:
-        try:
-            return max(0, min(100, int(self.value or 0)))
-        except (TypeError, ValueError):
-            return 0
-
-    def render(self, *, shell=None, **slots):
-        arrange_slots(self, seams=getattr(self, '_SEAMS', {}), shell=shell, **slots)
-        n = self._n()
-        fid = f"{self.id}-range"
-        lab_id = f"{self.id}-label"
-        return wrap_in_card(self,
-            h2("How much", id=lab_id, className=self.class_title),
-            p(f"{n} of 100", className=self.class_lede),
-            label("Amount", className=self.class_label, html_for=fid),
-            input_(
-                type="range",
-                name="value",
-                id=fid,
-                min="0",
-                max="100",
-                value=str(n),
-                className=self.class_input,
-                role="slider",
-                aria_valuemin="0",
-                aria_valuemax="100",
-                aria_valuenow=str(n),
-                aria_labelledby=lab_id,
-                data_channel_on="change",
-                **bind(self.set_value),
+    def render(self):
+        field = f"{self.id}-value"
+        return div(
+            post_form(
+                label_(self.label, span(self.value, aria_hidden="true"), className=self.class_label, html_for=field),
+                input_(
+                    type="range",
+                    name="value",
+                    id=field,
+                    value=self.value,
+                    min=self.minimum,
+                    max=self.maximum,
+                    step=self.step,
+                    className=self.class_input,
+                    data_channel_on="change",  # an arrow key makes a change and no click
+                    **bind(self.set_value),
+                ),
+                button(
+                    self.submit_label,
+                    type="submit",
+                    className="hidden min-h-11 px-4 text-sm font-medium noscript:block",
+                    **bind(self.set_value),
+                ),
+                className=self.class_form,
             ),
             id=self.id,
-            className=self.class_card,
-            data_value=str(n),
-            heading=(
-                span("Amount", className=self.class_kicker),
-            ),
+            className=self.class_name,
+            **self.attrs,
         )
 
-    @action(caps=())
-    def set_value(self, value: str = "40"):
-        # The browser posts the range input under its own name (value). Unknown keys are refused.
-        raw = value if value != "" else "40"
-        try:
-            self.value = max(0, min(100, int(raw)))
-        except (TypeError, ValueError):
-            self.value = 40
-        self.dirty = "b" if self.dirty == "a" else "a"
-        return update_with(self, extra_ops=[notify(str(self.value))])
+    @action
+    def set_value(self, value: int = 0):
+        value = max(self.minimum, min(self.maximum, value))
+        value -= (value - self.minimum) % self.step
+        if value == self.value:
+            return update_with(self)
+        said = self.on_change(value) if self.on_change else None
+        self.value = value
+        return notify(said) if said else None

@@ -135,6 +135,9 @@ def test_it_has_a_test_of_its_own_that_checks_all_inputs(stem):
         assert not name.startswith("on_") or name in text, f"{name} has no test"
 
 
+# What a visitor types where neither "zz" nor the value of the page gets as far as ``on_...``.
+TYPED = {"otp": {"code": "123456"}, "slider": {"value": 7}}
+
 # sign_in() and sign_out() need the request of a visitor, and run after ``on_...``.
 REFUSED = (ValidationError, RuntimeError)
 
@@ -237,6 +240,7 @@ def test_what_the_app_refuses_is_not_kept(stem):
     for first in [None, *["open"][:closed], *_buttons(_heard(stem)[1], all=True)]:
         sent = [*_buttons(after(first)[1], all=True)]
         typed = [(action, {name: value or "zz" for name, value in given.items()}) for action, given in sent if "" in given.values()]
+        typed += [(action, given | TYPED[stem]) for action, given in sent if TYPED.get(stem, {}).keys() & given]
         for action, given in sent + typed:
             app, component, got = after(first)
             before, calls = _state(component), len(got)
