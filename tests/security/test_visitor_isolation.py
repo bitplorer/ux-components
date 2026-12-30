@@ -49,7 +49,7 @@ def _stored(app, inst) -> str:
     return visitor_flow.readable(repr(vars(inst)) + repr(_visitor_bags(app)))
 
 
-# In-range numbers (SpinButton is 1..9) that differ from every kit seed.
+# In-range numbers (SpinButton is 0..10) that differ from every kit seed.
 _NUMBER_A, _NUMBER_B = "7", "3"
 
 
@@ -72,7 +72,7 @@ def _marker(name, typ, kit, nth, number=_NUMBER_A):
         return f"zzvis.{kit}.{nth}@x.test"
     if key in {"code", "otp"}:
         return f"{310000 + (nth % 100000):06d}"
-    if key in {"hex", "color"} or kind == "color":
+    if kit.startswith("colorpicker"):
         return f"#b{nth % 100000:05d}"
     if kind in {"number", "range"} or key in {"value", "n"}:
         return number
@@ -184,7 +184,7 @@ def _into_cap(page, code):
 @pytest.mark.parametrize(
     "plant, where",
     [
-        (lambda page, code: page.replace("Enter the code", f"Enter the code {code}", 1), "<h2 text: "),
+        (lambda page, code: page.replace("Check", f"Check {code}", 1), "<button text: "),
         (lambda page, code: page.replace('name="code"', f'name="code" title="{code}"', 1), "<input title: "),
         (lambda page, code: page.replace('data-channel-args="{', f'data-channel-args="{{&quot;x&quot;:&quot;{code}&quot;,', 1),
          "<button data-channel-args: "),
@@ -204,8 +204,8 @@ def test_numeric_values_stay_with_their_visitor():
     """A sets a number, B sets another. A's repaint shows A's; B's page and repaint never do."""
     cases = (
         # component, action, posted name, A's number, B's number, where the value paints
-        (SpinButton, "spinbutton.set_value", "value", _NUMBER_A, _NUMBER_B, lambda m: f'aria-valuenow="{m}"'),
-        (Slider, "slider.set_value", "value", _NUMBER_A, _NUMBER_B, lambda m: f'aria-valuenow="{m}"'),
+        (SpinButton, "spinbutton.set_value", "value", _NUMBER_A, _NUMBER_B, lambda m: f'value="{m}"'),
+        (Slider, "slider.set_value", "value", _NUMBER_A, _NUMBER_B, lambda m: f'value="{m}"'),
         # SliderField's steps are sealed in each button (0, 25, 50, 75, 100).
         (SliderField, "slider.set", "n", "75", "25", lambda m: f">{m}%<"),
     )
@@ -294,10 +294,10 @@ def test_refused_otp_digits_are_absent_from_the_next_visitor():
     app, asgi, inst, posted = _otp_verify(digits)
     with _as(app, _CLIENT_A):
         assert not bool(inst.ok)
-    assert "not valid" in posted.text
+    assert "not right" in posted.text
     html = _get(asgi, _CLIENT_B).text
     assert not visitor_flow.sightings(html, digits)
-    assert "not valid" not in html  # A's error is A's
+    assert "not right" not in html  # A's error is A's
     assert digits not in _stored(app, inst)
     assert _inputs(html, "code")
     assert all(node.get("value", "") == "" for node in _inputs(html, "code"))
@@ -307,20 +307,20 @@ def test_short_otp_is_not_stored_for_either_visitor():
     """A code refused for its length is not stored. A sees the error; B does not."""
     digits = "83921"
     app, asgi, inst, posted = _otp_verify(digits)
-    assert "Enter all six digits" in posted.text
+    assert "Enter all 6 digits" in posted.text
     assert not visitor_flow.sightings(posted.text, digits)
     with _as(app, _CLIENT_A):
         assert not bool(inst.ok)
     html = _get(asgi, _CLIENT_B).text
     assert not visitor_flow.sightings(html, digits)
-    assert "Enter all six digits" not in html
+    assert "Enter all 6 digits" not in html
     assert digits not in _stored(app, inst)
 
 
 def test_accepted_otp_code_is_not_stored():
     digits = "123456"
     app, _asgi, inst, posted = _otp_verify(digits, 200)
-    assert "Code accepted" in posted.text
+    assert "The code is right" in posted.text
     with _as(app, _CLIENT_A):
         assert bool(inst.ok)
     assert digits not in _stored(app, inst)

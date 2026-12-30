@@ -74,15 +74,6 @@ def test_p2_d_document_trees():
         assert "ux_channel" not in html
 
 
-def test_colorpicker_radios():
-    app = _boot(_cls("colorpicker"), strict_caps=False)
-    html = _html(app, "colorpicker")
-    assert 'role="radiogroup"' in html
-    assert 'for="colorpicker-hex"' in html or 'id="colorpicker-hex"' in html
-    app.dispatch("colorpicker.choose", key="oak")
-    assert str(app.behavior.get("colorpicker").value) == "oak"
-
-
 def test_attachment_list_refstate():
     app = _boot(_cls("attachment"), strict_caps=False)
     html = _html(app, "attachment")

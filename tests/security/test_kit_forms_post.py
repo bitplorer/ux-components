@@ -43,7 +43,7 @@ KIT = [
     (Chat, None, "text", "chat.send"),
     (Combobox, None, "q", "combobox.type_query"),
     (Command, "command.open_pal", "q", "command.type_query"),
-    (FilterBar, None, "q", "filterbar.set_field"),
+    (FilterBar, None, "q", "filterbar.search"),
     (FormLayout, None, "email", "formlayout.submit"),
     (Login, None, "password", "login.submit"),
     (Newsletter, None, "email", "newsletter.subscribe"),

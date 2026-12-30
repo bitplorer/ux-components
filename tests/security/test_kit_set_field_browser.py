@@ -54,14 +54,14 @@ def _typed(component, opener, action, sealed, typed, ok=True):
 # component, opener, action, sealed, typed: the morph paints the typed value back
 STORED = [
     (Chat, None, "chat.set_field", {}, {"text": "zzdraft"}),
-    (ColorPicker, None, "colorpicker.set_field", {}, {"hex": "#123abc"}),
+    (ColorPicker, None, "colorpicker.choose", {}, {"key": "#123abc"}),
     (Combobox, None, "combobox.set_field", {}, {"q": "zzquery"}),
     (Command, "command.open_pal", "command.set_field", {}, {"q": "zzquery"}),
-    (FilterBar, None, "filterbar.set_field", {}, {"q": "zzquery"}),
+    (FilterBar, None, "filterbar.search", {}, {"q": "zzquery"}),
     (KitFormLayout, None, "formlayout.set_field", {"field": "email"}, {"email": "zz@x.test"}),
     (KitFormLayout, None, "formlayout.submit", {}, {"name": "Zzada", "email": "zz@x.test", "note": "zznote"}),
     (Newsletter, None, "newsletter.set_field", {}, {"email": "zz@x.test"}),
-    (SearchBar, None, "searchbar.set_field", {}, {"q": "zzquery"}),
+    (SearchBar, None, "searchbar.search", {}, {"q": "zzquery"}),
     (TagsInput, None, "tagsinput.set_field", {}, {"tag": "zzdraft"}),
 ]
 
