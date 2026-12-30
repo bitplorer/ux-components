@@ -9,7 +9,10 @@ def test_inputs():
     check_inputs(
         FileUpload,
         items=lambda x: {"items": lambda: [("one", x)]},
-        class_hint=lambda x: {"hint": "At most 5 MB", "class_hint": x},
+        class_hint=lambda x: {"hint": "At most 5 MB", "classes": {"hint": x}},
+        max_items=lambda x: {"max_items": 1},
+        full=lambda x: {"max_items": 1, "full": x},
+        class_link=lambda x: {"items": [("one", "One", "/files/one")], "classes": {"link": x}},
         empty=lambda x: {"items": (), "empty": x},
         multiple=lambda x: {"multiple": False},
     )
@@ -20,13 +23,25 @@ def test_the_files_go_to_the_route_of_the_app_and_not_to_channel():
     form = re.search(r"<form.*?</form>", page, re.S)[0]
     tag = re.search(r"<form[^>]*>", form)[0]
     assert all(part in tag for part in ('action="/files"', 'method="post"', 'enctype="multipart/form-data"'))
-    assert "data-channel-action" not in form and " disabled" not in form
+    assert "data-channel-action" not in form and " disabled=" not in form
     assert 'aria-describedby="fileupload-hint"' in form and 'id="fileupload-hint"' in form
+
+
+def test_the_field_goes_when_there_are_as_many_files_as_may_be():
+    files = [("a", "Linen.pdf"), ("b", "Oak.pdf")]
+    page = page_of(FileUpload, to="/files", items=files, max_items=2)
+    assert 'type="file"' not in page and "No more files" in page and "Linen.pdf" in page
+    assert 'type="file"' in page_of(FileUpload, to="/files", items=files[:1], max_items=2)
+
+
+def test_a_file_with_an_address_is_a_link():
+    page = page_of(FileUpload, items=[("a", "Linen.pdf", "/files/a"), ("b", "Oak.pdf")])
+    assert re.search(r'<a [^>]*href="/files/a"[^>]*>Linen.pdf</a>', page) and page.count("<a ") == 1
 
 
 def test_without_a_route_nothing_can_be_sent():
     page = page_of(FileUpload)
-    assert " disabled" in re.search(r'<button[^>]*type="submit"[^>]*>', page)[0]
+    assert " disabled=" in re.search(r'<button[^>]*type="submit"[^>]*>', page)[0]
 
 
 def test_on_remove_gets_only_a_key_that_is_there_now():
