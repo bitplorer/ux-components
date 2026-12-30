@@ -25,7 +25,7 @@ def test_inputs():
     app, mine = _list(empty="<i>None</i>", class_item="zz-item", on_confirm=lambda keys: None)
     assert "&lt;i&gt;None" in mine.__render__()
     app.dispatch("optimisticlist.add", key="one")
-    app.dispatch("optimisticlist.confirm", shown="['one']")
+    app.dispatch("optimisticlist.confirm")
     assert "zz-item" in mine.__render__()
 
 
@@ -44,14 +44,17 @@ def test_new_lines_are_kept_or_taken_back(tmp_path, monkeypatch):
     assert page.count("<li") == 2 and "not kept yet" not in page and got == [("one", "two")]
 
 
-def test_an_old_page_keeps_and_drops_only_what_it_showed():
+def test_keep_takes_also_the_line_that_was_just_added_and_take_back_only_what_its_page_showed():
     got = []
     app, mine = _list(on_confirm=got.append)
     app.dispatch("optimisticlist.add", key="one")
     app.dispatch("optimisticlist.add", key="two")
+    assert "This has changed" in str(app.dispatch("optimisticlist.rollback", shown="['one']"))
+    assert tuple(mine.pending) == ("one", "two")
+    app.dispatch("optimisticlist.confirm")
     for action in ("confirm", "rollback"):
-        assert "This has changed" in str(app.dispatch(f"optimisticlist.{action}", shown="['one']"))
-    assert got == [] and tuple(mine.pending) == ("one", "two")
+        assert "#optimisticlist" in str(app.dispatch(f"optimisticlist.{action}"))
+    assert got == [("one", "two")] and tuple(mine.saved) == ("one", "two")
 
 
 def test_a_refused_line_stays_as_it_is():
@@ -61,21 +64,21 @@ def test_a_refused_line_stays_as_it_is():
     app, mine = _list(on_confirm=on_confirm)
     app.dispatch("optimisticlist.add", key="one")
     with pytest.raises(ValidationError, match="Sold out"):
-        app.dispatch("optimisticlist.confirm", shown="['one']")
+        app.dispatch("optimisticlist.confirm")
     assert tuple(mine.pending) == ("one",) and tuple(mine.saved) == ()
 
 
 def test_without_on_confirm_nothing_looks_kept():
     app, mine = _list()
     app.dispatch("optimisticlist.add", key="one")
-    assert "nothing was done" in str(app.dispatch("optimisticlist.confirm", shown="['one']"))
+    assert "nothing was done" in str(app.dispatch("optimisticlist.confirm"))
     assert "not kept yet" in mine.__render__()
 
 
 def test_the_list_has_a_longest_length():
     app, mine = _list(max=2, on_confirm=lambda keys: None)
     app.dispatch("optimisticlist.add", key="one")
-    app.dispatch("optimisticlist.confirm", shown="['one']")
+    app.dispatch("optimisticlist.confirm")
     for _ in range(3):
         app.dispatch("optimisticlist.add", key="two")
-    assert (*mine.saved, *mine.pending) == ("one", "two") and mine.__render__().count("disabled=") == 2
+    assert (*mine.saved, *mine.pending) == ("one", "two") and mine.__render__().count("aria-disabled=") == 2

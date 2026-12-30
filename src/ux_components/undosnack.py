@@ -103,7 +103,13 @@ class UndoSnack(Component):
     def _snack(self):
         return div(
             span(f"{self.removed_label} {self.gone_name}"),
-            button(self.undo_label, type="button", className=self.class_undo, **bind(self.undo, key=self.gone)),
+            button(
+                self.undo_label,
+                type="button",
+                id=f"{self.id}-undo",
+                className=self.class_undo,
+                **bind(self.undo, key=self.gone),
+            ),
             className=self.class_snack,
         )
 

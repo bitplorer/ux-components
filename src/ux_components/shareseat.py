@@ -1,7 +1,8 @@
 """One thing that is in one of a few places, and moves to another: from the shelf to the bag.
 
 State: ``value``, the key of the place, for each visitor. Caps: none.
-A11y: a group named ``label``. The place is told by its text, not only by the motion.
+A11y: a group named ``label``. The place is told by its text, not only by the motion. The button of the place where
+it is stays and is marked as disabled, so the focus is not lost.
 """
 
 from collections.abc import Callable, Mapping, Sequence
@@ -40,7 +41,8 @@ class ShareSeat(Component):
         class_body: str = "rounded-xl bg-white px-4 py-2 font-medium shadow-sm",
         class_button: str = (
             "inline-flex min-h-11 cursor-pointer items-center rounded-full border border-stone-200 bg-white px-4 "
-            "text-sm font-medium text-stone-900 hover:bg-stone-200"
+            "text-sm font-medium text-stone-900 hover:bg-stone-200 "
+            "aria-disabled:cursor-default aria-disabled:bg-stone-100 aria-disabled:text-stone-500"
         ),
         attrs: Mapping[str, object] | None = None,
     ) -> None:
@@ -72,10 +74,14 @@ class ShareSeat(Component):
         places = [
             div(
                 span(name),
-                div(self.body, className=self.class_body)
-                if at == now
-                else button(
-                    f"{self.move_label} {name}", type="button", className=self.class_button, **bind(self.move, key=key)
+                div(self.body, className=self.class_body) if at == now else "",
+                button(
+                    f"{self.move_label} {name}",
+                    type="button",
+                    id=f"{self.id}-move-{key}",
+                    aria_disabled="true" if at == now else None,
+                    className=self.class_button,
+                    **({} if at == now else bind(self.move, key=key)),
                 ),
                 id=f"{self.id}-place-{at}",
                 className=self.class_place,

@@ -62,7 +62,8 @@ class LiveOrder(Component):
 
         ``placed`` is shown at the end. ``again_label=""``: no way back from there.
         ``on_place()`` places the order that the app has for this visitor, and needs the Cap ``orders.place``.
-        It runs only if ``items`` and ``total`` are what the page of the button showed. Check the prices there.
+        It runs only if ``items`` and ``total`` are what the page of the button showed. Check the prices there,
+        and with several worker processes also that the same order is not placed twice.
         To refuse, it raises ``ValidationError("Sold out")``: this is shown, and the order is not placed.
         A text that it returns is shown as a notice.
         """
@@ -88,13 +89,13 @@ class LiveOrder(Component):
         items = self.items() if callable(self.items) else self.items
         return [(what, amount) for what, amount in items], self.total() if callable(self.total) else self.total
 
-    def _button(self, shown: Content, look: str, wiring: Mapping[str, object]):
-        return button(shown, type="button", className=look, **wiring)
+    def _button(self, name: str, shown: Content, look: str, wiring: Mapping[str, object]):
+        return button(shown, type="button", id=f"{self.id}-{name}", className=look, **wiring)
 
     def _end(self):
         yield div(self.placed, role="status", className=self.class_placed)
         if self.again_label:
-            yield self._button(self.again_label, self.class_button, bind(self.again))
+            yield self._button("again", self.again_label, self.class_button, bind(self.again))
 
     def _open(self):
         items, total = self._order()
@@ -102,9 +103,9 @@ class LiveOrder(Component):
         yield ul(*rows, role="list", className=self.class_list)
         yield p(span(self.total_label), span(total), className=self.class_total)
         if self.status == "ready":
-            yield self._button(self.place_label, self.class_place, bind(self.place, shown=str((items, total))))
+            yield self._button("place", self.place_label, self.class_place, bind(self.place, shown=str((items, total))))
         else:
-            yield self._button(self.prepare_label, self.class_button, bind(self.prepare))
+            yield self._button("prepare", self.prepare_label, self.class_button, bind(self.prepare))
 
     def render(self):
         return div(

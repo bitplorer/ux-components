@@ -2,7 +2,7 @@
 
 State: ``value``, the keys that are chosen, for each visitor. Caps: none.
 A11y: a list named ``label``. Each button is named by its text and its item, and has ``aria-pressed``.
-A screen reader says how many are chosen.
+A screen reader says how many are chosen. "Clear" stays and is marked as disabled if there is nothing, so the focus is not lost.
 """
 
 from collections.abc import Callable, Mapping, Sequence
@@ -40,7 +40,7 @@ class CompareTray(Component):
             "inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-stone-200 "
             "bg-white px-4 text-sm font-medium text-stone-900 hover:bg-stone-100 "
             "aria-pressed:border-stone-800 aria-pressed:bg-stone-800 aria-pressed:text-stone-50 "
-            "disabled:cursor-default disabled:bg-stone-100 disabled:text-stone-500"
+            "aria-disabled:cursor-default aria-disabled:bg-stone-100 aria-disabled:text-stone-500"
         ),
         attrs: Mapping[str, object] | None = None,
     ) -> None:
@@ -86,9 +86,9 @@ class CompareTray(Component):
                 id=button_id,
                 aria_labelledby=f"{button_id} {item_id}",
                 aria_pressed="true" if on else "false",
-                disabled=full and not on,
+                aria_disabled="true" if full and not on else None,
                 className=self.class_button,
-                **bind(self.choose, key=key, on=not on),
+                **({} if full and not on else bind(self.choose, key=key, on=not on)),
             ),
             className=self.class_item,
         )
@@ -110,7 +110,14 @@ class CompareTray(Component):
             ul(*rows, role="list", aria_label=self.label, className=self.class_list),
             div(
                 p(f"{len(chosen)} / {self.max}", role="status", className="m-0 text-sm"),
-                button(self.clear_label, type="button", className=self.class_button, **bind(self.clear)) if chosen else "",
+                button(
+                    self.clear_label,
+                    type="button",
+                    id=f"{self.id}-clear",
+                    aria_disabled=None if chosen else "true",
+                    className=self.class_button,
+                    **(bind(self.clear) if chosen else {}),
+                ),
                 className="flex min-h-11 items-center justify-between gap-3",
             ),
             self._tray(items, chosen) if chosen else self.empty,

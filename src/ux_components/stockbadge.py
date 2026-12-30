@@ -1,7 +1,8 @@
 """How many are in stock, in words and as a number, with buttons for the people of the shop.
 
 State: none. The number is the app's. Caps: ``stock.adjust`` on ``sell`` and ``restock``.
-A11y: a text, not only a color. A screen reader says it again when it changes.
+A11y: a text, not only a color. A screen reader says it again when it changes. With nothing to sell
+the button stays and is marked as disabled, so the focus is not lost.
 """
 
 from collections.abc import Callable, Mapping
@@ -32,7 +33,7 @@ class StockBadge(Component):
         class_button: str = (
             "inline-flex min-h-11 cursor-pointer items-center rounded-full border border-stone-200 bg-white px-4 "
             "text-sm font-medium text-stone-900 hover:bg-stone-100 "
-            "disabled:cursor-default disabled:bg-stone-100 disabled:text-stone-500"
+            "aria-disabled:cursor-default aria-disabled:bg-stone-100 aria-disabled:text-stone-500"
         ),
         attrs: Mapping[str, object] | None = None,
     ) -> None:
@@ -62,8 +63,18 @@ class StockBadge(Component):
     def _left(self) -> int:
         return self.value() if callable(self.value) else self.value
 
-    def _button(self, shown: Content, wiring: Mapping[str, object], **more):
-        return button(shown, type="button", className=self.class_button, **more, **wiring) if shown else ""
+    def _button(self, name: str, shown: Content, wiring: Mapping[str, object] | None):
+        """``wiring=None``: it has nothing to do."""
+        if not shown:
+            return ""
+        return button(
+            shown,
+            type="button",
+            id=f"{self.id}-{name}",
+            aria_disabled=None if wiring else "true",
+            className=self.class_button,
+            **(wiring or {}),
+        )
 
     def render(self):
         left = self._left()
@@ -75,8 +86,8 @@ class StockBadge(Component):
             band, words = "ok", self.ok_label
         return div(
             span(span(words), span(str(left)), role="status", className=self.class_badge),
-            self._button(self.sell_label, bind(self.sell), disabled=left <= 0),
-            self._button(self.restock_label, bind(self.restock)),
+            self._button("sell", self.sell_label, bind(self.sell) if left > 0 else None),
+            self._button("restock", self.restock_label, bind(self.restock)),
             id=self.id,
             className=self.class_name,
             data_band=band,

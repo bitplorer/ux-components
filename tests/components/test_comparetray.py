@@ -38,7 +38,7 @@ def test_a_full_tray_takes_no_more_and_an_old_page_changes_nothing():
     app = App.boot("comparetray", strict_caps=False)
     mine = CompareTray(value=["one", "two"], max=2, on_change=got.append)
     app.add(mine)
-    assert mine.__render__().count("disabled=") == 1  # only the third
+    assert mine.__render__().count("aria-disabled=") == 1  # only the third
     for given in ({"key": "three"}, {"key": "one"}, {"key": "three", "on": False}, {"key": "unknown"}):
         assert "#comparetray" in str(app.dispatch("comparetray.choose", **given))
     assert got == [] and tuple(mine.value) == ("one", "two")

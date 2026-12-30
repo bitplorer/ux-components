@@ -1,5 +1,5 @@
 from tests.component_inputs import check_inputs, page_of
-from tests.visitor_flow import boot, browser_intent, browser_post, post, visit
+from tests.visitor_flow import boot, browser_intent, browser_post, page_controls, post, visit
 from ux_components.kanban import Kanban
 from ux_compose import App
 
@@ -63,4 +63,5 @@ def test_a_button_is_named_by_its_card_and_a_column_by_its_heading():
     page = page_of(Kanban)
     assert 'aria-labelledby="kanban-move-a-two kanban-item-a"' in page
     assert 'aria-labelledby="kanban-title-one"' in page
-    assert "Empty" in page and "kanban-move-a-one" not in page  # it is there already
+    assert "Empty" in page
+    assert page.count("aria-disabled=") == 3 and len(page_controls(page)) == 6  # each card is in one of three

@@ -2,6 +2,7 @@
 
 State, for each visitor: ``saved`` and ``pending``, the keys of the lines. Caps: none.
 A11y: a list named ``label``, and a screen reader says each new line. A line that is not kept yet says so in its text.
+A button that has nothing to do stays and is marked as disabled, so the focus is not lost.
 """
 
 from collections.abc import Callable, Mapping, Sequence
@@ -45,20 +46,22 @@ class OptimisticList(Component):
         class_button: str = (
             "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border border-stone-200 "
             "bg-white px-5 text-sm font-medium text-stone-900 hover:bg-stone-100 "
-            "disabled:cursor-default disabled:bg-stone-100 disabled:text-stone-500"
+            "aria-disabled:cursor-default aria-disabled:bg-stone-100 aria-disabled:text-stone-500"
         ),
         class_confirm: str = (
             "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border-0 "
-            "bg-stone-800 px-5 text-sm font-medium text-stone-50 hover:bg-stone-700"
+            "bg-stone-800 px-5 text-sm font-medium text-stone-50 hover:bg-stone-700 "
+            "aria-disabled:cursor-default aria-disabled:bg-stone-100 aria-disabled:text-stone-500"
         ),
         attrs: Mapping[str, object] | None = None,
     ) -> None:
         """``items``: (key, name) of what can be added, each as often as the visitor wants.
         ``max``: how many lines the list has at most.
 
-        ``on_confirm(keys)`` keeps the new lines, those that the page of the button showed. It needs no Cap: every
-        visitor can run it. The keys are of ``items``. To refuse, it raises ``ValidationError("Sold out")``: this is
-        shown, and the lines stay as they are. A text that it returns is shown as a notice.
+        ``on_confirm(keys)`` keeps all new lines of this visitor. It needs no Cap: every visitor can run it. The keys are
+        of ``items``. To refuse, it raises ``ValidationError("Sold out")``: this is shown, and the lines stay as they are.
+        With several worker processes, check there that the same lines are not kept twice.
+        A text that it returns is shown as a notice.
         """
         super().__init__(id=id)
         self.items = items
@@ -81,41 +84,42 @@ class OptimisticList(Component):
     def _full(self) -> bool:
         return len(self.saved) + len(self.pending) >= self.max
 
-    def _button(self, shown: Content, look: str, wiring: Mapping[str, object], **more):
-        return button(shown, type="button", className=look, **more, **wiring)
+    def _button(self, name: str, shown: Content, look: str, wiring: Mapping[str, object] | None):
+        """``wiring=None``: it has nothing to do."""
+        return button(
+            shown,
+            type="button",
+            id=f"{self.id}-{name}",
+            aria_disabled=None if wiring else "true",
+            className=look,
+            **(wiring or {}),
+        )
 
     def render(self):
         names = dict(self.items)
         lines = [li(names.get(key, key), className=self.class_item) for key in self.saved]
         lines += [li(f"{names.get(key, key)} ({self.pending_label})", className=self.class_pending) for key in self.pending]
         choices = [
-            self._button(f"{self.add_label} {name}", self.class_button, bind(self.add, key=key), disabled=self._full())
+            self._button(
+                f"add-{key}", f"{self.add_label} {name}", self.class_button, None if self._full() else bind(self.add, key=key)
+            )
             for key, name in self.items
         ]
-        shown = str(list(self.pending))
+        confirm = bind(self.confirm) if self.pending else None
+        rollback = bind(self.rollback, shown=str(list(self.pending))) if self.pending else None
         return div(
             ul(*lines, role="list", aria_label=self.label, aria_live="polite", className=self.class_list),
             "" if lines else self.empty,
             div(*choices, className="flex flex-wrap gap-2"),
             div(
-                self._button(self.confirm_label, self.class_confirm, bind(self.confirm, shown=shown)),
-                self._button(self.rollback_label, self.class_button, bind(self.rollback, shown=shown)),
+                self._button("confirm", self.confirm_label, self.class_confirm, confirm),
+                self._button("rollback", self.rollback_label, self.class_button, rollback),
                 className="flex flex-wrap gap-2",
-            )
-            if self.pending
-            else "",
+            ),
             id=self.id,
             className=self.class_name,
             **self.attrs,
         )
-
-    def _changed(self, shown: str):
-        """What an old page gets: it is painted again, and nothing is done."""
-        if not self.pending:
-            return update_with(self)
-        if shown != str(list(self.pending)):
-            return update_with(self, extra_ops=[notify("This has changed, look again.")])
-        return None
 
     @action
     def add(self, key: str = ""):
@@ -125,9 +129,10 @@ class OptimisticList(Component):
         return update_with(self)
 
     @action
-    def confirm(self, shown: str = ""):
-        if old := self._changed(shown):
-            return old
+    def confirm(self):
+        # Not only what the page showed: the visitor can press it before the line that was just added is painted.
+        if not self.pending:
+            return update_with(self)
         if self.on_confirm is None:
             return notify("Not set up yet, so nothing was done.")
         said = self.on_confirm(tuple(self.pending))
@@ -137,7 +142,9 @@ class OptimisticList(Component):
 
     @action
     def rollback(self, shown: str = ""):
-        if old := self._changed(shown):
-            return old
+        if not self.pending:
+            return update_with(self)
+        if shown != str(list(self.pending)):  # the page of this button showed other lines
+            return update_with(self, extra_ops=[notify("This has changed, look again.")])
         self.pending = ()
         return None

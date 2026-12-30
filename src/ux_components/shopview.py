@@ -80,16 +80,16 @@ class ShopView(Component):
     def _names(self) -> dict[str, str]:
         return dict(self.items() if callable(self.items) else self.items)
 
-    def _button(self, shown: Content, look: str, key: str):
-        return button(shown, type="button", className=look, **bind(self.show, key=key))
+    def _button(self, name: str, shown: Content, look: str, key: str):
+        return button(shown, type="button", id=f"{self.id}-{name}", className=look, **bind(self.show, key=key))
 
     def _list(self, names: dict[str, str]):
-        rows = [li(self._button(name, self.class_item, key)) for key, name in names.items()]
+        rows = [li(self._button(f"item-{key}", name, self.class_item, key)) for key, name in names.items()]
         return self.title, ul(*rows, role="list", className=self.class_list) if rows else div(self.empty)
 
     def _detail(self, name: str):
         body = self.body(self.value) if isroutine(self.body) else self.body
-        return name, div(body, className=self.class_body), self._button(self.back_label, self.class_button, "")
+        return name, div(body, className=self.class_body), self._button("back", self.back_label, self.class_button, "")
 
     def render(self):
         names = self._names()

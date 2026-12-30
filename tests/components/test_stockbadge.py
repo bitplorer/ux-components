@@ -1,7 +1,7 @@
 import pytest
 
 from tests.component_inputs import check_inputs, page_of
-from tests.visitor_flow import boot, browser_post, visit
+from tests.visitor_flow import boot, browser_intent, browser_post, post, visit
 from ux_behavior import AuthorityError
 from ux_components.stockbadge import StockBadge
 from ux_compose import App
@@ -29,9 +29,10 @@ def test_the_number_of_the_app_is_on_every_page():
     _app, asgi, _ = boot(StockBadge(value=lambda: stock["left"], step=9, on_adjust=on_adjust))
     ada, page = visit(asgi)
     assert 'data-band="low"' in page
-    assert "0 left" in browser_post(asgi, ada, "stockbadge.sell").text
+    sell = browser_intent(page, "stockbadge.sell")
+    assert "0 left" in post(asgi, ada, sell).text
     assert 'data-band="out"' in visit(asgi)[1]  # another visitor
-    browser_post(asgi, ada, "stockbadge.sell")  # nothing to sell
+    post(asgi, ada, sell)  # an old page: nothing to sell
     browser_post(asgi, ada, "stockbadge.restock")
     assert 'data-band="ok"' in visit(asgi)[1] and got == [-1, 9]
 

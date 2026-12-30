@@ -1,7 +1,8 @@
 """Cards in columns, such as to do, doing and done. A button moves a card to another column.
 
 State: none. The cards are the app's. Caps: none.
-A11y: each column is a region named by its heading. Each button is named by its text and its card.
+A11y: each column is a region named by its heading. Each button is named by its text and its card. The button of the
+column where the card is stays and is marked as disabled, so the focus is not lost.
 """
 
 from collections.abc import Callable, Mapping, Sequence
@@ -28,7 +29,8 @@ class Kanban(Component):
         class_item: str = "flex min-w-0 flex-col gap-2 rounded-xl bg-white p-3 text-sm shadow-sm",
         class_button: str = (
             "inline-flex min-h-11 cursor-pointer items-center rounded-full border border-stone-200 bg-white px-3 "
-            "text-xs font-medium text-stone-900 hover:bg-stone-100"
+            "text-xs font-medium text-stone-900 hover:bg-stone-100 "
+            "aria-disabled:cursor-default aria-disabled:bg-stone-100 aria-disabled:text-stone-500"
         ),
         class_empty: str = "m-0 text-sm text-stone-600",
         attrs: Mapping[str, object] | None = None,
@@ -58,22 +60,23 @@ class Kanban(Component):
     def _items(self) -> Items:
         return self.items() if callable(self.items) else self.items
 
-    def _button(self, key: str, to: str, title: str):
+    def _button(self, key: str, to: str, title: str, here: bool):
         button_id = f"{self.id}-move-{key}-{to}"
         return button(
             f"{self.move_label} {title}",
             type="button",
             id=button_id,
             aria_labelledby=f"{button_id} {self.id}-item-{key}",
+            aria_disabled="true" if here else None,
             className=self.class_button,
-            **bind(self.move, key=key, to=to),
+            **({} if here else bind(self.move, key=key, to=to)),
         )
 
     def _card(self, key: str, column: str, shown: Content):
         return li(
             div(shown, id=f"{self.id}-item-{key}"),
             div(
-                *(self._button(key, to, title) for to, title in self.columns if to != column),
+                *(self._button(key, to, title, to == column) for to, title in self.columns),
                 className="flex flex-wrap gap-1",
             ),
             className=self.class_item,

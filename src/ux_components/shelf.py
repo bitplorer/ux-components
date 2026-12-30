@@ -76,17 +76,18 @@ class Shelf(Component):
         shown = [item for item in items if part in item[0].casefold() or part in item[1].casefold()]
         return sorted(shown, key=lambda item: item[2] if self.sort == "price" else item[1].casefold())
 
-    def _group(self, label: str, choices: Sequence[tuple[str, Content]], now: str, run: Callable):
+    def _group(self, name: str, label: str, choices: Sequence[tuple[str, Content]], now: str, run: Callable):
         return div(
             *(
                 button(
                     title,
                     type="button",
+                    id=f"{self.id}-{name}-{at}",
                     aria_pressed="true" if key == now else "false",
                     className=self.class_button,
                     **bind(run, key=key),
                 )
-                for key, title in choices
+                for at, (key, title) in enumerate(choices)
             ),
             role="group",
             aria_label=label,
@@ -100,8 +101,8 @@ class Shelf(Component):
         ]
         orders = (("name", self.name_label), ("price", self.price_label))
         return div(
-            self._group(self.filter_label, self.filters, self.value, self.choose),
-            self._group(self.sort_label, orders, self.sort, self.sort_by),
+            self._group("filter", self.filter_label, self.filters, self.value, self.choose),
+            self._group("sort", self.sort_label, orders, self.sort, self.sort_by),
             ul(*rows, role="list", aria_label=self.label, className=self.class_list)
             if rows
             else div(self.empty, role="status", className=self.class_empty),
