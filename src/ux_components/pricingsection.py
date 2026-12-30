@@ -54,6 +54,7 @@ class PricingSection(Component):
         A text that it returns is shown as a notice.
         It gets a key and no price: look the price up where you charge it.
         """
+        cell_class = "border-t border-stone-200 px-3 py-3 text-stone-600"
         return div(
             table(
                 thead(
@@ -68,20 +69,17 @@ class PricingSection(Component):
                 tbody(
                     *(
                         tr(
-                            th(what, scope="row", className="border-t border-stone-200 px-3 py-3 text-stone-600"),
-                            *(
-                                td(cell, className="border-t border-stone-200 px-3 py-3 text-stone-600")
-                                for cell in cells
-                            ),
+                            th(what, scope="row", className=cell_class),
+                            *(td(cell, className=cell_class) for cell in cells),
                         )
                         for what, cells in rows
                     ),
                     tr(
-                        td(className="border-t border-stone-200 px-3 py-3 text-stone-600"),
+                        td(className=cell_class),
                         *(
                             td(
                                 self._choice(key, name),
-                                className="border-t border-stone-200 px-3 py-3 text-stone-600",
+                                className=cell_class,
                             )
                             for key, name, _ in items
                         ),

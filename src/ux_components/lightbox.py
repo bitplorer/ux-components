@@ -105,12 +105,11 @@ class Lightbox(Component):
             ),
             aria_labelledby=title_id,
             data_channel_on="swipe.horizontal threshold:48",
-            className=f"touch-pan-y select-none {
-                (
-                    'fixed inset-0 z-50 m-auto h-fit max-h-[95dvh] w-[min(64rem,calc(100vw-1rem))] flex-col gap-3 rounded-3xl '
-                    'border-0 bg-white p-4 text-stone-900 shadow-xl open:flex backdrop:bg-stone-900/70'
-                )
-            }",
+            className=(
+                "touch-pan-y select-none fixed inset-0 z-50 m-auto h-fit max-h-[95dvh] w-[min(64rem,calc(100vw-1rem))] "
+                "flex-col gap-3 rounded-3xl border-0 bg-white p-4 text-stone-900 shadow-xl open:flex "
+                "backdrop:bg-stone-900/70"
+            ),
             **edge.modal_attrs(),
         )
 

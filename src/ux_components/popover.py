@@ -10,8 +10,6 @@ from collections.abc import Mapping
 
 from ux_compose import Component, Content, MorphState, action, bind, button, div, h2, update_with
 
-PANEL = "w-72 rounded-2xl border border-stone-200 bg-white p-4 text-stone-900 shadow-lg"
-
 
 class Popover(Component):
     open = MorphState(False)
@@ -65,7 +63,7 @@ class Popover(Component):
                 h2(title, id=title_id, className="m-0 text-sm font-semibold"),
                 div(body, className="mt-1 text-sm leading-relaxed text-stone-500"),
                 id=panel_id,
-                className=f"{place} {PANEL}",
+                className=f"{place} w-72 rounded-2xl border border-stone-200 bg-white p-4 text-stone-900 shadow-lg",
                 role="dialog",
                 aria_labelledby=title_id,
                 **shown,
