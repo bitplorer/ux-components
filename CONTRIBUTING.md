@@ -68,7 +68,7 @@ The outer tag always has these three: `id`, `className=self.class_name` and `**s
 
 **Classes** stand in `render`, at their tag. An app that wants others gives them by the name of the part, such as
 `Badge(classes={"item": "rounded px-2"})`, and they replace the default ones. The `Literal` has every name, so an editor
-offers them and a type checker finds a wrong one. A long text that a file needs twice is one constant of its module.
+offers them. Only a type checker such as mypy finds a wrong one: the app runs, and shows the default classes. A long text that a file needs twice is one constant of its module.
 Components do not share one. Older components still have `class_<part>` inputs: a new one does not.
 
 - **Order:** what it shows, the start value, labels, `on_...`, then `*`, `id`, `class_name`, `classes`, `attrs`.
