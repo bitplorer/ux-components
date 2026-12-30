@@ -9,7 +9,6 @@ from starlette.testclient import TestClient
 from tests import visitor_flow
 from tests.visitor_flow import ORIGIN, Forms
 from ux_components.coupon import Coupon
-from ux_components.formlayout import FormLayout
 from ux_components.login import Login
 from ux_components.newsletter import Newsletter
 from ux_components.otp import Otp
@@ -20,7 +19,6 @@ from ux_components.signupform import SignupForm
 KITS = [
     (Login, "login.submit", {"email": "zz-typed", "password": "zz-pw-51"}, {"email": "Enter a valid email address."}, "zz-pw-51"),
     (Login, "login.submit", {"email": "you@blocked.test", "password": "zz-pw-5150"}, {}, "zz-pw-5150"),
-    (FormLayout, "formlayout.submit", {"name": "Z", "email": "zz-typed"}, {"name": "Enter a name.", "email": "Enter a valid email."}, None),
     (Otp, "otp.verify", {"code": "91827"}, {"code": "Enter all 6 digits."}, "91827"),
     (OtpGate, "otpgate.verify", {"code": "91827"}, {"code": "Checking codes is not set up yet."}, "91827"),
     (Newsletter, "newsletter.subscribe", {"email": "zz-typed"}, {"email": "Enter a valid email address."}, None),

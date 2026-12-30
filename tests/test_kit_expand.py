@@ -164,7 +164,6 @@ def test_a11y_smoke_roles_and_labels():
         _cls("table"),
         _cls("login"),
         _cls("navbar"),
-        _cls("formlayout"),
         _cls("alert"),
         _cls("alertdialog"),
         _cls("combobox"),
@@ -202,8 +201,6 @@ def test_a11y_smoke_roles_and_labels():
     assert 'id="login-p-signup"' in login
     assert 'role="tabpanel"' in login
 
-    form = _html(app, "formlayout")
-    assert 'for="formlayout-email"' in form or 'id="formlayout-email"' in form
     alert = _html(app, "alert")
     assert 'role="alert"' in alert
 

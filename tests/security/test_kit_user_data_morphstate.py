@@ -30,7 +30,6 @@ from ux_components.datatable import DataTable
 from ux_components.datefield import DateField
 from ux_components.filedrop import FileDrop
 from ux_components.filterbar import FilterBar
-from ux_components.formlayout import FormLayout
 from ux_components.inlineedit import InlineEdit
 from ux_components.limitednote import LimitedNote
 from ux_components.login import Login
@@ -94,7 +93,6 @@ CASES = [
     (DateField, [("datefield.set_window", {"key": "week"}, {})], "2026-08-27"),
     (InlineEdit, [("inline.edit", {}, {}), ("inline.save", {}, {"text": "Zzshirt"})], "Zzshirt"),
     (LimitedNote, [("limited.type", {}, {"text": "zznote"})], "zznote"),
-    (FormLayout, [("formlayout.set_field", {"field": "name"}, {"name": "Zzname"})], 'value="Zzname"'),
     (Wizard, [("wizard.next", {}, {"name": "Zzada"})], "Hello Zzada"),
     (Wizard, [("wizard.next", {}, {"name": "Zzada"}), ("wizard.choose", {"piece": "wool"}, {})], "Zzada · wool"),
     (CheckoutFlow, [("checkout.next", {}, {"name": "Zzada"})], "Hello Zzada"),
@@ -175,8 +173,6 @@ TYPED_CASES = [
     (Chat, (), "chat.set_field", {}, "text", 500),
     (TagsInput, (), "tagsinput.set_field", {}, "tag", 64),
     (TagsInput, (), "tagsinput.add", {}, "tag", 64),
-    (FormLayout, (), "formlayout.set_field", {"field": "note"}, "note", 500),
-    (FormLayout, (), "formlayout.submit", {}, "note", 500),
     (Newsletter, (), "newsletter.set_field", {}, "email", 255),
     (SignupForm, (), "signup.submit", {}, "email", 255),
     (Coupon, (), "coupon.check", {}, "code", 64),

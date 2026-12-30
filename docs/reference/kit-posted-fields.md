@@ -8,18 +8,14 @@ A rendered control posts every named field of its enclosing form (`args` from `d
 
 Secrets are never stored: Login's `submit` authenticates with the posted password, `Otp.verify` and `OtpGate.verify` check the posted code, and nothing keeps either after the action. A password and an OTP code are not painted back into the page. PasswordField does not keep the secret; its lede is eight bullets when that visitor has held one (`has_secret`, a per-visitor `MorphState` flag), and `empty` when not. Actions that already named their field on main (`submit`, `send`, `type_query`, `search`, `add`, `set_value`, `query_hits`) still store it, per visitor (Chat `send` adds to the shared room).
 
-A named signature rejects an extra posted key, such as a host `csrf` field. That is a validation error: the action does not run. This strict behaviour stays: it is the mass-assignment guard. FormLayout names its default `FIELDS` (`name`, `email`, `note`). A host that overrides `fields` must override `set_field` and `submit` with its own names; otherwise every post is refused with that validation error (a failed Result with the message), never silently dropped.
+A named signature rejects an extra posted key, such as a host `csrf` field. That is a validation error: the action does not run. This strict behaviour stays: it is the mass-assignment guard.
 
 `ux-channel.js` `fireControl` sends `data-channel-args`, every named field of the enclosing form, and the control's own name and value. Compose `App.dispatch` receives that payload. A key that is a named parameter arrives. Undeclared keys such as `is_admin` and `role` are the same validation error.
 
 Measured by posting each rendered control exactly as `fireControl` does (`tests/security/test_kit_wire_fields.py`, `tests/security/test_kit_set_field_browser.py`). On main the kit `set_field` took the input only through `**kwargs` and stored nothing a browser typed. "Arrives" means the component state, read as the posting visitor, holds the posted value after that dispatch. Login's inputs have no action of their own, so typing sends nothing. Login never stores the password. An empty posted password is refused with "Enter your password.". OTP's verify never stores the code, and `ok` shows a successful check accepted the six digits. A password, an OTP code, and PasswordField's secret are neither stored nor painted.
 
-**Static** means the posted names are written in the action. FormLayout's names are its default `FIELDS` (`_fields()` at `components/formlayout.py:79`); a host with its own fields names them in its own `set_field` and `submit`.
-
 | Kit | Action | Posted fields | Main | Now |
 |-----|--------|---------------|------|-----|
-| FormLayout | `set_field` `components/formlayout.py:127` | `name`, `email`, `note` | no | the named field |
-| FormLayout | `submit` `components/formlayout.py:136` | `name`, `email`, `note` | no | yes |
 | Login | `submit` `components/login.py:374` | `email`, `password`, `name` | `email` | `email` |
 | Newsletter | `set_field` `components/newsletter.py:99` | `email` | no | yes |
 | Newsletter | `subscribe` `components/newsletter.py:106` | `email` | yes | yes |

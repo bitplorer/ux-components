@@ -19,7 +19,6 @@ from ux_components.colorpicker import ColorPicker
 from ux_components.combobox import Combobox
 from ux_components.command import Command
 from ux_components.filterbar import FilterBar
-from ux_components.formlayout import FormLayout
 from ux_components.login import Login
 from ux_components.newsletter import Newsletter
 from ux_components.otp import Otp
@@ -44,7 +43,6 @@ class Code(Otp):
 
 
 _KITS = (
-    ("formlayout", FormLayout, None),
     ("login", Gate, None),
     ("newsletter", Newsletter, None),
     ("otp", Code, None),
@@ -72,7 +70,6 @@ _KEEPS = {
     ("colorpicker", "choose"): frozenset({"key"}),
     ("spinbutton", "set_value"): frozenset({"value"}),
     ("typeahead", "query_hits"): frozenset({"q"}),
-    ("formlayout", "submit"): frozenset({"name", "email", "note"}),
 }
 _NEVER_KEPT = frozenset({"password", "code"})
 
@@ -255,13 +252,3 @@ def test_login_submit_keeps_email_and_clears_password():
     assert "email" not in row["missing"]
     assert "password" in row["missing"]
 
-
-def test_formlayout_stores_the_default_fields():
-    """set_field stores its own field; submit stores the whole form."""
-    for field in ("name", "email", "note"):
-        row = _kit_row("formlayout", "set_field", field=field)
-        assert row["status"] == 200, row["body"]
-        assert field not in row["missing"], row
-    submit = _kit_row("formlayout", "submit")
-    assert submit["status"] == 200, submit["body"]
-    assert submit["missing"] == [], submit
