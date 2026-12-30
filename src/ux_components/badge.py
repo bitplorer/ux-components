@@ -5,6 +5,7 @@ A11y: a group named ``label``. The chosen chip has ``aria-pressed="true"``.
 """
 
 from collections.abc import Callable, Mapping, Sequence
+from typing import Literal
 
 from ux_compose import Component, Content, MorphState, action, bind, button, div, notify, update_with
 
@@ -21,11 +22,7 @@ class Badge(Component):
         *,
         id: str = "",
         class_name: str = "flex flex-wrap gap-2",
-        class_item: str = (
-            "inline-flex min-h-8 cursor-pointer items-center rounded-full border border-stone-200 "
-            "bg-stone-50 px-3 text-xs font-medium text-stone-900 "
-            "aria-pressed:border-stone-900 aria-pressed:bg-stone-900 aria-pressed:text-stone-50"
-        ),
+        classes: Mapping[Literal["item"], str] | None = None,
         attrs: Mapping[str, object] | None = None,
     ) -> None:
         """``items``: (key, what the chip shows). ``value``: the key each visitor starts with, ``""`` for none.
@@ -39,7 +36,7 @@ class Badge(Component):
         self.label = label
         self.on_change = on_change
         self.class_name = class_name
-        self.class_item = class_item
+        self.classes = classes or {}
         self.attrs = attrs or {}
 
     def render(self):
@@ -47,7 +44,12 @@ class Badge(Component):
             button(
                 shown,
                 type="button",
-                className=self.class_item,
+                className=self.classes.get(
+                    "item",
+                    "inline-flex min-h-8 cursor-pointer items-center rounded-full border border-stone-200 "
+                    "bg-stone-50 px-3 text-xs font-medium text-stone-900 "
+                    "aria-pressed:border-stone-900 aria-pressed:bg-stone-900 aria-pressed:text-stone-50",
+                ),
                 aria_pressed="true" if key == self.value else "false",
                 **bind(self.choose, key=key),
             )

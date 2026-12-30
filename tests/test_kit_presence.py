@@ -73,7 +73,7 @@ def test_dialog_open_close():
     assert 'id="dialog-confirm"' in html
     assert "swipe.down" in html
     assert "swipe.horizontal" not in html
-    assert "translate" not in Dialog().class_panel
+    assert "translate" not in html
     app.dispatch("dialog.cancel")
     inst = app.behavior.get("dialog")
     assert not bool(inst.open)
