@@ -12,79 +12,68 @@ from ux_compose import Component, Content, MorphState, a, action, bind, button, 
 class Sidebar(Component):
     folded = MorphState(False)
 
-    def __init__(
+    def render(
         self,
-        items: Sequence[tuple[str, Content, str]] = (("#one", "1", "One"), ("#two", "2", "Two"), ("#three", "3", "Three")),
+        items: Sequence[tuple[str, Content, str]] = (
+            ("#one", "1", "One"),
+            ("#two", "2", "Two"),
+            ("#three", "3", "Three"),
+        ),
         value: str = "",
         title: Content = "Name",
         label: str = "Pages",
         fold_label: str = "Fold",
         unfold_label: str = "Unfold",
-        *,
-        id: str = "",
-        class_name: str = (
-            "group flex min-h-full w-52 shrink-0 flex-col gap-1 border-r border-stone-200 bg-stone-50 p-3 "
-            "text-stone-900 data-folded:w-18"
-        ),
-        class_title: str = "px-3 py-2 text-xs font-medium uppercase tracking-widest text-stone-500 group-data-folded:hidden",
-        class_item: str = (
-            "flex min-h-11 items-center gap-3 rounded-2xl px-3 text-sm text-stone-600 no-underline hover:bg-white "
-            "group-data-folded:justify-center aria-[current=page]:bg-white aria-[current=page]:font-medium "
-            "aria-[current=page]:text-stone-900 aria-[current=page]:shadow-sm"
-        ),
-        class_mark: str = "flex w-5 shrink-0 justify-center",
-        class_text: str = "min-w-0 group-data-folded:sr-only",
-        class_fold: str = (
-            "mt-auto flex min-h-11 cursor-pointer items-center gap-3 rounded-2xl border-0 bg-transparent px-3 text-sm "
-            "text-stone-500 hover:text-stone-900 group-data-folded:justify-center"
-        ),
+        class_name: str = "",
         attrs: Mapping[str, object] | None = None,
-    ) -> None:
+    ):
         """``items``: (address, a mark such as an icon, name). ``value``: the address of the page it stands on."""
-        super().__init__(id=id)
-        self.items = items
-        self.value = value
-        self.title = title
-        self.label = label
-        self.fold_label = fold_label
-        self.unfold_label = unfold_label
-        self.class_name = class_name
-        self.class_title = class_title
-        self.class_item = class_item
-        self.class_mark = class_mark
-        self.class_text = class_text
-        self.class_fold = class_fold
-        self.attrs = attrs or {}
-
-    def _row(self, mark: Content, text: str):
-        return span(mark, className=self.class_mark, aria_hidden="true"), span(text, className=self.class_text)
-
-    def render(self):
         links = [
             a(
                 *self._row(mark, text),
                 href=href,
                 title=text if self.folded else None,
-                className=self.class_item,
-                aria_current="page" if href == self.value else None,
+                className=(
+                    "flex min-h-11 items-center gap-3 rounded-2xl px-3 text-sm text-stone-600 no-underline "
+                    "hover:bg-white group-data-folded:justify-center aria-[current=page]:bg-white "
+                    "aria-[current=page]:font-medium aria-[current=page]:text-stone-900 aria-[current=page]:shadow-sm"
+                ),
+                aria_current="page" if href == value else None,
             )
-            for href, mark, text in self.items
+            for href, mark, text in items
         ]
         return nav(
-            span(self.title, className=self.class_title),
+            span(
+                title,
+                className=(
+                    "px-3 py-2 text-xs font-medium uppercase tracking-widest text-stone-500 group-data-folded:hidden"
+                ),
+            ),
             *links,
             button(
-                *self._row("»" if self.folded else "«", self.unfold_label if self.folded else self.fold_label),
+                *self._row("»" if self.folded else "«", unfold_label if self.folded else fold_label),
                 type="button",
                 id=f"{self.id}-fold",
-                className=self.class_fold,
+                className=(
+                    "mt-auto flex min-h-11 cursor-pointer items-center gap-3 rounded-2xl border-0 bg-transparent "
+                    "px-3 text-sm text-stone-500 hover:text-stone-900 group-data-folded:justify-center"
+                ),
                 **bind(self.fold, on=not self.folded),
             ),
             id=self.id,
-            className=self.class_name,
-            aria_label=self.label,
+            className=class_name
+            or (
+                "group flex min-h-full w-52 shrink-0 flex-col gap-1 border-r border-stone-200 bg-stone-50 p-3 "
+                "text-stone-900 data-folded:w-18"
+            ),
+            aria_label=label,
             data_folded="1" if self.folded else None,
-            **self.attrs,
+            **(attrs or {}),
+        )
+
+    def _row(self, mark: Content, text: str):
+        return span(mark, className="flex w-5 shrink-0 justify-center", aria_hidden="true"), span(
+            text, className="min-w-0 group-data-folded:sr-only"
         )
 
     @action

@@ -6,9 +6,7 @@ A11y: the field has its ``label``. A phone shows its number keys, and offers the
 """
 
 from collections.abc import Callable, Mapping
-from typing import Literal
 
-from ux_components.parts import known_parts
 from ux_compose import (
     Component,
     Content,
@@ -26,26 +24,11 @@ from ux_compose import (
     update_with,
 )
 
-Part = Literal["form", "label", "input", "button", "resend", "done"]
-FORM = "flex flex-col gap-2 [&_[role=alert]]:m-0 [&_[role=alert]]:text-xs [&_[role=alert]]:text-rose-700"
-INPUT = (
-    "min-h-14 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-center font-mono text-2xl "
-    "tracking-[0.4em] aria-[invalid=true]:border-rose-300"
-)
-RESEND = (
-    "mt-2 min-h-11 w-full cursor-pointer rounded-full border-0 bg-transparent px-5 text-sm font-medium "
-    "text-stone-600 hover:bg-stone-100"
-)
-BUTTON = (
-    "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
-    "border-0 bg-stone-800 px-5 text-sm font-medium text-stone-50"
-)
-
 
 class Otp(Component):
     ok = MorphState(False)
 
-    def __init__(
+    def render(
         self,
         length: int = 6,
         label: Content = "Code",
@@ -55,12 +38,9 @@ class Otp(Component):
         resend_label: Content = "Send a new code",
         on_verify: Callable[[str], bool] | None = None,
         on_resend: Callable[[], str | None] | None = None,
-        *,
-        id: str = "",
-        class_name: str = "w-full max-w-xl text-stone-900",
-        classes: Mapping[Part, str] | None = None,
+        class_name: str = "",
         attrs: Mapping[str, object] | None = None,
-    ) -> None:
+    ):
         """``length``: how many digits the code has. ``on_verify(code)`` gets exactly these.
 
         Only ``True`` accepts them. It compares them with the code that the app sent to this visitor. The app also
@@ -73,56 +53,68 @@ class Otp(Component):
         new tries: the app counts them for the account and not for the code. A text that it returns is shown as a
         notice.
         """
-        super().__init__(id=id)
-        self.length = length
-        self.label = label
-        self.submit_label = submit_label
-        self.done = done
-        self.again_label = again_label
-        self.resend_label = resend_label
-        self.on_verify = on_verify
-        self.on_resend = on_resend
-        self.class_name = class_name
-        self.classes = known_parts(classes, Part)
-        self.attrs = attrs or {}
-
-    def render(self):
-        return div(self._done() if self.ok else self._form(), id=self.id, className=self.class_name, **self.attrs)
+        return div(
+            self._done() if self.ok else self._form(),
+            id=self.id,
+            className=class_name or "w-full max-w-xl text-stone-900",
+            **(attrs or {}),
+        )
 
     def _done(self):
         return div(
             p(self.done, role="status"),
-            button(self.again_label, type="button", className=self.classes.get("button", BUTTON), **bind(self.reset)),
-            className=self.classes.get("done", "flex flex-col items-center gap-4 text-center"),
+            button(
+                self.again_label,
+                type="button",
+                className=(
+                    "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
+                    "border-0 bg-stone-800 px-5 text-sm font-medium text-stone-50"
+                ),
+                **bind(self.reset),
+            ),
+            className="flex flex-col items-center gap-4 text-center",
         )
 
     def _form(self):
         field = f"{self.id}-code"
         return div(
             post_form(
-                label_(self.label, className=self.classes.get("label", "text-sm font-medium"), html_for=field),
+                label_(self.label, className="text-sm font-medium", html_for=field),
                 input_(
                     type="text",
                     name="code",
                     id=field,
                     inputmode="numeric",
                     autocomplete="one-time-code",
-                    className=self.classes.get("input", INPUT),
+                    className=(
+                        "min-h-14 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-center font-mono "
+                        "text-2xl tracking-[0.4em] aria-[invalid=true]:border-rose-300"
+                    ),
                 ),
                 button(
                     self.submit_label,
                     type="submit",
-                    className=self.classes.get("button", BUTTON),
+                    className=(
+                        "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
+                        "border-0 bg-stone-800 px-5 text-sm font-medium text-stone-50"
+                    ),
                     **bind(self.verify),
                 ),
-                className=self.classes.get("form", FORM),
+                className=(
+                    "flex flex-col gap-2 [&_[role=alert]]:m-0 [&_[role=alert]]:text-xs [&_[role=alert]]:text-rose-700"
+                ),
             ),
             button(
                 self.resend_label,
                 type="button",
-                className=self.classes.get("resend", RESEND),
+                className=(
+                    "mt-2 min-h-11 w-full cursor-pointer rounded-full border-0 bg-transparent px-5 text-sm font-medium "
+                    "text-stone-600 hover:bg-stone-100"
+                ),
                 **bind(self.resend),
-            ) if self.on_resend else "",
+            )
+            if self.on_resend
+            else "",
         )
 
     @action(caps=("auth.otp",))
@@ -131,10 +123,14 @@ class Otp(Component):
             return update_with(self)
         code = code.replace(" ", "").replace("-", "")
         refused = (
-            f"Enter all {self.length} digits." if len(code) != self.length
-            else "Enter only the digits 0 to 9." if not (code.isascii() and code.isdigit())
-            else "Checking codes is not set up yet." if self.on_verify is None
-            else "This code is not right." if self.on_verify(code) is not True
+            f"Enter all {self.length} digits."
+            if len(code) != self.length
+            else "Enter only the digits 0 to 9."
+            if not (code.isascii() and code.isdigit())
+            else "Checking codes is not set up yet."
+            if self.on_verify is None
+            else "This code is not right."
+            if self.on_verify(code) is not True
             else ""
         )
         if refused:
