@@ -79,6 +79,7 @@ class Table(Component):
 
         An ``int``, ``float``, ``Decimal`` or ``date`` sorts by its value, so give amounts and dates as they are and show
         them your way: ``("price", "Price", lambda price: f"{price:,.2f}")``. A text sorts as text, also "1,250" or "-3".
+        So give all cells of a column as one kind. ``None`` shows nothing, and its column's function does not get it.
         A column of numbers stands at the right edge, with its heading.
         ``rows`` may be a function. It runs at each paint and each action, for the visitor who asks:
         use it for rows that change, or that are not the same for everybody.
@@ -98,8 +99,8 @@ class Table(Component):
             "true" if every else "mixed" if chosen else "false", select_all_label, bind(self.select_all, on=not every)
         )
         sides = [
-            "text-right" if rows and all(isinstance(cells[at], int | float | Decimal) for _, cells in rows) else ""
-            for at in range(len(columns))
+            "text-right" if kinds - {type(None)} and kinds <= {int, float, Decimal, type(None)} else ""
+            for kinds in ({type(cells[at]) for _, cells in rows} for at in range(len(columns)))
         ]
         body = [self._row(key, self._shown(cells), key in chosen, sides) for key, cells in rows]
         nothing = td(
@@ -107,8 +108,6 @@ class Table(Component):
             className="px-1.5 py-2 text-sm font-normal tabular-nums",
             colspan=str(len(columns) + bool(archive_label)),
         )
-        body = [self._row(key, self._shown(cells), key in chosen, cell) for key, cells in rows]
-        nothing = tr(td(empty, className=cell, colspan=str(len(columns) + bool(archive_label))))
         return div(
             div(
                 p(f"{len(chosen)} {selected_label}", role="status"),
@@ -220,7 +219,7 @@ class Table(Component):
 
     def _row(self, key: str, cells: Sequence[Content], on: bool, sides: Sequence[str]):
         look = "px-1.5 py-2 text-sm font-normal tabular-nums"
-        name = cells[0] if cells and isinstance(cells[0], str) else key
+        name = cells[0] if cells and isinstance(cells[0], str) and cells[0] else key
         check = self._check("true" if on else "false", f"{self.select_label} {name}", bind(self.select_row, key=key, on=not on))
         return tr(
             td(check) if self.archive_label else "",

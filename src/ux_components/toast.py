@@ -6,10 +6,10 @@ State, for each visitor: ``items``, the messages with their ids and kinds. ``cou
 A11y: a live region, so a screen reader says a new message. It does not take the focus.
 """
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Literal
 
-from ux_compose import Component, Content, MorphState, action, bind, button, fade, li, rise, scene, span, ul, update_with
+from ux_compose import Component, MorphState, action, bind, button, fade, li, rise, scene, span, ul, update_with
 
 
 class Toast(Component):
@@ -18,13 +18,14 @@ class Toast(Component):
 
     def render(
         self,
+        start: Sequence[str] = (),
         label: str = "Messages",
-        dismiss_label: Content = "Dismiss",
+        dismiss_label: str = "Dismiss",
         max_items: int = 4,
         class_name: str = "",
         attrs: Mapping[str, object] | None = None,
     ):
-        """``max_items``: a new one pushes the oldest out.
+        """``start``: the messages each visitor starts with. ``max_items``: a new one pushes the oldest out.
 
         A button of the page adds one with ``bind(messages.push, message="Saved")`` for
         ``messages = Toast(id="messages")``, the object that was added to the app. ``kind="info"`` or ``"error"``
@@ -73,14 +74,14 @@ class Toast(Component):
         if not message:
             return update_with(self)
         new = str(self.count)
-        items = [*self.items, [new, message[:200], kind]]
-        self.items = items[max(0, len(items) - self.max_items):]
+        items = [*self._rows(), [new, message[:200], kind]]
+        self.items = items[max(0, len(items) - self.max_items) :]
         self.count += 1
         return update_with(self, self._moved().enter(f"#{self.id}-{new}", rise.enter(ms=180)))
 
     @action
     def dismiss(self, id: str = ""):
-        self.items = [row for row in self.items if row[0] != id]
+        self.items = [row for row in self._rows() if row[0] != id]
         return update_with(self, self._moved())
 
     @action
