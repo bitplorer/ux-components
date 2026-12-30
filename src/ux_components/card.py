@@ -1,7 +1,7 @@
 """A piece of the page with a title: a product, a person, a setting.
 
 State: none. Caps: none.
-A11y: an article named by its title.
+A11y: an article named by its title, which is an ``<h3>``: it belongs under an ``<h2>`` of the page.
 """
 
 from collections.abc import Callable, Mapping
