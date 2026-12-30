@@ -7,6 +7,7 @@ A11y: the field has its ``label`` and its ``hint``. The files are a list, and ea
 from collections.abc import Callable, Mapping, Sequence
 from typing import Literal
 
+from ux_components.parts import known_parts
 from ux_compose import (
     Component,
     Content,
@@ -28,6 +29,19 @@ from ux_compose import (
 
 type Files = Sequence[tuple[str, str] | tuple[str, str, str]]
 
+Part = Literal["form", "label", "hint", "input", "button", "items", "item", "link", "remove"]
+INPUT = (
+    "w-full cursor-pointer rounded-2xl border border-dashed border-stone-400 bg-stone-50 px-4 py-8 text-sm "
+    "hover:bg-stone-100 file:mr-3 file:rounded-full file:border-0 file:bg-stone-200 file:px-4 file:py-2 "
+    "file:text-sm"
+)
+BUTTON = (
+    "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border-0 bg-stone-800 px-5 "
+    "text-sm font-medium text-stone-50 disabled:cursor-default disabled:bg-stone-200 disabled:text-stone-600"
+)
+ITEM = "flex min-h-11 items-center justify-between gap-3 rounded-xl bg-stone-50 px-3 text-sm"
+REMOVE = "min-h-11 cursor-pointer rounded-full border-0 bg-transparent px-3 text-sm"
+
 
 class FileUpload(Component):
     def __init__(
@@ -47,10 +61,7 @@ class FileUpload(Component):
         *,
         id: str = "",
         class_name: str = "flex w-full flex-col gap-4 text-stone-900",
-        classes: Mapping[
-            Literal["form", "label", "hint", "input", "button", "items", "item", "link", "remove"], str
-        ]
-        | None = None,
+        classes: Mapping[Part, str] | None = None,
         attrs: Mapping[str, object] | None = None,
     ) -> None:
         """``to``: the address of a route of the app. It gets a POST with the files under the name ``file``, saves
@@ -80,7 +91,7 @@ class FileUpload(Component):
         self.empty = empty
         self.on_remove = on_remove
         self.class_name = class_name
-        self.classes = classes or {}
+        self.classes = known_parts(classes, Part)
         self.attrs = attrs or {}
 
     def _files(self):
@@ -94,15 +105,11 @@ class FileUpload(Component):
                 button(
                     self.remove_label,
                     type="button",
-                    className=self.classes.get(
-                        "remove", "min-h-11 cursor-pointer rounded-full border-0 bg-transparent px-3 text-sm"
-                    ),
+                    className=self.classes.get("remove", REMOVE),
                     aria_label=f"{self.remove_label} {name}",
                     **bind(self.remove, key=key),
                 ),
-                className=self.classes.get(
-                    "item", "flex min-h-11 items-center justify-between gap-3 rounded-xl bg-stone-50 px-3 text-sm"
-                ),
+                className=self.classes.get("item", ITEM),
             )
             for key, name, *to in self._files()
         ]
@@ -123,12 +130,7 @@ class FileUpload(Component):
                 type="file",
                 name="file",
                 id=field,
-                className=self.classes.get(
-                    "input",
-                    "w-full cursor-pointer rounded-2xl border border-dashed border-stone-400 bg-stone-50 px-4 py-8 "
-                    "text-sm hover:bg-stone-100 file:mr-3 file:rounded-full file:border-0 file:bg-stone-200 file:px-4 "
-                    "file:py-2 file:text-sm",
-                ),
+                className=self.classes.get("input", INPUT),
                 required=True,
                 multiple=self.multiple,
                 **({"accept": self.accept} if self.accept else {}),
@@ -139,12 +141,7 @@ class FileUpload(Component):
             button(
                 self.submit_label,
                 type="submit",
-                className=self.classes.get(
-                    "button",
-                    "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border-0 "
-                    "bg-stone-800 px-5 text-sm font-medium text-stone-50 disabled:cursor-default disabled:bg-stone-200 "
-                    "disabled:text-stone-600",
-                ),
+                className=self.classes.get("button", BUTTON),
                 disabled=not self.to,
             ),
             method="post",

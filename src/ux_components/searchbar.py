@@ -8,6 +8,7 @@ is marked as disabled if there is nothing to clear, so the focus is not lost.
 from collections.abc import Callable, Mapping, Sequence
 from typing import Literal
 
+from ux_components.parts import known_parts
 from ux_compose import (
     Component,
     Content,
@@ -23,6 +24,18 @@ from ux_compose import (
     post_form,
     ul,
     update_with,
+)
+
+Part = Literal["form", "label", "input", "button", "head", "clear", "items", "item"]
+INPUT = "min-h-11 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm"
+BUTTON = (
+    "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border-0 bg-stone-800 px-5 "
+    "text-sm font-medium text-stone-50"
+)
+HEAD = "flex min-h-11 items-center justify-between gap-3 text-sm text-stone-600"
+CLEAR = (
+    "min-h-11 cursor-pointer rounded-full border-0 bg-transparent px-3 font-medium text-inherit "
+    "aria-disabled:cursor-default aria-disabled:opacity-50"
 )
 
 
@@ -41,8 +54,7 @@ class SearchBar(Component):
         *,
         id: str = "",
         class_name: str = "flex w-full max-w-xl flex-col gap-4 text-stone-900",
-        classes: Mapping[Literal["form", "label", "input", "button", "head", "clear", "items", "item"], str]
-        | None = None,
+        classes: Mapping[Part, str] | None = None,
         attrs: Mapping[str, object] | None = None,
     ) -> None:
         """``items``: the texts to look through, or a function that searches: it gets the text of the visitor.
@@ -62,7 +74,7 @@ class SearchBar(Component):
         self.results_label = results_label
         self.empty = empty
         self.class_name = class_name
-        self.classes = classes or {}
+        self.classes = known_parts(classes, Part)
         self.attrs = attrs or {}
 
     def _found(self):
@@ -84,18 +96,12 @@ class SearchBar(Component):
                     value=self.query,
                     placeholder=self.placeholder,
                     maxlength=200,
-                    className=self.classes.get(
-                        "input", "min-h-11 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm"
-                    ),
+                    className=self.classes.get("input", INPUT),
                 ),
                 button(
                     self.submit_label,
                     type="submit",
-                    className=self.classes.get(
-                        "button",
-                        "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
-                        "border-0 bg-stone-800 px-5 text-sm font-medium text-stone-50",
-                    ),
+                    className=self.classes.get("button", BUTTON),
                     **bind(self.search),
                 ),
                 className=self.classes.get("form", "flex flex-col gap-2"),
@@ -108,16 +114,10 @@ class SearchBar(Component):
                     type="button",
                     id=f"{self.id}-clear",
                     aria_disabled=None if self.query else "true",
-                    className=self.classes.get(
-                        "clear",
-                        "min-h-11 cursor-pointer rounded-full border-0 bg-transparent px-3 font-medium text-inherit "
-                        "aria-disabled:cursor-default aria-disabled:opacity-50",
-                    ),
+                    className=self.classes.get("clear", CLEAR),
                     **(bind(self.clear) if self.query else {}),
                 ) if self.clear_label else "",
-                className=self.classes.get(
-                    "head", "flex min-h-11 items-center justify-between gap-3 text-sm text-stone-600"
-                ),
+                className=self.classes.get("head", HEAD),
             ),
             ul(
                 *(

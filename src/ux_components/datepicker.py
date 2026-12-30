@@ -10,6 +10,7 @@ from collections.abc import Callable, Mapping, Sequence
 from datetime import date
 from typing import Literal
 
+from ux_components.parts import known_parts
 from ux_compose import (
     Component,
     Content,
@@ -24,6 +25,30 @@ from ux_compose import (
     update_with,
 )
 from ux_components.months import MONTHS, WEEKDAYS, day_name, day_of, month_of, month_table
+
+Part = Literal["label", "trigger", "placeholder", "panel", "shortcut", "title", "arrow", "weekday", "day"]
+TRIGGER = (
+    "flex min-h-11 w-full cursor-pointer items-center rounded-2xl border border-stone-400 bg-white px-4 text-left "
+    "text-sm text-inherit aria-expanded:border-stone-800"
+)
+PANEL = (
+    "absolute left-0 right-0 top-[calc(100%+0.35rem)] z-30 flex flex-col gap-2 rounded-2xl border "
+    "border-stone-200 bg-white p-3 shadow-lg"
+)
+SHORTCUT = (
+    "min-h-11 cursor-pointer rounded-full border border-stone-200 bg-white px-4 text-sm text-inherit "
+    "enabled:hover:bg-stone-100 disabled:cursor-default disabled:text-stone-400"
+)
+TITLE = "min-w-0 flex-1 text-center font-serif text-xl font-semibold tracking-tight"
+ARROW = (
+    "inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-stone-200 "
+    "bg-white text-inherit hover:bg-stone-100 disabled:cursor-default disabled:opacity-40"
+)
+DAY = (
+    "min-h-11 w-full cursor-pointer rounded-xl border-0 bg-transparent text-sm text-inherit "
+    "enabled:hover:bg-stone-100 aria-pressed:bg-stone-800 aria-pressed:font-medium aria-pressed:text-stone-50 "
+    "disabled:cursor-default disabled:text-stone-400 disabled:line-through"
+)
 
 
 class DatePicker(Component):
@@ -46,10 +71,7 @@ class DatePicker(Component):
         *,
         id: str = "",
         class_name: str = "relative flex max-w-80 flex-col gap-2 text-stone-900",
-        classes: Mapping[
-            Literal["label", "trigger", "placeholder", "panel", "shortcut", "title", "arrow", "weekday", "day"], str
-        ]
-        | None = None,
+        classes: Mapping[Part, str] | None = None,
         attrs: Mapping[str, object] | None = None,
     ) -> None:
         """``value``: the day each visitor starts with. ``None`` for none, which shows ``placeholder``.
@@ -75,7 +97,7 @@ class DatePicker(Component):
         self.available = available
         self.on_change = on_change
         self.class_name = class_name
-        self.classes = classes or {}
+        self.classes = known_parts(classes, Part)
         self.attrs = attrs or {}
 
     def _can(self, day: date) -> bool:
@@ -88,11 +110,7 @@ class DatePicker(Component):
                 button(
                     shown,
                     type="button",
-                    className=self.classes.get(
-                        "shortcut",
-                        "min-h-11 cursor-pointer rounded-full border border-stone-200 bg-white px-4 text-sm "
-                        "text-inherit enabled:hover:bg-stone-100 disabled:cursor-default disabled:text-stone-400",
-                    ),
+                    className=self.classes.get("shortcut", SHORTCUT),
                     **(bind(self.choose, day=day.isoformat()) if self._can(day) else {"disabled": True}),
                 )
                 for shown, day in shortcuts
@@ -113,33 +131,17 @@ class DatePicker(Component):
                 self.weekdays,
                 self.previous_label,
                 self.next_label,
-                self.classes.get(
-                    "title", "min-w-0 flex-1 text-center font-serif text-xl font-semibold tracking-tight"
-                ),
-                self.classes.get(
-                    "arrow",
-                    "inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border "
-                    "border-stone-200 bg-white text-inherit hover:bg-stone-100 disabled:cursor-default "
-                    "disabled:opacity-40",
-                ),
+                self.classes.get("title", TITLE),
+                self.classes.get("arrow", ARROW),
                 self.classes.get("weekday", "py-2 text-center text-xs font-medium text-stone-500"),
-                self.classes.get(
-                    "day",
-                    "min-h-11 w-full cursor-pointer rounded-xl border-0 bg-transparent text-sm text-inherit "
-                    "enabled:hover:bg-stone-100 aria-pressed:bg-stone-800 aria-pressed:font-medium "
-                    "aria-pressed:text-stone-50 disabled:cursor-default disabled:text-stone-400 disabled:line-through",
-                ),
+                self.classes.get("day", DAY),
                 self.available,
             ),
             id=f"{self.id}-panel",
             role="dialog",
             aria_labelledby=f"{self.id}-label",
             data_channel_popover=f"{self.id}-trigger",
-            className=self.classes.get(
-                "panel",
-                "absolute left-0 right-0 top-[calc(100%+0.35rem)] z-30 flex flex-col gap-2 rounded-2xl border "
-                "border-stone-200 bg-white p-3 shadow-lg",
-            ),
+            className=self.classes.get("panel", PANEL),
         )
 
     def render(self):
@@ -158,11 +160,7 @@ class DatePicker(Component):
                 aria_haspopup="dialog",
                 aria_expanded="true" if self.open else "false",
                 aria_controls=f"{self.id}-panel" if self.open else None,
-                className=self.classes.get(
-                    "trigger",
-                    "flex min-h-11 w-full cursor-pointer items-center rounded-2xl border border-stone-400 bg-white "
-                    "px-4 text-left text-sm text-inherit aria-expanded:border-stone-800",
-                ),
+                className=self.classes.get("trigger", TRIGGER),
                 **bind(self.show, on=not self.open),
             ),
             self._panel() if self.open else "",

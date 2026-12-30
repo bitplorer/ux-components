@@ -8,7 +8,16 @@ from collections.abc import Callable, Mapping
 from inspect import isroutine
 from typing import Literal
 
+from ux_components.parts import known_parts
 from ux_compose import Component, Content, div, label as label_, progress, span
+
+Part = Literal["head", "bar"]
+BAR = (
+    "h-3 w-full appearance-none overflow-hidden rounded-full bg-stone-300 [&::-webkit-progress-bar]:bg-stone-300 "
+    "[&::-webkit-progress-value]:bg-stone-800 [&::-moz-progress-bar]:bg-stone-800 indeterminate:animate-pulse "
+    "indeterminate:[&::-webkit-progress-bar]:bg-stone-500 indeterminate:[&::-moz-progress-bar]:bg-stone-500 "
+    "motion-reduce:animate-none"
+)
 
 
 class Progress(Component):
@@ -20,7 +29,7 @@ class Progress(Component):
         *,
         id: str = "",
         class_name: str = "flex w-full max-w-xl flex-col gap-2 text-stone-900",
-        classes: Mapping[Literal["head", "bar"], str] | None = None,
+        classes: Mapping[Part, str] | None = None,
         attrs: Mapping[str, object] | None = None,
     ) -> None:
         """``value``: a number from 0 to ``max``, or ``None`` while nobody knows how much there is to do.
@@ -33,7 +42,7 @@ class Progress(Component):
         self.max = max
         self.label = label
         self.class_name = class_name
-        self.classes = classes or {}
+        self.classes = known_parts(classes, Part)
         self.attrs = attrs or {}
 
     def render(self):
@@ -55,14 +64,7 @@ class Progress(Component):
                 max=str(self.max),
                 id=bar_id,
                 # accent-* has no effect: the reset of Tailwind gives a border, and that ends the look of the browser.
-                className=self.classes.get(
-                    "bar",
-                    "h-3 w-full appearance-none overflow-hidden rounded-full bg-stone-300 "
-                    "[&::-webkit-progress-bar]:bg-stone-300 [&::-webkit-progress-value]:bg-stone-800 "
-                    "[&::-moz-progress-bar]:bg-stone-800 indeterminate:animate-pulse "
-                    "indeterminate:[&::-webkit-progress-bar]:bg-stone-500 "
-                    "indeterminate:[&::-moz-progress-bar]:bg-stone-500 motion-reduce:animate-none",
-                ),
+                className=self.classes.get("bar", BAR),
             ),
             id=self.id,
             className=self.class_name,
