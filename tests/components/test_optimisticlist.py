@@ -64,24 +64,29 @@ def test_keep_takes_also_the_line_that_was_just_added_and_take_back_only_what_it
     [[("add", {"key": "two"})], [("rollback", {}), ("add", {"key": "two"})]],
     ids=["one more", "taken back, then another"],
 )
-def test_only_what_the_app_got_counts_as_kept(meanwhile):
+def test_only_what_the_app_got_counts_as_kept(meanwhile, tmp_path, monkeypatch):
+    # Two workers with one store. In one worker the actions of a visitor wait for each other.
+    monkeypatch.setenv("UXCOMPOSE_STATE_STORE", str(tmp_path / "state.sqlite"))
     got = []
 
     def on_confirm(keys):
         got.append(keys)
-        for name, args in meanwhile:  # the same visitor, in a request of its own
-            other = threading.Thread(target=browser_post, args=(asgi, ada, f"optimisticlist.{name}", args))
+        for name, args in meanwhile:  # the same visitor, at the other worker
+            other = threading.Thread(target=browser_post, args=(second, ada, f"optimisticlist.{name}", args))
             other.start()
             other.join(timeout=10)
             assert not other.is_alive()
 
-    _app, asgi, _ = boot(OptimisticList(on_confirm=on_confirm))
-    ada, _ = visit(asgi)
-    browser_post(asgi, ada, "optimisticlist.add", {"key": "one"})
-    browser_post(asgi, ada, "optimisticlist.confirm")
-    page = visit(asgi, ada)[1]
-    assert got == [("one",)]
-    assert page.count("<li") == 2 and page.count("Two (not kept yet)") == 1
+    second = boot(OptimisticList(on_confirm=got.append))[1]
+    first = boot(OptimisticList(on_confirm=on_confirm))[1]
+    ada, _ = visit(first)
+    browser_post(first, ada, "optimisticlist.add", {"key": "one"})
+    assert "(not kept yet)" in visit(second, ada)[1]
+    browser_post(first, ada, "optimisticlist.confirm")
+    for worker in (first, second):
+        page = visit(worker, ada)[1]
+        assert got == [("one",)]
+        assert page.count("<li") == 2 and page.count("Two (not kept yet)") == 1
 
 
 def test_a_refused_line_stays_as_it_is():
