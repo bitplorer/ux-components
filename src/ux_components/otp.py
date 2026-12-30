@@ -8,6 +8,7 @@ A11y: the field has its ``label``. A phone shows its number keys, and offers the
 from collections.abc import Callable, Mapping
 from typing import Literal
 
+from ux_components.parts import known_parts
 from ux_compose import (
     Component,
     Content,
@@ -25,6 +26,16 @@ from ux_compose import (
     update_with,
 )
 
+Part = Literal["form", "label", "input", "button", "resend", "done"]
+FORM = "flex flex-col gap-2 [&_[role=alert]]:m-0 [&_[role=alert]]:text-xs [&_[role=alert]]:text-rose-700"
+INPUT = (
+    "min-h-14 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-center font-mono text-2xl "
+    "tracking-[0.4em] aria-[invalid=true]:border-rose-300"
+)
+RESEND = (
+    "mt-2 min-h-11 w-full cursor-pointer rounded-full border-0 bg-transparent px-5 text-sm font-medium "
+    "text-stone-600 hover:bg-stone-100"
+)
 BUTTON = (
     "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
     "border-0 bg-stone-800 px-5 text-sm font-medium text-stone-50"
@@ -47,7 +58,7 @@ class Otp(Component):
         *,
         id: str = "",
         class_name: str = "w-full max-w-xl text-stone-900",
-        classes: Mapping[Literal["form", "label", "input", "button", "resend", "done"], str] | None = None,
+        classes: Mapping[Part, str] | None = None,
         attrs: Mapping[str, object] | None = None,
     ) -> None:
         """``length``: how many digits the code has. ``on_verify(code)`` gets exactly these.
@@ -71,7 +82,7 @@ class Otp(Component):
         self.on_verify = on_verify
         self.on_resend = on_resend
         self.class_name = class_name
-        self.classes = classes or {}
+        self.classes = known_parts(classes, Part)
         self.attrs = attrs or {}
 
     def render(self):
@@ -95,11 +106,7 @@ class Otp(Component):
                     id=field,
                     inputmode="numeric",
                     autocomplete="one-time-code",
-                    className=self.classes.get(
-                        "input",
-                        "min-h-14 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-center font-mono "
-                        "text-2xl tracking-[0.4em] aria-[invalid=true]:border-rose-300",
-                    ),
+                    className=self.classes.get("input", INPUT),
                 ),
                 button(
                     self.submit_label,
@@ -107,19 +114,12 @@ class Otp(Component):
                     className=self.classes.get("button", BUTTON),
                     **bind(self.verify),
                 ),
-                className=self.classes.get(
-                    "form",
-                    "flex flex-col gap-2 [&_[role=alert]]:m-0 [&_[role=alert]]:text-xs [&_[role=alert]]:text-rose-700",
-                ),
+                className=self.classes.get("form", FORM),
             ),
             button(
                 self.resend_label,
                 type="button",
-                className=self.classes.get(
-                    "resend",
-                    "mt-2 min-h-11 w-full cursor-pointer rounded-full border-0 bg-transparent px-5 text-sm font-medium "
-                    "text-stone-600 hover:bg-stone-100",
-                ),
+                className=self.classes.get("resend", RESEND),
                 **bind(self.resend),
             ) if self.on_resend else "",
         )

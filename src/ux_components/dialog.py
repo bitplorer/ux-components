@@ -14,6 +14,7 @@ from inspect import isroutine
 from typing import Literal
 
 from ux_components.overlay import overlay
+from ux_components.parts import known_parts
 from ux_compose import (
     Component,
     Content,
@@ -28,6 +29,15 @@ from ux_compose import (
     update_with,
 )
 
+Part = Literal["panel", "title", "body", "button", "confirm"]
+PANEL = (
+    "fixed inset-0 z-50 m-auto h-fit w-[min(28rem,calc(100vw-2rem))] flex-col gap-3 rounded-3xl border-0 bg-white "
+    "px-7 py-6 text-stone-900 shadow-xl open:flex backdrop:bg-stone-900/40"
+)
+CONFIRM = (
+    "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border-0 bg-rose-800 px-5 "
+    "text-sm font-medium text-rose-50 hover:bg-rose-700"
+)
 BUTTON = (
     "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
     "border border-stone-200 bg-white px-5 text-sm font-medium text-stone-900 hover:bg-stone-100"
@@ -50,7 +60,7 @@ class Dialog(Component):
         *,
         id: str = "",
         class_name: str = "",
-        classes: Mapping[Literal["panel", "title", "body", "button", "confirm"], str] | None = None,
+        classes: Mapping[Part, str] | None = None,
         attrs: Mapping[str, object] | None = None,
     ) -> None:
         """``title`` and ``body`` may be a function: it gets the target at each paint, and gives what to show.
@@ -74,7 +84,7 @@ class Dialog(Component):
         self.alert = alert
         self.on_confirm = on_confirm
         self.class_name = class_name
-        self.classes = classes or {}
+        self.classes = known_parts(classes, Part)
         self.attrs = attrs or {}
 
     def _chrome(self):
@@ -126,21 +136,12 @@ class Dialog(Component):
                     self.confirm_label,
                     type="button",
                     id=f"{self.id}-confirm",
-                    className=self.classes.get(
-                        "confirm",
-                        "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
-                        "border-0 bg-rose-800 px-5 text-sm font-medium text-rose-50 hover:bg-rose-700",
-                    ),
+                    className=self.classes.get("confirm", CONFIRM),
                     **bind(self.confirm, id=self.target),
                 ) if self.confirm_label else "",
                 className="mt-3 flex justify-end gap-2",
             ),
-            className=self.classes.get(
-                "panel",
-                "fixed inset-0 z-50 m-auto h-fit w-[min(28rem,calc(100vw-2rem))] flex-col gap-3 "
-                "rounded-3xl border-0 bg-white px-7 py-6 text-stone-900 shadow-xl "
-                "open:flex backdrop:bg-stone-900/40",
-            ),
+            className=self.classes.get("panel", PANEL),
             role="alertdialog" if self.alert else None,
             aria_labelledby=title_id,
             aria_describedby=body_id if self.alert or isinstance(body, str) else None,  # a form is not a description

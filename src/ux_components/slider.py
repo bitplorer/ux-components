@@ -8,6 +8,7 @@ number, and after it what ``text`` calls it.
 from collections.abc import Callable, Mapping
 from typing import Literal
 
+from ux_components.parts import known_parts
 from ux_compose import (
     Component,
     Content,
@@ -22,6 +23,9 @@ from ux_compose import (
     post_form,
     update_with,
 )
+
+
+Part = Literal["form", "head", "input", "submit"]
 
 
 class Slider(Component):
@@ -40,7 +44,7 @@ class Slider(Component):
         *,
         id: str = "",
         class_name: str = "w-full text-stone-900",
-        classes: Mapping[Literal["form", "head", "input", "submit"], str] | None = None,
+        classes: Mapping[Part, str] | None = None,
         attrs: Mapping[str, object] | None = None,
     ) -> None:
         """``value``: the number each visitor starts with. ``text(value)``: what the page shows for a number, such as
@@ -60,7 +64,7 @@ class Slider(Component):
         self.submit_label = submit_label
         self.on_change = on_change
         self.class_name = class_name
-        self.classes = classes or {}
+        self.classes = known_parts(classes, Part)
         self.attrs = attrs or {}
 
     def render(self):
