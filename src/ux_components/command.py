@@ -9,6 +9,7 @@ commands, a listbox, and the arrow keys move between them.
 from collections.abc import Callable, Mapping, Sequence
 from typing import Literal
 
+from ux_components.parts import known_parts
 from ux_compose import (
     Component,
     Content,
@@ -30,6 +31,26 @@ from ux_components.overlay import overlay
 
 type Items = Sequence[tuple[str, str] | tuple[str, str, str]]
 
+Part = Literal["button", "panel", "title", "input", "items", "item", "hint", "close"]
+BUTTON = (
+    "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border-0 bg-stone-800 px-5 "
+    "text-sm font-medium text-stone-50"
+)
+PANEL = (
+    "fixed inset-x-0 bottom-auto top-[16%] z-50 mx-auto my-0 w-[min(32rem,calc(100vw-2rem))] flex-col gap-3 "
+    "rounded-3xl border-0 bg-white px-5 py-5 text-stone-900 shadow-xl open:flex backdrop:bg-stone-900/40"
+)
+INPUT = (
+    "min-h-11 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm "
+    "aria-[invalid=true]:border-rose-300"
+)
+ITEMS = "flex max-h-64 flex-col overflow-auto"
+ITEM = (
+    "flex min-h-11 w-full cursor-pointer items-center justify-between gap-4 rounded-xl border-0 bg-transparent "
+    "px-3 text-left text-sm text-inherit hover:bg-stone-100 aria-selected:bg-stone-100"
+)
+CLOSE = "min-h-11 cursor-pointer self-end border-0 bg-transparent px-3 text-sm font-medium underline"
+
 
 class Command(Component):
     open = MorphState(False)
@@ -49,8 +70,7 @@ class Command(Component):
         *,
         id: str = "",
         class_name: str = "",
-        classes: Mapping[Literal["button", "panel", "title", "input", "items", "item", "hint", "close"], str]
-        | None = None,
+        classes: Mapping[Part, str] | None = None,
         attrs: Mapping[str, object] | None = None,
     ) -> None:
         """``items``: (key, text), or (key, text, a hint beside it). A function gives them at each paint, for the visitor
@@ -71,7 +91,7 @@ class Command(Component):
         self.empty = empty
         self.on_run = on_run
         self.class_name = class_name
-        self.classes = classes or {}
+        self.classes = known_parts(classes, Part)
         self.attrs = attrs or {}
 
     def _items(self) -> Items:
@@ -88,12 +108,7 @@ class Command(Component):
             type="button",
             role="option",
             aria_selected="true" if first else "false",
-            className=self.classes.get(
-                "item",
-                "flex min-h-11 w-full cursor-pointer items-center justify-between gap-4 rounded-xl border-0 "
-                "bg-transparent px-3 text-left text-sm text-inherit hover:bg-stone-100 "
-                "aria-selected:bg-stone-100",
-            ),
+            className=self.classes.get("item", ITEM),
             **bind(self.run, key=key),
         )
 
@@ -116,11 +131,7 @@ class Command(Component):
                     autofocus=True,
                     aria_label=self.filter_label,
                     aria_controls=f"{self.id}-list",
-                    className=self.classes.get(
-                        "input",
-                        "min-h-11 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm "
-                        "aria-[invalid=true]:border-rose-300",
-                    ),
+                    className=self.classes.get("input", INPUT),
                     data_channel_on="input delay:300",
                     **bind(self.search),
                 ),
@@ -138,10 +149,7 @@ class Command(Component):
                 role="listbox",
                 data_channel_keys=True,
                 aria_labelledby=title_id,
-                className=self.classes.get(
-                    "items",
-                    "flex max-h-64 flex-col overflow-auto",
-                ),
+                className=self.classes.get("items", ITEMS),
             )
             if found
             else p(self.empty, role="status"),
@@ -149,18 +157,10 @@ class Command(Component):
                 self.close_label,
                 type="button",
                 id=edge.dismiss_id,
-                className=self.classes.get(
-                    "close",
-                    "min-h-11 cursor-pointer self-end border-0 bg-transparent px-3 text-sm font-medium underline",
-                ),
+                className=self.classes.get("close", CLOSE),
                 **bind(self.close),
             ),
-            className=self.classes.get(
-                "panel",
-                "fixed inset-x-0 bottom-auto top-[16%] z-50 mx-auto my-0 w-[min(32rem,calc(100vw-2rem))] "
-                "flex-col gap-3 rounded-3xl border-0 bg-white px-5 py-5 text-stone-900 shadow-xl open:flex "
-                "backdrop:bg-stone-900/40",
-            ),
+            className=self.classes.get("panel", PANEL),
             aria_labelledby=title_id,
             **edge.modal_attrs(),
         )
@@ -171,11 +171,7 @@ class Command(Component):
                 self.trigger,
                 type="button",
                 id=f"{self.id}-open",
-                className=self.classes.get(
-                    "button",
-                    "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border-0 "
-                    "bg-stone-800 px-5 text-sm font-medium text-stone-50",
-                ),
+                className=self.classes.get("button", BUTTON),
                 **bind(self.show),
             ),
             self._panel() if self.open else "",

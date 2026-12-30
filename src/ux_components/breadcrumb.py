@@ -7,9 +7,13 @@ A11y (APG Breadcrumb): a navigation named ``label``, and the last one has ``aria
 from collections.abc import Callable, Mapping, Sequence
 from typing import Literal
 
+from ux_components.parts import known_parts
 from ux_compose import Component, Content, a, li, nav, span, ul
 
 type Items = Sequence[tuple[str, Content]]
+
+Part = Literal["items", "link", "here", "separator"]
+LINK = "inline-flex min-h-11 items-center px-2 font-medium text-stone-600 hover:text-stone-900"
 
 
 class Breadcrumb(Component):
@@ -21,7 +25,7 @@ class Breadcrumb(Component):
         *,
         id: str = "",
         class_name: str = "text-sm text-stone-900",
-        classes: Mapping[Literal["items", "link", "here", "separator"], str] | None = None,
+        classes: Mapping[Part, str] | None = None,
         attrs: Mapping[str, object] | None = None,
     ) -> None:
         """``items``: (address, text), from the top. The last one is this page, so it is no link.
@@ -33,7 +37,7 @@ class Breadcrumb(Component):
         self.label = label
         self.separator = separator
         self.class_name = class_name
-        self.classes = classes or {}
+        self.classes = known_parts(classes, Part)
         self.attrs = attrs or {}
 
     def render(self):
@@ -46,10 +50,7 @@ class Breadcrumb(Component):
                 a(
                     text,
                     href=address,
-                    className=self.classes.get(
-                        "link",
-                        "inline-flex min-h-11 items-center px-2 font-medium text-stone-600 hover:text-stone-900",
-                    ),
+                    className=self.classes.get("link", LINK),
                 ),
                 span(self.separator, className=self.classes.get("separator", "text-stone-400"), aria_hidden="true"),
             )

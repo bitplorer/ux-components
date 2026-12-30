@@ -9,7 +9,15 @@ With ``hover`` it is the browser's own popover, without a request.
 from collections.abc import Mapping
 from typing import Literal
 
+from ux_components.parts import known_parts
 from ux_compose import Component, Content, MorphState, action, bind, button, div, h2, update_with
+
+Part = Literal["trigger", "panel", "title", "body"]
+TRIGGER = (
+    "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border-0 bg-stone-800 px-5 "
+    "text-sm font-medium text-stone-50 hover:bg-stone-700"
+)
+PANEL = "w-72 rounded-2xl border border-stone-200 bg-white p-4 text-stone-900 shadow-lg"
 
 
 class Popover(Component):
@@ -24,7 +32,7 @@ class Popover(Component):
         *,
         id: str = "",
         class_name: str = "relative z-20 inline-flex",
-        classes: Mapping[Literal["trigger", "panel", "title", "body"], str] | None = None,
+        classes: Mapping[Part, str] | None = None,
         attrs: Mapping[str, object] | None = None,
     ) -> None:
         """``body``: a text, tags or a component, such as a form.
@@ -38,7 +46,7 @@ class Popover(Component):
         self.trigger = trigger
         self.hover = hover
         self.class_name = class_name
-        self.classes = classes or {}
+        self.classes = known_parts(classes, Part)
         self.attrs = attrs or {}
 
     def render(self):
@@ -64,11 +72,7 @@ class Popover(Component):
                 self.trigger,
                 type="button",
                 id=trigger_id,
-                className=self.classes.get(
-                    "trigger",
-                    "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border-0 "
-                    "bg-stone-800 px-5 text-sm font-medium text-stone-50 hover:bg-stone-700",
-                ),
+                className=self.classes.get("trigger", TRIGGER),
                 aria_haspopup="dialog",
                 **opens,
             ),
@@ -76,10 +80,7 @@ class Popover(Component):
                 h2(self.title, id=title_id, className=self.classes.get("title", "m-0 text-sm font-semibold")),
                 div(self.body, className=self.classes.get("body", "mt-1 text-sm leading-relaxed text-stone-500")),
                 id=panel_id,
-                className=self.classes.get(
-                    "panel",
-                    f"{place} w-72 rounded-2xl border border-stone-200 bg-white p-4 text-stone-900 shadow-lg",
-                ),
+                className=self.classes.get("panel", f"{place} {PANEL}"),
                 role="dialog",
                 aria_labelledby=title_id,
                 **shown,

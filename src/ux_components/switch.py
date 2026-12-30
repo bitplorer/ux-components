@@ -8,6 +8,7 @@ from collections.abc import Callable, Mapping
 from inspect import isroutine
 from typing import Literal
 
+from ux_components.parts import known_parts
 from ux_compose import (
     Component,
     Content,
@@ -21,6 +22,14 @@ from ux_compose import (
     span,
     update_with,
 )
+
+Part = Literal["label", "hint", "track", "knob"]
+LABEL = "cursor-pointer text-sm font-medium"
+TRACK = (
+    "group relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full border-0 bg-stone-500 "
+    "p-0.5 aria-checked:bg-stone-800 aria-disabled:cursor-default aria-disabled:opacity-50"
+)
+KNOB = "block h-6 w-6 rounded-full bg-white shadow group-aria-checked:ml-auto"
 
 
 class Switch(Component):
@@ -36,7 +45,7 @@ class Switch(Component):
         *,
         id: str = "",
         class_name: str = "flex items-center justify-between gap-4 text-stone-900",
-        classes: Mapping[Literal["label", "hint", "track", "knob"], str] | None = None,
+        classes: Mapping[Part, str] | None = None,
         attrs: Mapping[str, object] | None = None,
     ) -> None:
         """``value``: how it is for each visitor at the start.
@@ -53,7 +62,7 @@ class Switch(Component):
         self.disabled = disabled
         self.on_change = on_change
         self.class_name = class_name
-        self.classes = classes or {}
+        self.classes = known_parts(classes, Part)
         self.attrs = attrs or {}
 
     def _disabled(self) -> bool:
@@ -68,20 +77,14 @@ class Switch(Component):
                 label_(
                     self.label,
                     html_for=button_id,
-                    className=self.classes.get(
-                        "label",
-                        "cursor-pointer text-sm font-medium",
-                    ),
+                    className=self.classes.get("label", LABEL),
                 ),
                 div(hint, id=hint_id, className=self.classes.get("hint", "text-sm text-stone-600")) if hint else "",
             ),
             button(
                 span(
                     "",
-                    className=self.classes.get(
-                        "knob",
-                        "block h-6 w-6 rounded-full bg-white shadow group-aria-checked:ml-auto",
-                    ),
+                    className=self.classes.get("knob", KNOB),
                 ),
                 type="button",
                 id=button_id,
@@ -89,12 +92,7 @@ class Switch(Component):
                 aria_checked="true" if self.value else "false",
                 aria_describedby=hint_id if hint else None,
                 aria_disabled="true" if disabled else None,
-                className=self.classes.get(
-                    "track",
-                    "group relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full "
-                    "border-0 bg-stone-500 p-0.5 aria-checked:bg-stone-800 aria-disabled:cursor-default "
-                    "aria-disabled:opacity-50",
-                ),
+                className=self.classes.get("track", TRACK),
                 **({} if disabled else bind(self.turn, on=not self.value)),
             ),
             id=self.id,
