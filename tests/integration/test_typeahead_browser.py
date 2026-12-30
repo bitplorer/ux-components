@@ -12,6 +12,13 @@ from ux_components.typeahead import Typeahead
 from ux_compose.wire.caps import register_live_channel
 
 FIELD = "document.querySelector('#typeahead-text')"
+SEEN = f"""
+    window.seen = [];
+    new MutationObserver(() => seen.push([
+        document.querySelector("#typeahead [role=status]").textContent.trim(), {FIELD}.value, document.activeElement === {FIELD},
+    ])).observe(document.body, {{ childList: true, subtree: true, characterData: true }});
+    {FIELD}.focus();
+"""
 # The next letter would send a request after 300 ms, and that drops the older answer.
 NO_NEXT_REQUEST = "{ const later = setTimeout; window.setTimeout = (run, ms) => ms === 300 ? 0 : later(run, ms) }"
 
@@ -43,14 +50,16 @@ def test_an_answer_does_not_overwrite_what_was_typed_since():
     try:
         thread.start()
         chrome.goto(f"http://127.0.0.1:{port}/live")
-        chrome.evaluate(f"{FIELD}.focus()")
+        chrome.evaluate(SEEN)
         chrome.call("Input.insertText", {"text": "oak"}, chrome.session)
         assert asked.wait(timeout=8)
         chrome.evaluate(NO_NEXT_REQUEST)
         chrome.call("Input.insertText", {"text": "s"}, chrome.session)
         may_answer.set()
-        wait_for(chrome, "document.querySelector('#typeahead [role=status]').textContent === 'Suggestions: 1'")
-        assert chrome.evaluate(f"[{FIELD}.value, document.activeElement === {FIELD}]") == ["oaks", True]
+        # Only for a moment: the paint also sends the text that waits.
+        wait_for(chrome, "seen.some(([count]) => count === 'Suggestions: 1')")
+        after = [rest for count, *rest in chrome.evaluate("seen") if count == "Suggestions: 1"]
+        assert after and all(rest == ["oaks", True] for rest in after), after
     finally:
         may_answer.set()
         chrome.close()
