@@ -5,7 +5,7 @@ import inspect
 import re
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import Any, get_args
 
 from ux_compose import App, p
 
@@ -32,17 +32,28 @@ def _written_out(annotation: str, names: dict[str, Any]) -> str:
     )
 
 
+def class_parts(cls: type) -> tuple[str, ...]:
+    """The names that ``classes`` takes: the keys of its ``Mapping[Literal["panel", ...], str] | None``."""
+    param = inspect.signature(cls).parameters.get("classes")
+    return get_args(get_args(get_args(param.annotation)[0])[0]) if param else ()
+
+
 def check_inputs(cls: type, show: Callable[[Any, Any], Any] | None = None, **given: Callable[[Any], dict] | None) -> None:
     """Every input changes the page, a text is escaped, and a tag stays a tag.
 
     An input that is a text needs nothing. For any other, *given* has a function: it gets a text or a tag
     and returns the inputs that show it, such as ``items=lambda x: {"items": [("one", x)]}``. If it returns
     inputs without what it got, the page only has to differ. ``name=None``: the page does not show this
-    input, and a test of its own covers it.
+    input, and a test of its own covers it. A part of ``classes`` is ``class_<part>`` here.
     """
     before = page_of(cls, show)
     module = inspect.getmodule(cls)
-    for name, param in inspect.signature(cls).parameters.items():
+    params = dict(inspect.signature(cls).parameters)
+    parts = {f"class_{part}": lambda x, part=part: {"classes": {part: x}} for part in class_parts(cls)}
+    if parts:
+        params |= dict.fromkeys(parts, params.pop("classes"))
+        given = parts | given
+    for name, param in params.items():
         if name == "id" or name.startswith("on_") or (name in given and given[name] is None):
             continue
         if name == "attrs":
