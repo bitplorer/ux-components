@@ -36,7 +36,9 @@ type Rows = Sequence[tuple[str, Sequence[Content]]]
 def _in_order(cell: Content) -> list[tuple[int, str]]:
     """9 before 10, and "oak" next to "Oak". Without ``int``, which refuses a very long number."""
     parts = re.split(r"(\d+)", str(cell))  # text and number in turn
-    return [(len(part.lstrip("0")), part.lstrip("0")) if at % 2 else (0, part.casefold()) for at, part in enumerate(parts)]
+    return [
+        (len(part.lstrip("0")), part.lstrip("0")) if at % 2 else (0, part.casefold()) for at, part in enumerate(parts)
+    ]
 
 
 class Table(Component):
@@ -180,7 +182,8 @@ class Table(Component):
                         "border-0 bg-rose-800 px-5 text-sm font-medium text-rose-50 hover:bg-rose-700 "
                         "aria-disabled:cursor-default aria-disabled:bg-stone-200 aria-disabled:text-stone-600",
                     ),
-                    aria_disabled=None if chosen else "true",  # it stays, so that it keeps the focus after its own press
+                    # It stays, so that it keeps the focus after its own press.
+                    aria_disabled=None if chosen else "true",
                     **(bind(self.archive, shown=str(sorted(chosen))) if chosen else {}),
                 ),
                 className="flex flex-wrap items-center justify-between gap-3 text-sm",
@@ -188,7 +191,12 @@ class Table(Component):
             if self.archive_label
             else "",
             table(
-                thead(tr(th(all_rows, scope="col") if self.archive_label else "", *(self._head(key, heading, head) for key, heading in self.columns))),
+                thead(
+                    tr(
+                        th(all_rows, scope="col") if self.archive_label else "",
+                        *(self._head(key, heading, head) for key, heading in self.columns),
+                    )
+                ),
                 tbody(*(body or [nothing])),
                 className=self.classes.get(
                     "table",

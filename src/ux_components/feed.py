@@ -8,7 +8,21 @@ When the last ones are shown the button is gone, and the first new title has the
 from collections.abc import Callable, Mapping, Sequence
 from typing import Literal
 
-from ux_compose import Component, Content, MorphState, action, article, bind, button, div, focus, h3, li, ul, update_with
+from ux_compose import (
+    Component,
+    Content,
+    MorphState,
+    action,
+    article,
+    bind,
+    button,
+    div,
+    focus,
+    h3,
+    li,
+    ul,
+    update_with,
+)
 
 type Items = Sequence[tuple[Content, Content]]
 
@@ -18,7 +32,11 @@ class Feed(Component):
 
     def __init__(
         self,
-        items: Items | Callable[[], Items] = (("Title one", "Text one"), ("Title two", "Text two"), ("Title three", "Text three")),
+        items: Items | Callable[[], Items] = (
+            ("Title one", "Text one"),
+            ("Title two", "Text two"),
+            ("Title three", "Text three"),
+        ),
         count: int = 10,
         label: str = "News",
         more_label: Content = "Show more",
@@ -65,10 +83,17 @@ class Feed(Component):
         items = self._items()
         shown = [self._article(at, *item) for at, item in enumerate(items[: self.count])]
         return div(
-            ul(*shown, role="list", aria_label=self.label, className=self.classes.get(
-                "list",
-                "m-0 flex w-full list-none flex-col gap-2 p-0",
-            )) if items else self.empty,
+            ul(
+                *shown,
+                role="list",
+                aria_label=self.label,
+                className=self.classes.get(
+                    "list",
+                    "m-0 flex w-full list-none flex-col gap-2 p-0",
+                ),
+            )
+            if items
+            else self.empty,
             button(
                 self.more_label,
                 type="button",
@@ -81,7 +106,9 @@ class Feed(Component):
                 **bind(self.show, count=self.count + self.step),
             )
             if len(items) > self.count
-            else self.end if items else "",
+            else self.end
+            if items
+            else "",
             id=self.id,
             className=self.class_name,
             **self.attrs,

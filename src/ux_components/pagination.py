@@ -85,10 +85,14 @@ class Pagination(Component):
 
     def _number(self, page: int, edge: bool, now: int):
         if not page:
-            return span("…", className=self.classes.get(
-                "gap",
-                "inline-flex min-w-6 justify-center text-sm text-stone-500 max-sm:hidden",
-            ), aria_hidden="true")
+            return span(
+                "…",
+                className=self.classes.get(
+                    "gap",
+                    "inline-flex min-w-6 justify-center text-sm text-stone-500 max-sm:hidden",
+                ),
+                aria_hidden="true",
+            )
         return button(
             str(page),
             type="button",
