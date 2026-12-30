@@ -145,7 +145,7 @@ class Dialog(Component):
     def cancel(self):
         self.open = False
         self.target = ""
-        return update_with(self)
+        return update_with(self, self._chrome().close_plan())
 
     @action(caps=("items.delete",))
     def confirm(self, id: str = ""):
