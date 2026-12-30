@@ -13,7 +13,7 @@ import ux_components
 from tests.component_inputs import TODO, check_inputs, page_of
 from tests.visitor_flow import page_controls
 from ux_behavior.action import ActionMethod
-from ux_compose import App, Component, Content, ValidationError, div, raw
+from ux_compose import App, Component, Content, MorphState, RefState, ValidationError, div, raw
 
 ROOT = Path(ux_components.__file__).parent
 STEMS = sorted({path.stem for path in ROOT.glob("*.py")} - {"__init__", "_ports", "catalog", "overlay"})
@@ -130,11 +130,22 @@ def test_it_has_a_test_of_its_own_that_checks_all_inputs(stem):
 REFUSED = (ValidationError, RuntimeError)
 
 
-def _heard(stem):
-    """The component in an app, its actions as ``(name, parameters)``, and what its ``on_...`` get."""
+def _heard(stem, no=()):
+    """The component in an app, its actions as ``(name, parameters)``, and what its ``on_...`` get.
+
+    With something in *no* they refuse it.
+    """
     cls, got = _class(stem), []
-    component = cls(**{name: lambda *given, name=name: got.append((name, *given))
-                       for name in inspect.signature(cls).parameters if name.startswith("on_")})
+
+    def on(name):
+        def heard(*given):
+            got.append((name, *given))
+            if no:
+                raise ValidationError(no[0])
+
+        return heard
+
+    component = cls(**{name: on(name) for name in inspect.signature(cls).parameters if name.startswith("on_")})
     app = App.boot("actions", strict_caps=False)
     app.add(component)
     actions = [(name, [p for p in inspect.signature(getattr(cls, name)).parameters if p != "self"])
@@ -150,11 +161,11 @@ def _press(app, action, given):
         return None
 
 
-def _buttons(component):
+def _buttons(component, all=False):
     """The controls of the page now, as (action, what it sends). An action that says "Each press counts." is left out."""
     for control in page_controls(component.__render__()):
         method = inspect.getattr_static(type(component), control["action"].removeprefix(f"{component.id}."))
-        if method._ux_behavior_caps != ("auth.logout",) and "Each press counts." not in (method.__doc__ or ""):
+        if all or method._ux_behavior_caps != ("auth.logout",) and "Each press counts." not in (method.__doc__ or ""):
             types = inspect.signature(method).parameters
             # Without a channel the page has "True" for True.
             yield control["action"], {
@@ -179,6 +190,42 @@ def test_a_button_pressed_twice_does_what_it_says_once(stem):
             again = _press(app, *button)
             assert (component.__render__(), got) == (page, heard), button
             assert again is None or f"#{component.id}" in again, f"{button}: an old page stays old"
+
+
+STATES = type(MorphState(0)), type(RefState(0))
+
+
+def _state(component):
+    fields = [item for cls in type(component).__mro__ for item in vars(cls).items()]
+    return {name: getattr(component, name) for name, field in fields if isinstance(field, STATES)}
+
+
+@each
+def test_what_the_app_refuses_is_not_kept(stem):
+    """Ask the app first, then remember: a state that is changed before ``on_...`` raises would stay."""
+    asked = set()
+
+    def after(first):
+        app, component, _, got = _heard(stem, no := [])
+        if first == "open":  # its button is elsewhere on the page
+            component.open = True
+        elif first:
+            _press(app, *first)
+        no.append("Not today")
+        return app, component, got
+
+    closed = getattr(_heard(stem)[1], "open", None) is False
+    for first in [None, *["open"][:closed], *_buttons(_heard(stem)[1], all=True)]:
+        sent = [*_buttons(after(first)[1], all=True)]
+        typed = [(action, {name: value or "zz" for name, value in given.items()}) for action, given in sent if "" in given.values()]
+        for action, given in sent + typed:
+            app, component, got = after(first)
+            before, calls = _state(component), len(got)
+            _press(app, action, given)
+            if len(got) > calls:
+                asked.add(got[-1][0])
+                assert _state(component) == before, (action, given)
+    assert asked == {name for name in inspect.signature(_class(stem)).parameters if name.startswith("on_")}
 
 
 @each
