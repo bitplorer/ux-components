@@ -55,3 +55,10 @@ def test_enter_takes_the_first_suggestion_for_the_text_that_was_sent():
     app.dispatch("typeahead.take", q="oak")
     app.dispatch("typeahead.take", q="Oak")  # Enter again: it is chosen already
     assert got == ["Oak"] and 'value="Oak"' in field.__render__()
+
+
+def test_one_enter_asks_the_app_once():
+    asked = []
+    app, _ = _app(items=lambda text: asked.append(text) or ["Oak"])
+    app.dispatch("typeahead.take", q="oa")
+    assert asked.count("oa") == 1

@@ -120,13 +120,14 @@ class MultiSelect(Component):
             button(
                 self.none_label if every else self.all_label,
                 type="button",
+                id=f"{self.id}-all",  # for the focus, as in _choice
                 className=(
                     "flex min-h-11 w-full cursor-pointer items-center rounded-xl border-0 bg-transparent px-3.5 "
                     "text-left text-xs font-medium uppercase tracking-widest text-stone-600 hover:bg-stone-100"
                 ),
                 **bind(self.choose_all, on=not every),
             )
-            if self.all_label
+            if self.all_label and any(key not in disabled for key, _ in self.items)
             else "",
             div(
                 *(self._choice(key, text, key in disabled) for key, text in self.items),
@@ -138,12 +139,10 @@ class MultiSelect(Component):
         )
 
     def _set(self, keys: Collection[str], on: bool):
-        disabled = self._disabled()
-        value = tuple(
-            key for key, _ in self.items if (on if key in keys and key not in disabled else key in self.value)
-        )
-        if value == tuple(self.value):  # a list, after a request
+        keys = {key for key, _ in self.items if key in keys}.difference(self._disabled())
+        if all((key in self.value) == on for key in keys):
             return update_with(self)
+        value = tuple(key for key, _ in self.items if (on if key in keys else key in self.value))
         said = self.on_change(value) if self.on_change else None
         self.value = value
         return notify(said) if said else None
