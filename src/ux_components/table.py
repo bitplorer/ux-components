@@ -4,6 +4,7 @@ State, for each visitor: ``sort``, the key of the column, ``descending``, and ``
 Never a copy of a row. Caps: ``items.archive`` on ``archive``. Sorting and selecting need none.
 A11y (APG Sortable Table): a native ``<table>`` named ``label``, ``aria-sort`` on the sorted column, the first cell
 as the heading of its row, and a checkbox of its own for each row and for all of them, which works from the keyboard.
+On a narrow screen the table scrolls sideways, also with the arrow keys.
 """
 
 import re
@@ -65,6 +66,7 @@ class Table(Component):
         select_all_label: str = "Select all",
         selected_label: str = "selected",
         archive_label: Content = "Archive",
+        danger: bool = False,
         on_archive: Callable[[tuple[str, ...]], str | None] | None = None,
         class_name: str = "",
         attrs: Mapping[str, object] | None = None,
@@ -74,12 +76,14 @@ class Table(Component):
 
         An ``int``, ``float``, ``Decimal`` or ``date`` sorts by its value, so give amounts and dates as they are and show
         them your way: ``("price", "Price", lambda price: f"{price:,.2f}")``. A text sorts as text, also "1,250" or "-3".
+        A column of numbers stands at the right edge, with its heading.
         ``rows`` may be a function. It runs at each paint and each action, for the visitor who asks:
         use it for rows that change, or that are not the same for everybody.
         Give a long list one page at a time: the answer to a click has the whole table in it.
         ``Table(sort=..., descending=True)``: the key of the column to start with. Without it, the order of ``rows``.
         ``sortable``: the keys of the columns that sort, ``None`` for all. Leave out one with buttons or links.
         ``archive_label=""``: a table to read, without the checkboxes and the button.
+        ``danger``: the button is red, for work that cannot be undone, such as ``archive_label="Delete"``.
         ``on_archive(keys)`` does the work, and needs the Cap ``items.archive``. It gets only keys that
         are in this visitor's ``rows``, and that the page of the button showed as selected.
         A text that it returns is shown as a notice.
@@ -87,8 +91,14 @@ class Table(Component):
         rows = self._rows()
         chosen = self._selected(rows)
         every = bool(rows) and len(chosen) == len(rows)
-        all_rows = self._check(every, select_all_label, bind(self.select_all, on=not every))
-        body = [self._row(key, self._shown(cells), key in chosen) for key, cells in rows]
+        all_rows = self._check(
+            "true" if every else "mixed" if chosen else "false", select_all_label, bind(self.select_all, on=not every)
+        )
+        sides = [
+            "text-right" if rows and all(isinstance(cells[at], int | float | Decimal) for _, cells in rows) else ""
+            for at in range(len(columns))
+        ]
+        body = [self._row(key, self._shown(cells), key in chosen, sides) for key, cells in rows]
         nothing = td(
             empty,
             className="px-1.5 py-2 text-sm font-normal tabular-nums",
@@ -102,9 +112,10 @@ class Table(Component):
                     type="button",
                     className=(
                         "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border-0 "
-                        "bg-danger px-5 text-sm font-medium text-on-danger hover:bg-danger/90 aria-disabled:cursor-default "
-                        "aria-disabled:bg-soft aria-disabled:text-muted"
-                    ),
+                        "px-5 text-sm font-medium aria-disabled:cursor-default aria-disabled:bg-soft "
+                        "aria-disabled:text-muted "
+                    )
+                    + ("bg-danger text-on-danger hover:bg-danger/90" if danger else "bg-ink text-surface hover:bg-ink/90"),
                     # It stays, so that it keeps the focus after its own press.
                     aria_disabled=None if chosen else "true",
                     **(bind(self.archive, shown=str(sorted(chosen))) if chosen else {}),
@@ -113,19 +124,25 @@ class Table(Component):
             )
             if archive_label
             else "",
-            table(
-                thead(
-                    tr(
-                        th(all_rows, scope="col", className="w-11 p-0") if archive_label else "",
-                        *(self._head(*column[:2]) for column in columns),
-                    )
+            div(
+                table(
+                    thead(
+                        tr(
+                            th(all_rows, scope="col", className="w-11 p-0") if archive_label else "",
+                            *(self._head(*column[:2], side) for column, side in zip(columns, sides, strict=True)),
+                        )
+                    ),
+                    tbody(*(body or [tr(nothing)])),
+                    className="w-full min-w-[28rem] border-separate border-spacing-y-0.5 text-left",
+                    aria_label=label,
                 ),
-                tbody(*(body or [tr(nothing)])),
-                className="w-full min-w-[28rem] border-separate border-spacing-y-0.5 text-left",
+                role="region",
                 aria_label=label,
+                tabindex="0",  # the arrow keys scroll it
+                className="overflow-x-auto",
             ),
             id=self.id,
-            className=class_name or "flex w-full flex-col gap-4 overflow-x-auto text-ink",
+            className=class_name or "flex w-full min-w-0 flex-col gap-4 text-ink",
             **(attrs or {}),
         )
 
@@ -141,20 +158,22 @@ class Table(Component):
         selected = set(self.selected)
         return tuple(key for key, _ in rows if key in selected)
 
-    def _check(self, on: bool, label: str, wiring: Mapping[str, object]):
+    def _check(self, on: str, label: str, wiring: Mapping[str, object]):
         return button(
             span(
-                "✓",
+                "–" if on == "mixed" else "✓",
                 className=(
                     "flex h-5 w-5 items-center justify-center rounded-md border border-edge bg-surface text-xs "
                     "font-semibold text-transparent transition-colors duration-quick group-aria-checked:text-on-accent "
-                    "group-aria-checked:border-accent group-aria-checked:bg-accent"
+                    "group-aria-checked:border-accent group-aria-checked:bg-accent "
+                    "group-aria-[checked=mixed]:border-accent group-aria-[checked=mixed]:bg-accent "
+                    "group-aria-[checked=mixed]:text-on-accent"
                 ),
                 aria_hidden="true",
             ),
             type="button",
             role="checkbox",
-            aria_checked="true" if on else "false",
+            aria_checked=on,
             aria_label=label,
             className="group flex h-11 w-11 cursor-pointer items-center justify-center border-0 bg-transparent p-0",
             **wiring,
@@ -163,13 +182,13 @@ class Table(Component):
     def _sorts(self, key: str) -> bool:
         return any(key == column[0] for column in self.columns) and (self.sortable is None or key in self.sortable)
 
-    def _head(self, key: str, heading: Content):
+    def _head(self, key: str, heading: Content, side: str):
         look = (
             "min-h-11 border-0 bg-transparent p-0 text-left text-sm font-medium "
             "text-muted enabled:cursor-pointer enabled:hover:text-ink"
         )
         if not self._sorts(key):
-            return th(span(heading, className=look), scope="col", className="px-1.5 py-0")
+            return th(span(heading, className=look), scope="col", className=f"px-1.5 py-0 {side}")
         on = key == self.sort
         return th(
             button(
@@ -180,7 +199,7 @@ class Table(Component):
                 **bind(self.sort_by, key=key, descending=on and not self.descending),
             ),
             scope="col",
-            className="px-1.5 py-0",
+            className=f"px-1.5 py-0 {side}",
             aria_sort=("descending" if self.descending else "ascending") if on else "none",
         )
 
@@ -191,14 +210,14 @@ class Table(Component):
             for show, cell in zip(shows, cells, strict=True)
         ]
 
-    def _row(self, key: str, cells: Sequence[Content], on: bool):
+    def _row(self, key: str, cells: Sequence[Content], on: bool, sides: Sequence[str]):
         look = "px-1.5 py-2 text-sm font-normal tabular-nums"
         name = cells[0] if cells and isinstance(cells[0], str) else key
-        check = self._check(on, f"{self.select_label} {name}", bind(self.select_row, key=key, on=not on))
+        check = self._check("true" if on else "false", f"{self.select_label} {name}", bind(self.select_row, key=key, on=not on))
         return tr(
             td(check) if self.archive_label else "",
-            *(th(cell, scope="row", className=look) for cell in cells[:1]),
-            *(td(cell, className=look) for cell in cells[1:]),
+            *(th(cell, scope="row", className=f"{look} {side}") for cell, side in zip(cells[:1], sides, strict=False)),
+            *(td(cell, className=f"{look} {side}") for cell, side in zip(cells[1:], sides[1:], strict=True)),
             id=f"{self.id}-{key}",
             className=(
                 "[&>:first-child]:rounded-l-xl [&>:last-child]:rounded-r-xl hover:*:bg-soft aria-selected:*:bg-soft"

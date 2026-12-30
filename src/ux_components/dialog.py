@@ -120,7 +120,7 @@ class Dialog(Component):
                 )
                 if self.confirm_label
                 else "",
-                className="mt-3 flex justify-end gap-2",
+                className="mt-3 flex justify-end gap-4",
             ),
             className=(
                 "fixed inset-0 z-50 m-auto h-fit w-[min(28rem,calc(100vw-2rem))] flex-col gap-3 rounded-3xl border-0 "
