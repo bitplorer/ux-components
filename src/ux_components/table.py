@@ -1,9 +1,9 @@
 """A table that sorts by a column. The visitor selects rows and archives them.
 
-State, for each visitor: ``sort``, the key of the column, and ``selected``, the keys of rows.
+State, for each visitor: ``sort``, the key of the column, ``descending``, and ``selected``, the keys of rows.
 Never a copy of a row. Caps: ``items.archive`` on ``archive``. Sorting and selecting need none.
-A11y (APG Table): a native ``<table>`` named ``label``, ``aria-sort`` on the sorted column, and
-a checkbox of its own for each row and for all of them, which works from the keyboard.
+A11y (APG Sortable Table): a native ``<table>`` named ``label``, ``aria-sort`` on the sorted column, the first cell
+as the heading of its row, and a checkbox of its own for each row and for all of them, which works from the keyboard.
 """
 
 import re
@@ -40,6 +40,7 @@ def _in_order(cell: Content) -> list[tuple[int, str]]:
 
 class Table(Component):
     sort = MorphState("")
+    descending = MorphState(False)
     selected = MorphState(())
 
     def __init__(
@@ -47,6 +48,8 @@ class Table(Component):
         columns: Sequence[tuple[str, Content]] = (("name", "Name"), ("amount", "Amount")),
         rows: Rows | Callable[[], Rows] = (("one", ("One", "1")), ("two", ("Two", "2")), ("three", ("Three", "3"))),
         sort: str = "",
+        descending: bool = False,
+        sortable: Sequence[str] | None = None,
         label: str = "Table",
         empty: Content = "Nothing here",
         select_label: str = "Select",
@@ -59,11 +62,11 @@ class Table(Component):
         class_name: str = "flex w-full flex-col gap-4 overflow-x-auto text-stone-900",
         class_table: str = "w-full min-w-[28rem] border-separate border-spacing-y-0.5 text-left",
         class_head: str = (
-            "min-h-11 cursor-pointer border-0 bg-transparent p-0 text-left text-xs font-semibold "
-            "uppercase tracking-widest text-stone-500 hover:text-stone-900"
+            "min-h-11 border-0 bg-transparent p-0 text-left text-xs font-semibold uppercase "
+            "tracking-widest text-stone-500 enabled:cursor-pointer enabled:hover:text-stone-900"
         ),
         class_row: str = "rounded-xl hover:bg-stone-50 aria-selected:bg-stone-100",
-        class_cell: str = "px-1.5 py-2 text-sm tabular-nums",
+        class_cell: str = "px-1.5 py-2 text-sm font-normal tabular-nums",
         class_check: str = (
             "flex h-5 w-5 items-center justify-center rounded-md border border-stone-400 bg-white text-xs "
             "font-semibold text-white group-aria-checked:border-stone-800 group-aria-checked:bg-stone-800"
@@ -71,7 +74,7 @@ class Table(Component):
         class_button: str = (
             "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border-0 "
             "bg-rose-800 px-5 text-sm font-medium text-rose-50 hover:bg-rose-700 "
-            "disabled:cursor-default disabled:bg-stone-200 disabled:text-stone-600"
+            "aria-disabled:cursor-default aria-disabled:bg-stone-200 aria-disabled:text-stone-600"
         ),
         attrs: Mapping[str, object] | None = None,
     ) -> None:
@@ -81,6 +84,8 @@ class Table(Component):
         use it for rows that change, or that are not the same for everybody.
         Give a long list one page at a time: the answer to a click has the whole table in it.
         ``sort``: the key of the column to start with, ``""`` for the order of ``rows``.
+        ``sortable``: the keys of the columns that sort, ``None`` for all. Leave out one with buttons or links.
+        ``archive_label=""``: a table to read, without the checkboxes and the button.
         ``on_archive(keys)`` does the work, and needs the Cap ``items.archive``. It gets only keys that
         are in this visitor's ``rows``, and that the page of the button showed as selected.
         A text that it returns is shown as a notice.
@@ -89,6 +94,8 @@ class Table(Component):
         self.columns = columns
         self.rows = rows
         self.sort = sort
+        self.descending = descending
+        self.sortable = sortable
         self.label = label
         self.empty = empty
         self.select_label = select_label
@@ -109,7 +116,7 @@ class Table(Component):
         rows = self.rows() if callable(self.rows) else self.rows
         for at, (key, _) in enumerate(self.columns):
             if key == self.sort:
-                return sorted(rows, key=lambda row: _in_order(row[1][at]))
+                return sorted(rows, key=lambda row: _in_order(row[1][at]), reverse=self.descending)
         return rows
 
     def _selected(self, rows: Rows) -> tuple[str, ...]:
@@ -128,22 +135,35 @@ class Table(Component):
             **wiring,
         )
 
-    def _head(self, key: str, heading: Content):
+    def _sorts(self, key: str) -> bool:
+        return key in (dict(self.columns) if self.sortable is None else self.sortable)
+
+    def _head(self, key: str, heading: Content, look: str):
+        if not self._sorts(key):
+            return th(span(heading, className=look), scope="col")
         on = key == self.sort
         return th(
-            button(heading, span(" ▴" if on else "", aria_hidden="true"), type="button", className=self.class_head, **bind(self.sort_by, key=key)),
+            button(
+                heading,
+                span((" ▾" if self.descending else " ▴") if on else "", aria_hidden="true"),
+                type="button",
+                className=look,
+                **bind(self.sort_by, key=key, descending=on and not self.descending),
+            ),
             scope="col",
-            aria_sort="ascending" if on else "none",
+            aria_sort=("descending" if self.descending else "ascending") if on else "none",
         )
 
-    def _row(self, key: str, cells: Sequence[Content], on: bool):
+    def _row(self, key: str, cells: Sequence[Content], on: bool, look: str):
         name = cells[0] if cells and isinstance(cells[0], str) else key
+        check = self._check(on, f"{self.select_label} {name}", bind(self.select_row, key=key, on=not on))
         return tr(
-            td(self._check(on, f"{self.select_label} {name}", bind(self.select_row, key=key, on=not on))),
-            *(td(cell, className=self.class_cell) for cell in cells),
+            td(check) if self.archive_label else "",
+            *(th(cell, scope="row", className=look) for cell in cells[:1]),
+            *(td(cell, className=look) for cell in cells[1:]),
             id=f"{self.id}-{key}",
             className=self.class_row,
-            aria_selected="true" if on else "false",
+            aria_selected=("true" if on else "false") if self.archive_label else None,
         )
 
     def render(self):
@@ -151,8 +171,10 @@ class Table(Component):
         chosen = self._selected(rows)
         every = bool(rows) and len(chosen) == len(rows)
         all_rows = self._check(every, self.select_all_label, bind(self.select_all, on=not every))
-        body = [self._row(key, cells, key in chosen) for key, cells in rows]
-        nothing = tr(td(self.empty, className=self.class_cell, colspan=str(len(self.columns) + 1)))
+        cell = self.class_cell
+        head = self.class_head
+        body = [self._row(key, cells, key in chosen, cell) for key, cells in rows]
+        nothing = tr(td(self.empty, className=cell, colspan=str(len(self.columns) + bool(self.archive_label))))
         return div(
             div(
                 p(f"{len(chosen)} {self.selected_label}", role="status"),
@@ -160,13 +182,15 @@ class Table(Component):
                     self.archive_label,
                     type="button",
                     className=self.class_button,
-                    disabled=not chosen,
-                    **bind(self.archive, shown=str(sorted(chosen))),
+                    aria_disabled=None if chosen else "true",  # it stays, so that it keeps the focus after its own press
+                    **(bind(self.archive, shown=str(sorted(chosen))) if chosen else {}),
                 ),
                 className="flex flex-wrap items-center justify-between gap-3 text-sm",
-            ),
+            )
+            if self.archive_label
+            else "",
             table(
-                thead(tr(th(all_rows, scope="col"), *(self._head(key, heading) for key, heading in self.columns))),
+                thead(tr(th(all_rows, scope="col") if self.archive_label else "", *(self._head(key, heading, head) for key, heading in self.columns))),
                 tbody(*(body or [nothing])),
                 className=self.class_table,
                 aria_label=self.label,
@@ -177,9 +201,10 @@ class Table(Component):
         )
 
     @action
-    def sort_by(self, key: str = ""):
-        if key in {known for known, _ in self.columns}:
+    def sort_by(self, key: str = "", descending: bool = False):
+        if key in dict(self.columns) and self._sorts(key):
             self.sort = key
+            self.descending = descending
         return update_with(self)
 
     @action

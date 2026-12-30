@@ -8,7 +8,7 @@ from collections.abc import Callable, Mapping, Sequence
 
 from ux_compose import Component, Content, dd, div, dl, dt
 
-type Items = Sequence[tuple[Content, Content]]
+type Items = Sequence[tuple[Content, Content] | tuple[Content, Content, Content]]
 
 
 class Stats(Component):
@@ -21,23 +21,33 @@ class Stats(Component):
         class_item: str = "flex flex-col gap-1 rounded-2xl bg-stone-50 p-4",
         class_label: str = "text-sm text-stone-600",
         class_value: str = "m-0 font-serif text-3xl font-semibold tabular-nums tracking-tight",
+        class_hint: str = "m-0 text-sm text-stone-600",
         attrs: Mapping[str, object] | None = None,
     ) -> None:
-        """``items``: (name, number as it is shown), or a function that gives them at each paint, for the visitor who asks."""
+        """``items``: (name, number as it is shown), or (name, number, a line under it, such as "+12 % this week").
+
+        A function gives them at each paint, for the visitor who asks.
+        """
         super().__init__(id=id)
         self.items = items
         self.class_name = class_name
         self.class_item = class_item
         self.class_label = class_label
         self.class_value = class_value
+        self.class_hint = class_hint
         self.attrs = attrs or {}
 
     def render(self):
         items = self.items() if callable(self.items) else self.items
         return dl(
             *(
-                div(dt(name, className=self.class_label), dd(number, className=self.class_value), className=self.class_item)
-                for name, number in items
+                div(
+                    dt(name, className=self.class_label),
+                    dd(number, className=self.class_value),
+                    *(dd(line, className=self.class_hint) for line in hint),
+                    className=self.class_item,
+                )
+                for name, number, *hint in items
             ),
             id=self.id,
             className=self.class_name,

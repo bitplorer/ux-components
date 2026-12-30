@@ -50,7 +50,7 @@ class Pagination(Component):
         class_arrow: str = (
             "inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border "
             "border-stone-200 bg-white text-stone-900 hover:bg-stone-100 "
-            "disabled:cursor-default disabled:opacity-40 disabled:hover:bg-white"
+            "aria-disabled:cursor-default aria-disabled:opacity-40 aria-disabled:hover:bg-white"
         ),
         class_gap: str = "inline-flex min-w-6 justify-center text-sm text-stone-500 max-sm:hidden",
         attrs: Mapping[str, object] | None = None,
@@ -79,14 +79,16 @@ class Pagination(Component):
     def _pages(self) -> int:
         return max(1, self.pages() if callable(self.pages) else self.pages)
 
-    def _arrow(self, sign: str, label: str, page: int, pages: int):
+    def _arrow(self, name: str, sign: str, label: str, page: int, pages: int):
+        there = 1 <= page <= pages
         return button(
             span(sign, aria_hidden="true"),
             type="button",
+            id=f"{self.id}-{name}",
             aria_label=label,
-            disabled=not 1 <= page <= pages,
+            aria_disabled=None if there else "true",  # it stays, so that it keeps the focus after its own press
             className=self.class_arrow,
-            **bind(self.goto, page=page),
+            **(bind(self.goto, page=page) if there else {}),
         )
 
     def _number(self, page: int, edge: bool, now: int):
@@ -95,6 +97,7 @@ class Pagination(Component):
         return button(
             str(page),
             type="button",
+            id=f"{self.id}-page-{page}",  # the numbers move, and the focus stays on the pressed one
             aria_label=f"{self.page_label} {page}",
             aria_current="page" if page == now else None,
             data_edge="1" if edge else None,
@@ -108,9 +111,9 @@ class Pagination(Component):
         return div(
             div(self.body(now) if isroutine(self.body) else self.body),
             nav(
-                self._arrow("‹", self.previous_label, now - 1, pages),
+                self._arrow("previous", "‹", self.previous_label, now - 1, pages),
                 *(self._number(page, edge, now) for page, edge in page_slots(now, pages, self.window)),
-                self._arrow("›", self.next_label, now + 1, pages),
+                self._arrow("next", "›", self.next_label, now + 1, pages),
                 className=self.class_bar,
                 aria_label=self.label,
             ),
