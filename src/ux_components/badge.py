@@ -10,7 +10,6 @@ from typing import Literal
 from ux_components.parts import known_parts
 from ux_compose import Component, Content, MorphState, action, bind, button, div, notify, update_with
 
-
 Part = Literal["item"]
 ITEM = (
     "inline-flex min-h-8 cursor-pointer items-center rounded-full border border-stone-200 bg-stone-50 px-3 "

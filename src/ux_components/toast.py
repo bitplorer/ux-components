@@ -12,7 +12,6 @@ from typing import Literal
 from ux_components.parts import known_parts
 from ux_compose import Component, MorphState, action, bind, button, li, span, ul, update_with
 
-
 Part = Literal["item", "success", "info", "error", "dismiss"]
 ITEM = "flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm shadow-sm"
 DISMISS = (
