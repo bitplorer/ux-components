@@ -23,6 +23,7 @@ from ux_compose import (
     div,
     notify,
     p,
+    scene,
     span,
     table,
     tbody,
@@ -230,7 +231,7 @@ class Table(Component):
         if self._sorts(key):
             self.sort = key
             self.descending = descending
-        return update_with(self)
+        return update_with(self, scene(f"{self.id}-sort").move(f"#{self.id} tbody > tr"))
 
     @action
     def select_row(self, key: str = "", on: bool = True):

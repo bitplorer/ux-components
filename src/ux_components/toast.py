@@ -9,7 +9,7 @@ A11y: a live region, so a screen reader says a new message. It does not take the
 from collections.abc import Mapping
 from typing import Literal
 
-from ux_compose import Component, Content, MorphState, action, bind, button, li, rise, scene, span, ul, update_with
+from ux_compose import Component, Content, MorphState, action, bind, button, fade, li, rise, scene, span, ul, update_with
 
 
 class Toast(Component):
@@ -71,14 +71,19 @@ class Toast(Component):
         items = [*self.items, [new, message[:200], kind]]
         self.items = items[max(0, len(items) - self.max_items):]
         self.count += 1
-        return update_with(self, scene(f"{self.id}-new").reduced("skip").enter(f"#{self.id}-{new}", rise.enter(ms=180)))
+        return update_with(self, self._moved().enter(f"#{self.id}-{new}", rise.enter(ms=180)))
 
     @action
     def dismiss(self, id: str = ""):
         self.items = [row for row in self.items if row[0] != id]
-        return update_with(self)
+        return update_with(self, self._moved())
 
     @action
     def clear(self):
         self.items = []
-        return update_with(self)
+        return update_with(self, self._moved())
+
+    def _moved(self):
+        """One that goes fades out, and the others close its gap."""
+        each = f"#{self.id} > li"
+        return scene(f"{self.id}-moved").leave(each, fade.exit(ms=120)).move(each)

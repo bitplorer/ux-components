@@ -18,6 +18,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Optional
 
+from ux_compose import fade, scene
+
 
 KIND_EDGE = {
     "modal": "center",
@@ -59,9 +61,8 @@ def _edge_for(kind: str, root_id: str) -> str:
 class OverlayEdge:
     """Stable overlay ids + dismiss grammar. Not a widget.
 
-    ``open_plan()`` is selectors-only (no ``html=``). Close stays morph-only:
-    after apply the panel is gone, so an exit recipe in the same Result has
-    nothing to play.
+    ``open_plan()`` is selectors-only (no ``html=``). ``close_plan()`` plays on a dead copy:
+    after apply the panel itself is gone.
     """
 
     root_id: str
@@ -114,6 +115,9 @@ class OverlayEdge:
             return plan
         except Exception:
             return None
+
+    def close_plan(self) -> Any:
+        return scene(f"{self.root_id}-close").leave(f"#{self.panel_id}", fade.exit(ms=120))
 
     def modal_attrs(self, *, backdrop_closes: bool = True) -> dict[str, Any]:
         """Attrs of the ``<dialog>``. A question that must be answered keeps the backdrop shut."""
