@@ -124,7 +124,7 @@ class MultiSelect(Component):
         )
 
     def _set(self, value: tuple[str, ...]):
-        if value == self.value:
+        if value == tuple(self.value):  # a list, after a request
             return update_with(self)
         self.value = value
         said = self.on_change(value) if self.on_change else None
