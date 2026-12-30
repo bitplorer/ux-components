@@ -135,9 +135,12 @@ class OptimisticList(Component):
             return update_with(self)
         if self.on_confirm is None:
             return notify("Not set up yet, so nothing was done.")
-        said = self.on_confirm(tuple(self.pending))
-        self.saved = (*self.saved, *self.pending)
-        self.pending = ()
+        keys = tuple(self.pending)
+        said = self.on_confirm(keys)
+        self.saved = (*self.saved, *keys)
+        now = tuple(self.pending)  # another request can have changed it while the app worked
+        if now[: len(keys)] == keys:
+            self.pending = now[len(keys) :]
         return notify(said) if said else None
 
     @action
