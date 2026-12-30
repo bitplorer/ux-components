@@ -42,21 +42,6 @@ separator
 sidebar
 toolbar
 
-# Batch 5: data
-avatar
-calendar
-chart
-countdown
-datepicker
-diff
-feed
-mockup
-progress
-skeleton
-stats
-timeline
-tree
-
 # Batch 6: shop and lists
 comparetray
 kanban

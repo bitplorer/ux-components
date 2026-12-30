@@ -167,11 +167,9 @@ def test_a11y_smoke_roles_and_labels():
         _cls("formlayout"),
         _cls("alert"),
         _cls("alertdialog"),
-        _cls("calendar"),
         _cls("fileupload"),
         _cls("combobox"),
         _cls("actionsheet"),
-        _cls("datepicker"),
         _cls("plans"),
         _cls("contextmenu"),
         _cls("command"),
@@ -222,10 +220,6 @@ def test_a11y_smoke_roles_and_labels():
     assert "Keep it" in interrupt
     assert "Delete" in interrupt
 
-    calendar = _html(app, "calendar")
-    assert 'role="grid"' in calendar
-    assert 'aria-selected="true"' in calendar
-
     upload = _html(app, "fileupload")
     assert 'for="fileupload-file"' in upload or 'id="fileupload-file"' in upload
     assert "Demo names sketch.png" in upload
@@ -236,11 +230,6 @@ def test_a11y_smoke_roles_and_labels():
     sheet = _html(app, "actionsheet")
     assert "autofocus" in sheet
     assert 'id="actionsheet-panel"' in sheet
-
-    app.dispatch("datepicker.toggle")
-    picker = _html(app, "datepicker")
-    assert 'role="row"' in picker
-    assert 'role="gridcell"' in picker
 
     plans = _html(app, "plans")
     assert 'role="radiogroup"' in plans

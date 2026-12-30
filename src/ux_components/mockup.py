@@ -1,75 +1,81 @@
-"""Drop-in mockup — named device frame around a preview.
+"""A piece of a page as it looks on a wide or on a narrow screen.
 
-Host seam: constructor slots or a subclass. ``render(slot=...)`` is for that render only.
-Accepted: ``devices``, ``preview`` (same type as the matching class const / attr); ``shell`` (bool; ``False`` renders only the interactive unit, no demo kicker/title/lede card).
-Instance attrs win over class consts.
-Style: edit the ``class_*`` Tailwind strings. No companion CSS.
-
-MorphState: ``value``. Caps: none. A11y: device radiogroup; frame labelled.
-Not Hero (landing CTA).
+State: ``value``, the key of the screen, for each visitor. Caps: none.
+A11y: a radio group named ``label``. The frame is a group with the name of the screen.
 """
 
-from __future__ import annotations
+from collections.abc import Callable, Mapping, Sequence
+from inspect import isroutine
 
-from ux_compose.component import Component
-from ux_compose.arrange import arrange_slots, wrap_in_card
-from ux_compose.arrange import build_heading
-from ux_compose import (
-    MorphState,
-    action,
-    bind,
-    notify,
-    update_with,
-    button,
-    div,
-)
+from ux_compose import Component, Content, MorphState, action, div, update_with
+from ux_components.radios import radios
 
 
 class Mockup(Component):
-    """How it sits on a desk or a phone. The device is a name."""
+    value = MorphState("")
 
-    id = "mockup"
-    _SEAMS = {'devices': 'DEVICES', 'preview': 'PREVIEW'}
+    def __init__(
+        self,
+        body: Content | Callable[[], Content] = "Preview",
+        items: Sequence[tuple[str, str, str]] = (
+            ("computer", "Computer", "w-full"), ("tablet", "Tablet", "w-96"), ("phone", "Phone", "w-60"),
+        ),
+        value: str = "computer",
+        label: str = "Screen",
+        submit_label: Content = "Show",
+        *,
+        id: str = "",
+        class_name: str = "flex w-full flex-col gap-4 text-stone-900",
+        class_choices: str = "flex flex-wrap gap-1",
+        class_item: str = (
+            "flex min-h-11 cursor-pointer items-center rounded-full bg-stone-100 px-4 text-sm font-medium "
+            "has-checked:bg-stone-800 has-checked:text-stone-50 has-focus-visible:outline-2 "
+            "has-focus-visible:outline-offset-2 has-focus-visible:outline-stone-900"
+        ),
+        class_frame: str = "mx-auto max-w-full overflow-auto rounded-3xl border-8 border-stone-900 bg-white p-4 text-sm",
+        attrs: Mapping[str, object] | None = None,
+    ) -> None:
+        """``items``: (key, name, the class with the width). ``value``: the key each visitor starts with.
 
-    class_card = (
-        "[grid-area:card] self-start relative mx-auto flex w-full max-w-xl flex-col gap-4 "
-        "rounded-3xl border border-stone-200 bg-white p-6 text-stone-900 shadow-sm"
-    )
-    class_kicker = "text-xs font-medium uppercase tracking-widest text-stone-400"
-    class_title = "m-0 font-serif text-2xl font-semibold tracking-tight"
-    class_lede = "m-0 text-sm leading-relaxed text-stone-500"
-    class_frame = "mx-auto flex items-center justify-center rounded-[1.75rem] border-8 border-stone-900 bg-stone-50 p-6 text-sm"
+        Only the frame gets narrow: ``sm:`` and ``md:`` in ``body`` still look at the window. ``@container`` does not.
+        For a ``button(**bind(...))`` in ``body`` give a function: it runs at each paint, as the right in the
+        button is for one visitor. ``submit_label``: the button that a browser without the script shows.
+        """
+        super().__init__(id=id)
+        self.body = body
+        self.items = items
+        self.value = value
+        self.label = label
+        self.submit_label = submit_label
+        self.class_name = class_name
+        self.class_choices = class_choices
+        self.class_item = class_item
+        self.class_frame = class_frame
+        self.attrs = attrs or {}
 
-    DEVICES = (("desk", "Desk"), ("phone", "Phone"), ("tile", "Tile"))
-    PREVIEW = "Quiet pieces for a working house."
-    value = MorphState("desk")
-
-    def render(self, *, shell=None, **slots):
-        arrange_slots(self, seams=getattr(self, '_SEAMS', {}), shell=shell, **slots)
-        val = str(self.value or "desk")
-        width = {"desk": "w-full", "phone": "w-40", "tile": "w-52"}.get(val, "w-full")
-        chips = [
-            button(
-                lab,
-                type="button",
-                role="radio",
-                aria_checked="true" if key == val else "false",
-                className="rounded-full px-3 py-2 text-xs " + ("bg-stone-900 text-stone-50" if key == val else "bg-stone-100"),
-                **bind(self.choose, key=key),
-            )
-            for key, lab in self.DEVICES
-        ]
-        return wrap_in_card(self,
-            div(*chips, className="flex gap-2", role="radiogroup", aria_label="Device"),
-            div(self.PREVIEW, className=f"{self.class_frame} {width}", aria_label=f"{val} preview"),
+    def render(self):
+        choices = [(key, name, None) for key, name, _ in self.items]
+        name, width = next(((name, width) for key, name, width in self.items if key == self.value), (self.label, "w-full"))
+        return div(
+            div(
+                radios(self.id, self.choose, choices, self.value, self.class_item, self.submit_label),
+                role="radiogroup",
+                aria_label=self.label,
+                className=self.class_choices,
+            ),
+            div(
+                self.body() if isroutine(self.body) else self.body,
+                role="group",
+                aria_label=name,
+                className=f"{self.class_frame} {width}",
+            ),
             id=self.id,
-            className=self.class_card,
-            data_value=val,
-            heading=build_heading("Look", "On the table", "A named frame. Choosing is public.", owner=self),
+            className=self.class_name,
+            **self.attrs,
         )
 
-    @action(caps=())
+    @action
     def choose(self, key: str = ""):
-        keys = {k for k, _ in self.DEVICES}
-        self.value = key if key in keys else "desk"
-        return update_with(self, extra_ops=[notify(str(self.value))])
+        if key in {known for known, _, _ in self.items}:
+            self.value = key
+        return update_with(self)

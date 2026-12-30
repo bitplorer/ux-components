@@ -1,82 +1,88 @@
-"""Drop-in diff — named before/after view.
+"""Two versions of something: the old one, the new one, or both.
 
-Host seam: constructor slots or a subclass. ``render(slot=...)`` is for that render only.
-Accepted: ``before``, ``after``, ``views`` (same type as the matching class const / attr); ``shell`` (bool; ``False`` renders only the interactive unit, no demo kicker/title/lede card).
-Instance attrs win over class consts.
-Style: edit the ``class_*`` Tailwind strings. No companion CSS.
-
-MorphState: ``which``. Caps: none. A11y: view radiogroup; each pane labelled.
-Not Tabs (no tabpanels of unrelated content).
+State: ``value``, which of them is shown, for each visitor. Caps: none.
+A11y: a radio group named ``label``, and a named group for each version.
 """
 
-from __future__ import annotations
+from collections.abc import Mapping
 
-from ux_compose.component import Component
-from ux_compose.arrange import arrange_slots, wrap_in_card
-from ux_compose.arrange import build_heading
-from ux_compose import (
-    MorphState,
-    action,
-    bind,
-    notify,
-    update_with,
-    button,
-    div,
-    p,
-)
+from ux_compose import Component, Content, MorphState, action, div, update_with
+from ux_components.radios import radios
 
 
 class Diff(Component):
-    """Two copies of a note. The view is a name."""
+    value = MorphState("")
 
-    id = "diff"
-    _SEAMS = {'before': 'BEFORE', 'after': 'AFTER', 'views': 'VIEWS'}
+    def __init__(
+        self,
+        before: Content = "The old text",
+        after: Content = "The new text",
+        value: str = "both",
+        label: str = "Version",
+        before_label: str = "Before",
+        after_label: str = "After",
+        both_label: str = "Both",
+        submit_label: Content = "Show",
+        *,
+        id: str = "",
+        class_name: str = "flex w-full flex-col gap-4 text-stone-900",
+        class_choices: str = "flex flex-wrap gap-1",
+        class_item: str = (
+            "flex min-h-11 cursor-pointer items-center rounded-full bg-stone-100 px-4 text-sm font-medium "
+            "has-checked:bg-stone-800 has-checked:text-stone-50 has-focus-visible:outline-2 "
+            "has-focus-visible:outline-offset-2 has-focus-visible:outline-stone-900"
+        ),
+        class_version: str = "rounded-2xl bg-stone-50 px-4 py-3 text-sm wrap-anywhere",
+        class_heading: str = "mb-1 text-xs font-medium text-stone-600",
+        attrs: Mapping[str, object] | None = None,
+    ) -> None:
+        """``value``: ``"before"``, ``"after"`` or ``"both"``. It does not look for the differences itself.
 
-    class_card = (
-        "[grid-area:card] self-start relative mx-auto flex w-full max-w-xl flex-col gap-4 "
-        "rounded-3xl border border-stone-200 bg-white p-6 text-stone-900 shadow-sm"
-    )
-    class_kicker = "text-xs font-medium uppercase tracking-widest text-stone-400"
-    class_title = "m-0 font-serif text-2xl font-semibold tracking-tight"
-    class_lede = "m-0 text-sm leading-relaxed text-stone-500"
-    class_pane = "rounded-2xl bg-stone-50 px-4 py-3 font-mono text-sm"
+        ``submit_label``: the button that a browser without the script shows.
+        """
+        super().__init__(id=id)
+        self.before = before
+        self.after = after
+        self.value = value
+        self.label = label
+        self.before_label = before_label
+        self.after_label = after_label
+        self.both_label = both_label
+        self.submit_label = submit_label
+        self.class_name = class_name
+        self.class_choices = class_choices
+        self.class_item = class_item
+        self.class_version = class_version
+        self.class_heading = class_heading
+        self.attrs = attrs or {}
 
-    BEFORE = "Work shirt — marked at the shoulder."
-    AFTER = "Work shirt — cut to the shoulder, waxed."
-    VIEWS = (("before", "Before"), ("after", "After"), ("split", "Split"))
-
-    which = MorphState("split")
-
-    def render(self, *, shell=None, **slots):
-        arrange_slots(self, seams=getattr(self, '_SEAMS', {}), shell=shell, **slots)
-        which = str(self.which or "split")
-        chips = [
-            button(
-                lab,
-                type="button",
-                role="radio",
-                aria_checked="true" if key == which else "false",
-                className="rounded-full px-3 py-2 text-xs " + ("bg-stone-900 text-stone-50" if key == which else "bg-stone-100"),
-                **bind(self.choose, key=key),
-            )
-            for key, lab in self.VIEWS
-        ]
-        panes = []
-        if which in {"before", "split"}:
-            panes.append(p(self.BEFORE, className=self.class_pane, aria_label="Before"))
-        if which in {"after", "split"}:
-            panes.append(p(self.AFTER, className=self.class_pane, aria_label="After"))
-        return wrap_in_card(self,
-            div(*chips, className="flex gap-2", role="radiogroup", aria_label="View"),
-            div(*panes, className="flex flex-col gap-2"),
-            id=self.id,
-            className=self.class_card,
-            data_which=which,
-            heading=build_heading("Revise", "What changed", "A named view. Switching is public.", owner=self),
+    def _version(self, name: str, body: Content):
+        return div(
+            div(name, className=self.class_heading, aria_hidden="true"),
+            div(body),
+            role="group",
+            aria_label=name,
+            className=self.class_version,
         )
 
-    @action(caps=())
+    def render(self):
+        choices = (("before", self.before_label, None), ("after", self.after_label, None), ("both", self.both_label, None))
+        return div(
+            div(
+                radios(self.id, self.choose, choices, self.value, self.class_item, self.submit_label),
+                role="radiogroup",
+                aria_label=self.label,
+                className=self.class_choices,
+            ),
+            self._version(self.before_label, self.before) if self.value != "after" else "",
+            self._version(self.after_label, self.after) if self.value != "before" else "",
+            id=self.id,
+            className=self.class_name,
+            **self.attrs,
+        )
+
+    @action
     def choose(self, key: str = ""):
-        keys = {k for k, _ in self.VIEWS}
-        self.which = key if key in keys else "split"
-        return update_with(self, extra_ops=[notify(str(self.which))])
+        if key in ("before", "after", "both"):
+            self.value = key
+        return update_with(self)

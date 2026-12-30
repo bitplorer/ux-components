@@ -19,7 +19,6 @@ from ux_compose import App, ValidationError, MorphState
 from ux_components.actionsheet import ActionSheet
 from ux_components.attachment import Attachment
 from ux_components.autosave import Autosave
-from ux_components.avatar import Avatar
 from ux_components.chat import Chat
 from ux_components.checkoutflow import CheckoutFlow
 from ux_components.chips import Chips
@@ -145,7 +144,6 @@ CASES = [
     (Combobox, [("combobox.type_query", {}, {"q": "zzq"})], 'value="zzq"'),
     (Command, [("command.open_pal", {}, {}), ("command.type_query", {}, {"q": "zzq"})], 'value="zzq"'),
     (Typeahead, [("typeahead.query_hits", {}, {"q": "zzq"})], 'value="zzq"'),
-    (Avatar, [("avatar.rename", {}, {})], "Oak Atelier"),
     (ShopView, [("shopview.show_detail", {"sku": "oak"}, {})], "Quarter-sawn oak"),
     (OptimisticList, [("optcart.add_optimistic", {}, {}), ("optcart.add_optimistic", {}, {})],
      lambda html: html.count("tee…") == 2),

@@ -1,89 +1,103 @@
-"""Drop-in countdown — remaining magnitude on RefState.
+"""How long it is until a time, such as the end of an offer.
 
-Host seam: constructor slots or a subclass. ``render(slot=...)`` is for that render only.
-Accepted: ``remain`` (same type as the matching class const / attr); ``shell`` (bool; ``False`` renders only the interactive unit, no demo kicker/title/lede card).
-Instance attrs win over class consts.
-Style: edit the ``class_*`` Tailwind strings. No companion CSS.
-
-MorphState: ``dirty``. RefState: ``remain``. Caps: none.
-A11y: ``role=timer`` ``aria-live=polite`` labelledby. Quantity never
-lives on MorphState. Not Stepper (named wizard) and not SpinButton.
+State: none. Caps: none.
+It shows the time of its last paint, and does not run by itself. ``refresh`` paints it again.
+A11y: a timer named by its label. It is text, with the unit at each number.
 """
 
-from __future__ import annotations
+from collections.abc import Callable, Mapping
+from datetime import datetime
 
-from ux_compose.component import Component
-from ux_compose.arrange import arrange_slots, wrap_in_card
-from ux_compose import (
-    MorphState,
-    RefState,
-    action,
-    bind,
-    notify,
-    update_with,
-    button,
-    h2,
-    p,
-    span,
-)
+from ux_compose import Component, Content, action, bind, button, div, span, update_with
 
 
 class Countdown(Component):
-    """Seconds until the cut. The number is RefState."""
+    def __init__(
+        self,
+        until: datetime | Callable[[], datetime] | None = None,
+        label: Content = "Time left",
+        empty: Content = "No time left",
+        days_label: Content = "days",
+        hours_label: Content = "hours",
+        minutes_label: Content = "minutes",
+        refresh_label: Content = "Update",
+        *,
+        id: str = "",
+        class_name: str = "flex w-full max-w-80 flex-col items-start gap-3 text-stone-900",
+        class_label: str = "text-sm font-medium",
+        class_parts: str = "flex flex-wrap gap-5",
+        class_part: str = "flex flex-col text-sm text-stone-600",
+        class_number: str = "font-serif text-4xl font-semibold tabular-nums tracking-tight text-stone-900",
+        class_button: str = (
+            "min-h-11 cursor-pointer rounded-full border border-stone-200 bg-white px-5 text-sm font-medium "
+            "text-stone-900 hover:bg-stone-100"
+        ),
+        attrs: Mapping[str, object] | None = None,
+    ) -> None:
+        """``until``: the time, or a function that gives it. Without a time zone it is a time of the server.
 
-    id = "countdown"
-    _SEAMS = {'remain': 'remain'}
+        ``empty``: what stands there after that time, or without one. The component only shows the time:
+        what ends at that time has to check it itself.
+        """
+        super().__init__(id=id)
+        self.until = until
+        self.label = label
+        self.empty = empty
+        self.days_label = days_label
+        self.hours_label = hours_label
+        self.minutes_label = minutes_label
+        self.refresh_label = refresh_label
+        self.class_name = class_name
+        self.class_label = class_label
+        self.class_parts = class_parts
+        self.class_part = class_part
+        self.class_number = class_number
+        self.class_button = class_button
+        self.attrs = attrs or {}
 
-    class_card = (
-        "[grid-area:card] self-start relative mx-auto flex w-full max-w-xl flex-col gap-4 "
-        "rounded-3xl border border-stone-200 bg-white p-6 text-stone-900 shadow-sm"
-    )
-    class_kicker = "text-xs font-medium uppercase tracking-widest text-stone-400"
-    class_title = "m-0 font-serif text-2xl font-semibold tracking-tight"
-    class_lede = "m-0 text-sm leading-relaxed text-stone-500"
-    class_num = "m-0 font-serif text-5xl font-semibold tracking-tight"
-    class_btn = (
-        "inline-flex min-h-11 cursor-pointer items-center rounded-full border "
-        "border-stone-200 bg-white px-4 text-sm"
-    )
-
-    remain = RefState(12)
-    dirty = MorphState("idle")
-
-    def _n(self) -> int:
-        try:
-            return max(0, int(self.remain or 0))
-        except (TypeError, ValueError):
+    def _minutes_left(self) -> int:
+        until = self.until() if callable(self.until) else self.until
+        if until is None:
             return 0
+        seconds = (until - datetime.now(until.tzinfo)).total_seconds()
+        return max(0, int(-(-seconds // 60)))  # a minute that has begun is still left
 
-    def _mark(self):
-        self.dirty = "b" if self.dirty == "a" else "a"
+    def _part(self, number: int, unit: Content):
+        return div(span(str(number), className=self.class_number), " ", span(unit), className=self.class_part)
 
-    def render(self, *, shell=None, **slots):
-        arrange_slots(self, seams=getattr(self, '_SEAMS', {}), shell=shell, **slots)
-        n = self._n()
-        title_id = f"{self.id}-label"
-        return wrap_in_card(self,
-            h2("The cut", id=title_id, className=self.class_title),
-            p(f"{n}s left. Magnitude is RefState.", className=self.class_lede),
-            p(
-                str(n),
-                className=self.class_num,
+    def render(self):
+        left = self._minutes_left()
+        label_id = f"{self.id}-label"
+        return div(
+            div(self.label, id=label_id, className=self.class_label),
+            div(
+                *(
+                    (
+                        self._part(left // 1440, self.days_label),
+                        self._part(left // 60 % 24, self.hours_label),
+                        self._part(left % 60, self.minutes_label),
+                    )
+                    if left
+                    else (self.empty,)
+                ),
                 role="timer",
-                aria_live="polite",
-                aria_labelledby=title_id,
+                aria_labelledby=label_id,
+                className=self.class_parts,
             ),
-            button("Tick", type="button", className=self.class_btn, **bind(self.tick)),
+            button(
+                self.refresh_label,
+                type="button",
+                id=f"{self.id}-refresh",
+                className=self.class_button,
+                **bind(self.refresh),
+            )
+            if left
+            else "",
             id=self.id,
-            className=self.class_card,
-            data_remain=str(n),
-            heading=(
-                span("Until", className=self.class_kicker),
-            ),
+            className=self.class_name,
+            **self.attrs,
         )
 
-    @action(caps=())
-    def tick(self):
-        self.remain = max(0, self._n() - 1)
-        self._mark()
-        return update_with(self, extra_ops=[notify(str(self.remain))])
+    @action
+    def refresh(self):
+        return update_with(self)

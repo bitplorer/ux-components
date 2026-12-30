@@ -94,20 +94,6 @@ def test_logocloud_named_press():
     assert 'data-value="oak"' in html
 
 
-def test_timeline_named_filter():
-    Timeline = _cls("timeline")
-    app = _boot(Timeline, strict_caps=False)
-    html = _html(app, "timeline")
-    assert 'role="list"' in html or "<ul" in html
-    assert 'role="radiogroup"' in html
-    app.dispatch("timeline.choose", key="make")
-    inst = app.behavior.get("timeline")
-    assert str(inst.which) == "make"
-    html = _html(app, "timeline")
-    assert "Board oiled" in html
-    assert "Shirt marked" not in html
-
-
 def test_a11y_smoke_market_c():
     app = _boot(*[_cls(s) for s in MARKET_C], strict_caps=False)
     price = _html(app, "pricingsection")

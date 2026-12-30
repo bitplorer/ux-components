@@ -33,7 +33,7 @@ def demo() -> None:
     print("car", app.dispatch("carousel.next"))
     with app.trust():
         print("cmt", app.dispatch("comments.post", text="held"))
-    print("tl", app.dispatch("timeline.choose", key="cut"))
+    print("tl", app.dispatch("timeline.choose", key="two"))
     print("empty", app.dispatch("emptyretry.load"))
     print("ord", app.dispatch("reorder.up", sku="oak"))
     print("feed", app.dispatch("actfeed.more"))

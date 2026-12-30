@@ -1,130 +1,94 @@
-"""Drop-in timeline — named events with a named filter.
+"""What happened, in order, all of it or one group.
 
-Host seam: constructor slots or a subclass. ``render(slot=...)`` is for that render only.
-Accepted: ``lanes``, ``events`` (same type as the matching class const / attr); ``shell`` (bool; ``False`` renders only the interactive unit, no demo kicker/title/lede card).
-Instance attrs win over class consts.
-Style: edit the ``class_*`` Tailwind strings. No companion CSS.
-
-MorphState: ``which``. Caps: none. A11y: filter ``role=radiogroup`` /
-``radio``; events ``role=list``. Event keys are names, not indexes.
-Not FilterBar (no query field).
+State: ``value``, the key of the group that is shown, for each visitor. Caps: none.
+A11y: a radio group named ``label``, and a list.
 """
 
-from __future__ import annotations
+from collections.abc import Callable, Mapping, Sequence
 
-from ux_compose.component import Component
-from ux_compose.arrange import arrange_slots, wrap_in_card
-from ux_compose.arrange import build_heading
-from ux_compose import (
-    MorphState,
-    action,
-    bind,
-    notify,
-    update_with,
-    button,
-    div,
-    li,
-    p,
-    span,
-    ul,
-)
+from ux_compose import Component, Content, MorphState, action, div, li, ul, update_with
+from ux_components.radios import radios
+
+type Items = Sequence[tuple[str, Content, Content]]
 
 
 class Timeline(Component):
-    """What happened, in order. The lane is a name.
+    value = MorphState("")
 
-    ``EVENTS`` is ``(lane, title, body)``. ``LANES`` is ``(key, label)``.
-    """
+    def __init__(
+        self,
+        items: Items | Callable[[], Items] = (("one", "Title one", "Text one"), ("two", "Title two", "Text two")),
+        groups: Sequence[tuple[str, str]] = (("one", "One"), ("two", "Two")),
+        value: str = "",
+        label: str = "Show",
+        all_label: Content = "All",
+        empty: Content = "Nothing here yet",
+        submit_label: Content = "Show",
+        *,
+        id: str = "",
+        class_name: str = "flex w-full max-w-xl flex-col gap-4 text-stone-900",
+        class_choices: str = "flex flex-wrap gap-1",
+        class_choice: str = (
+            "flex min-h-11 cursor-pointer items-center rounded-full bg-stone-100 px-4 text-sm font-medium "
+            "has-checked:bg-stone-800 has-checked:text-stone-50 has-focus-visible:outline-2 "
+            "has-focus-visible:outline-offset-2 has-focus-visible:outline-stone-900"
+        ),
+        class_list: str = "m-0 flex list-none flex-col gap-4 border-0 border-l border-solid border-stone-200 p-0 pl-4",
+        class_group: str = "text-xs font-medium text-stone-600",
+        class_title: str = "text-sm font-semibold",
+        class_body: str = "text-sm leading-relaxed text-stone-600",
+        attrs: Mapping[str, object] | None = None,
+    ) -> None:
+        """``items``: (key of its group, title, text) in the order to show, or a function that gives them at each paint.
 
-    id = "timeline"
-    _SEAMS = {'lanes': 'LANES', 'events': 'EVENTS'}
+        ``groups``: (key, name). ``value``: the group each visitor starts with, ``""`` for all.
+        ``submit_label``: the button that a browser without the script shows.
+        """
+        super().__init__(id=id)
+        self.items = items
+        self.groups = groups
+        self.value = value
+        self.label = label
+        self.all_label = all_label
+        self.empty = empty
+        self.submit_label = submit_label
+        self.class_name = class_name
+        self.class_choices = class_choices
+        self.class_choice = class_choice
+        self.class_list = class_list
+        self.class_group = class_group
+        self.class_title = class_title
+        self.class_body = class_body
+        self.attrs = attrs or {}
 
-    class_card = (
-        "[grid-area:card] self-start relative mx-auto flex w-full max-w-xl flex-col gap-4 "
-        "rounded-3xl border border-stone-200 bg-white p-6 text-stone-900 shadow-sm"
-    )
-    class_kicker = "text-xs font-medium uppercase tracking-widest text-stone-400"
-    class_title = "m-0 font-serif text-2xl font-semibold tracking-tight"
-    class_lede = "m-0 text-sm leading-relaxed text-stone-500"
-    class_chips = "flex flex-wrap gap-1"
-    class_chip = (
-        "inline-flex min-h-9 cursor-pointer items-center rounded-full border "
-        "border-stone-200 bg-stone-50 px-3 text-xs font-medium"
-    )
-    class_chip_on = (
-        "inline-flex min-h-9 cursor-pointer items-center rounded-full border-0 "
-        "bg-stone-900 px-3 text-xs font-medium text-stone-50"
-    )
-    class_list = "m-0 flex list-none flex-col gap-2 border-l border-stone-200 p-0 pl-4"
-    class_row = "relative text-sm"
-
-    LANES = (
-        ("all", "All"),
-        ("cut", "Cut"),
-        ("make", "Make"),
-        ("keep", "Keep"),
-    )
-    EVENTS = (
-        ("cut", "Shirt marked", "Cut"),
-        ("make", "Board oiled", "Make"),
-        ("keep", "Throw folded", "Keep"),
-        ("cut", "Second shirt", "Cut"),
-    )
-
-    which = MorphState("all")
-
-    def _lanes(self):
-        return tuple(self.LANES)
-
-    def _events(self):
-        return tuple(self.EVENTS)
-
-    def _hits(self):
-        which = str(self.which or "all")
-        rows = []
-        for lane, title, lab in self._events():
-            if which not in {"", "all"} and lane != which:
-                continue
-            rows.append((lane, title, lab))
-        return tuple(rows)
-
-    def render(self, *, shell=None, **slots):
-        arrange_slots(self, seams=getattr(self, '_SEAMS', {}), shell=shell, **slots)
-        which = str(self.which or "all")
-        keys = {row[0] for row in self._lanes()}
-        if which not in keys:
-            which = self._lanes()[0][0]
-        chips = [
-            button(
-                lab,
-                type="button",
-                role="radio",
-                aria_checked="true" if key == which else "false",
-                className=self.class_chip_on if key == which else self.class_chip,
-                **bind(self.choose, key=key),
-            )
-            for key, lab in self._lanes()
-        ]
-        hits = self._hits()
-        items = [
+    def render(self):
+        items = self.items() if callable(self.items) else self.items
+        names = dict(self.groups)
+        choices = [("", self.all_label, None), *((key, name, None) for key, name in self.groups)]
+        rows = [
             li(
-                span(lab, className="text-xs font-medium uppercase tracking-widest text-stone-400"),
-                p(title, className="m-0"),
-                className=self.class_row,
+                div(names.get(group, ""), className=self.class_group),
+                div(title, className=self.class_title),
+                div(body, className=self.class_body),
             )
-            for _lane, title, lab in hits
+            for group, title, body in items
+            if self.value in ("", group)
         ]
-        return wrap_in_card(self,
-            div(*chips, className=self.class_chips, role="radiogroup", aria_label="Lane"),
-            ul(*items, className=self.class_list, role="list") if items else p("Nothing in this lane.", className=self.class_lede),
+        return div(
+            div(
+                radios(self.id, self.choose, choices, self.value, self.class_choice, self.submit_label),
+                role="radiogroup",
+                aria_label=self.label,
+                className=self.class_choices,
+            ),
+            ul(*rows, role="list", className=self.class_list) if rows else div(self.empty),
             id=self.id,
-            className=self.class_card,
-            data_which=which,
-            heading=build_heading("When", "What happened", "A named lane. Filtering is public.", owner=self),
+            className=self.class_name,
+            **self.attrs,
         )
 
-    @action(caps=())
+    @action
     def choose(self, key: str = ""):
-        keys = {row[0] for row in self._lanes()}
-        self.which = key if key in keys else "all"
-        return update_with(self, extra_ops=[notify(str(self.which))])
+        if key in {"", *dict(self.groups)}:
+            self.value = key
+        return update_with(self)
