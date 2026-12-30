@@ -1,6 +1,6 @@
 import pytest
 
-from tests.component_inputs import check_inputs
+from tests.component_inputs import check_inputs, page_of
 from ux_components.pagination import Pagination, page_slots
 from ux_compose import App
 
@@ -11,7 +11,7 @@ def test_inputs():
         pages=lambda x: {"pages": 7},
         page=lambda x: {"page": 2},
         window=lambda x: {"window": 2},
-        class_gap=lambda x: {"pages": 9, "class_gap": x},
+        class_gap=lambda x: {"pages": 9, "classes": {"gap": x}},
     )
 
 
@@ -24,6 +24,14 @@ def test_the_body_and_the_number_of_pages_come_from_the_app_at_each_paint():
     assert "from 20" in pager.__render__()
     del rows[5:]
     assert "from 0" in pager.__render__()  # page 3 is gone
+
+
+def test_the_pressed_button_keeps_the_focus():
+    for page, name in ((1, "previous"), (5, "next")):
+        shown = page_of(Pagination, page=page)
+        [arrow] = [tag for tag in shown.split("<button") if 'aria-disabled="true"' in tag]
+        assert f'id="pagination-{name}"' in arrow and "pagination.goto" not in arrow and " disabled" not in shown
+        assert f'id="pagination-page-{page}"' in shown
 
 
 @pytest.mark.parametrize("page", [0, 6, -1, 10**400])
