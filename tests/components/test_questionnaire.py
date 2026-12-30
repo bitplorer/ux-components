@@ -16,7 +16,7 @@ def test_inputs():
     )
     assert "zz-answer" in page_of(Questionnaire, items=[("one", "One", [("a", "zz-answer")])])
     app, mine = _asked(sent="<i>Bye</i>", class_sent="zz-sent", on_submit=lambda answers: None)
-    app.dispatch("questionnaire.submit", shown="{}")
+    app.dispatch("questionnaire.submit")
     assert "&lt;i&gt;Bye" in mine.__render__() and "zz-sent" in mine.__render__()
 
 
@@ -48,14 +48,13 @@ def test_a_visitor_answers_and_sends_once(tmp_path, monkeypatch):
     assert "Thank you" in page and page_controls(page) == []
 
 
-def test_an_old_page_sends_only_the_answers_that_it_showed():
+def test_what_is_sent_does_not_change_any_more():
     got = []
     app, mine = _asked(on_submit=got.append)
     app.dispatch("questionnaire.choose", question="first", key="b")
-    assert "This has changed" in str(app.dispatch("questionnaire.submit", shown="{}")) and got == []
-    app.dispatch("questionnaire.submit", shown="{'first': 'b'}")
+    app.dispatch("questionnaire.submit")
     app.dispatch("questionnaire.choose", question="first", key="a")
-    app.dispatch("questionnaire.submit", shown="{'first': 'a'}")
+    app.dispatch("questionnaire.submit")
     assert got == [{"first": "b"}] and dict(mine.answers) == {"first": "b"}
 
 
@@ -72,13 +71,13 @@ def test_if_the_app_refuses_the_answers_stay():
     app, mine = _asked(on_submit=on_submit)
     app.dispatch("questionnaire.choose", question="first", key="b")
     with pytest.raises(ValidationError, match="Answer all"):
-        app.dispatch("questionnaire.submit", shown="{'first': 'b'}")
+        app.dispatch("questionnaire.submit")
     assert not mine.done and dict(mine.answers) == {"first": "b"}
 
 
 def test_without_on_submit_nothing_looks_sent():
     app, mine = _asked()
-    assert "nothing was done" in str(app.dispatch("questionnaire.submit", shown="{}")) and not mine.done
+    assert "nothing was done" in str(app.dispatch("questionnaire.submit")) and not mine.done
 
 
 def test_submit_needs_its_right():

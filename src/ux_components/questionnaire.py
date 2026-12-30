@@ -59,9 +59,11 @@ class Questionnaire(Component):
         """``items``: (key, question, its answers as (key, what is shown)).
 
         ``choose_label``: the button at each question that a browser without the script shows.
-        ``sent`` is shown at the end. ``on_submit(answers)`` gets the answers that the page of the button showed, such
-        as ``{"first": "a"}``, and needs the Cap ``form.submit``. It runs once. A visitor can leave a question out: to
-        refuse that, it raises ``ValidationError("Answer all questions")``, and the answers stay.
+        ``sent`` is shown at the end. ``on_submit(answers)`` gets the answers of this visitor, such as ``{"first": "a"}``,
+        and needs the Cap ``form.submit``. The keys are of ``items``. It runs once. With several worker processes, check
+        there that the same answers are not kept twice.
+        A visitor can leave a question out: to refuse that, it raises ``ValidationError("Answer all questions")``, and
+        the answers stay.
         A text that it returns is shown as a notice.
         """
         super().__init__(id=id)
@@ -97,7 +99,7 @@ class Questionnaire(Component):
         answers = dict(self.answers)
         yield from (self._question(key, title, choices, answers.get(key, "")) for key, title, choices in self.items)
         yield button(
-            self.submit_label, type="button", className=self.class_button, **bind(self.submit, shown=str(answers))
+            self.submit_label, type="button", id=f"{self.id}-send", className=self.class_button, **bind(self.submit)
         )
 
     def render(self):
@@ -113,14 +115,12 @@ class Questionnaire(Component):
         return update_with(self)
 
     @action(caps=("form.submit",))
-    def submit(self, shown: str = ""):
+    def submit(self):
+        # Not what the page showed: a visitor can press it before the last answer is painted. Channel sends that one first.
         if self.done:
             return update_with(self)
-        answers = dict(self.answers)
-        if shown != str(answers):  # the page of this button showed other answers
-            return update_with(self, extra_ops=[notify("This has changed, look again.")])
         if self.on_submit is None:
             return notify("Not set up yet, so nothing was done.")
-        said = self.on_submit(answers)
+        said = self.on_submit(dict(self.answers))
         self.done = True
         return notify(said) if said else None
