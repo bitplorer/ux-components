@@ -1,159 +1,127 @@
-"""Drop-in chat — live log, labeled composer, public send.
+"""What was written in a room, and a field to write more.
 
-Host seam: constructor slots or a subclass. ``render(slot=...)`` is for that render only.
-Accepted: (none — ``shell`` only); ``shell`` (bool; ``False`` renders only the interactive unit, no demo kicker/title/lede card).
-Instance attrs win over class consts.
-Style: edit the ``class_*`` Tailwind strings. No companion CSS.
-
-MorphState: ``draft`` (per visitor), ``typing``, ``dirty``. RefState (shared): ``lines``.
-Caps: ``chat.send``; ``chat.peer`` for ``peer_done`` (the house's reply, no visitor control). A11y: transcript ``role=log``
-``aria-live=polite``; label ``for`` ↔ composer id ``{id}-draft``.
-Typing is qualitative MorphState. Lines are one shared RefState room.
+State: none. The lines are data of the app. Caps: ``chat.send`` on ``send``.
+A11y: the lines are a ``log``, so a screen reader says a new one. The field has its label.
 """
 
-from __future__ import annotations
+from collections.abc import Callable, Mapping, Sequence
 
-from ux_compose.component import Component
-from ux_compose.arrange import arrange_slots, wrap_in_card
 from ux_compose import (
-    MorphState,
-    RefState,
+    Component,
+    Content,
+    ValidationError,
     action,
     bind,
-    notify,
-    update_with,
     button,
-    post_form,
-    h2,
+    div,
     input_,
-    label,
+    label as label_,
     li,
-    p,
+    notify,
+    post_form,
     span,
     ul,
+    update_with,
 )
+
+type Lines = Sequence[tuple[Content, Content]]
 
 
 class Chat(Component):
-    """A short desk thread. The log is one shared RefState room; typing is MorphState.
+    def __init__(
+        self,
+        items: Lines | Callable[[], Lines] = (("One", "Hello"), ("Two", "Hello to you")),
+        title: str = "Chat",
+        label: Content = "Message",
+        placeholder: str = "",
+        submit_label: Content = "Send",
+        maximum: int = 500,
+        on_send: Callable[[str], str | None] | None = None,
+        *,
+        id: str = "",
+        class_name: str = "flex w-full max-w-xl flex-col gap-4 text-stone-900",
+        class_items: str = "m-0 flex max-h-56 list-none flex-col gap-1 overflow-y-auto p-0",
+        class_item: str = "rounded-xl bg-stone-50 px-3 py-2 text-sm",
+        class_who: str = "mr-2 font-medium",
+        class_form: str = (
+            "flex flex-col gap-2 [&_[role=alert]]:m-0 [&_[role=alert]]:text-xs [&_[role=alert]]:text-rose-700"
+        ),
+        class_label: str = "text-sm font-medium",
+        class_input: str = (
+            "min-h-11 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm "
+            "aria-[invalid=true]:border-rose-300"
+        ),
+        class_button: str = (
+            "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
+            "border-0 bg-stone-800 px-5 text-sm font-medium text-stone-50"
+        ),
+        attrs: Mapping[str, object] | None = None,
+    ) -> None:
+        """``items``: (who, text), the oldest first, or a function that gives them at each paint. Give only the last
+        ones. ``title``: the name of the lines, for a screen reader.
 
-    Sent lines carry a neutral author (``AUTHOR``), are clipped to
-    ``MAX_TEXT`` characters, and the room keeps the last ``MAX_ROWS`` lines.
-    """
+        ``on_send(text)`` gets a text of 1 to ``maximum`` characters and adds it to the lines, with the name of
+        ``current_user()``. It needs the Cap ``chat.send``. Two visitors can send at the same time. It refuses with
+        ``ValidationError("...", fields={"text": "..."})``. A text that it returns is shown as a notice.
+        """
+        super().__init__(id=id)
+        self.items = items
+        self.title = title
+        self.label = label
+        self.placeholder = placeholder
+        self.submit_label = submit_label
+        self.maximum = maximum
+        self.on_send = on_send
+        self.class_name = class_name
+        self.class_items = class_items
+        self.class_item = class_item
+        self.class_who = class_who
+        self.class_form = class_form
+        self.class_label = class_label
+        self.class_input = class_input
+        self.class_button = class_button
+        self.attrs = attrs or {}
 
-    id = "chat"
-    AUTHOR = "Guest"
-    MAX_TEXT = 500
-    MAX_ROWS = 100
-    _SEAMS = {}
-
-    class_card = (
-        "[grid-area:card] self-start relative mx-auto flex w-full max-w-xl flex-col gap-4 "
-        "rounded-3xl border border-stone-200 bg-white p-6 text-stone-900 shadow-sm"
-    )
-    class_kicker = "text-xs font-medium uppercase tracking-widest text-stone-400"
-    class_title = "m-0 font-serif text-2xl font-semibold tracking-tight"
-    class_lede = "m-0 text-sm leading-relaxed text-stone-500"
-    class_log = "m-0 flex max-h-56 list-none flex-col gap-1 overflow-y-auto p-0"
-    class_line = "rounded-xl bg-stone-50 px-3 py-2 text-sm"
-    class_label = "text-sm font-medium"
-    class_input = (
-        "min-h-11 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 "
-        "text-sm outline-none focus:border-stone-400"
-    )
-    class_btn = (
-        "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
-        "border-0 bg-stone-800 px-5 text-sm font-medium text-stone-50"
-    )
-
-    lines = RefState(("Atelier: the table is set.",), shared=True)
-    draft = MorphState("", validate=lambda d: str(d)[:500])  # cap per-visitor store (MAX_TEXT)
-    typing = MorphState(False)
-    dirty = MorphState("idle")
-
-    def on_send(self, text: str) -> str:
-        return "sent"
-
-    def _mark(self):
-        self.dirty = "b" if self.dirty == "a" else "a"
-
-    def _append(self, line: str) -> None:
-        # The room is shared: bound it so one visitor cannot grow every page.
-        self.lines = (tuple(self.lines or ()) + (line,))[-self.MAX_ROWS:]
-
-    def render(self, *, shell=None, **slots):
-        arrange_slots(self, seams=getattr(self, '_SEAMS', {}), shell=shell, **slots)
-        lines = tuple(self.lines or ())
-        draft = str(self.draft or "")
-        typing = bool(self.typing)
-        fid = f"{self.id}-draft"
-        log_id = f"{self.id}-log"
-        rows = [li(x, className=self.class_line) for x in lines]
-        status = (
-            p("Atelier is typing…", className=self.class_lede, role="status")
-            if typing
-            else p(f"{len(lines)} line" + ("" if len(lines) == 1 else "s") + ".", className=self.class_lede)
-        )
-        return wrap_in_card(self,
-            status,
+    def render(self):
+        field = f"{self.id}-text"
+        lines = self.items() if callable(self.items) else self.items
+        return div(
             ul(
-                *rows,
-                id=log_id,
-                className=self.class_log,
+                *(
+                    li(span(who, className=self.class_who), span(text), className=self.class_item)
+                    for who, text in lines
+                ),
                 role="log",
-                aria_live="polite",
-                aria_relevant="additions",
-                aria_label="Thread",
+                aria_label=self.title,
+                tabindex="0",  # the arrow keys scroll it
+                className=self.class_items,
             ),
             post_form(
-                label("Write a line", className=self.class_label, html_for=fid),
+                label_(self.label, className=self.class_label, html_for=field),
                 input_(
                     type="text",
                     name="text",
-                    id=fid,
-                    value=draft,
-                    placeholder="Write a line",
+                    id=field,
+                    placeholder=self.placeholder,
+                    maxlength=self.maximum,
                     autocomplete="off",
                     className=self.class_input,
-                    **bind(self.set_field, field="text"),
                 ),
-                button("Send", type="submit", className=self.class_btn, **bind(self.send)),
-                className="flex flex-col gap-2",
+                button(self.submit_label, type="submit", className=self.class_button, **bind(self.send)),
+                className=self.class_form,
             ),
             id=self.id,
-            className=self.class_card,
-            data_typing="1" if typing else "0",
-            heading=(
-                span("Desk", className=self.class_kicker),
-                h2("Chat", className=self.class_title),
-            ),
+            className=self.class_name,
+            **self.attrs,
         )
-
-    @action(caps=())
-    def set_field(self, field: str = "", value: str = "", text: str = ""):
-        # The browser posts the input under its own name (text).
-        self.draft = str(value or text or "")
-        self._mark()
-        return update_with(self)
 
     @action(caps=("chat.send",))
     def send(self, text: str = ""):
-        line = (text or str(self.draft or "")).strip()[: self.MAX_TEXT] or "…"
-        self._append(f"{self.AUTHOR}: {line}")
-        self.draft = ""
-        self.typing = False
-        self._mark()
-        return update_with(self, extra_ops=[notify(self.on_send(line))])
-
-    @action(caps=())
-    def peer_type(self):
-        self.typing = True
-        return update_with(self)
-
-    # The house's reply lands in the shared room, so it takes a Cap a visitor is never painted.
-    @action(caps=("chat.peer",))
-    def peer_done(self):
-        self.typing = False
-        self._append("Atelier: held until you place.")
-        self._mark()
-        return update_with(self)
+        """Each press counts."""
+        text = text.strip()
+        if not 0 < len(text) <= self.maximum:
+            raise ValidationError("Not sent", fields={"text": f"Write 1 to {self.maximum} characters."})
+        if self.on_send is None:
+            raise ValidationError("Not set up yet, so nothing was sent.")
+        said = self.on_send(text)
+        return update_with(self, extra_ops=[notify(said)] if said else [])

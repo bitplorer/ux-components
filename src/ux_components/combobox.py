@@ -1,235 +1,179 @@
-"""Drop-in combobox — type to filter, then pick.
+"""One choice out of a long list, with a field that filters it.
 
-Query is per-visitor MorphState, so the typed filter survives a page load. Value is a name.
-Host seam: constructor slots or a subclass. ``render(slot=...)`` is for that render only.
-Accepted: ``options`` (same type as the matching class const / attr); ``shell`` (bool; ``False`` renders only the interactive unit, no demo kicker/title/lede card).
-Instance attrs win over class consts.
-Style: edit the ``class_*`` Tailwind strings. No companion CSS.
-
-MorphState: ``query``, ``value``, ``open``, ``dirty`` (per visitor). Caps: none.
-A11y (APG Combobox): input ``role=combobox`` ``aria-expanded`` ``aria-controls``
-``aria-autocomplete=list``. Options ``role=option``. Label ``for`` ↔ input id.
+State, for each visitor: ``open``, ``query``, the text in the field, and ``value``, the key of the choice. Caps: none.
+A11y: the button is named by its label and by the choice, and says whether the panel is open. Escape and a click
+outside close it. Tab reaches the field and each choice.
 """
 
-from __future__ import annotations
+from collections.abc import Callable, Mapping, Sequence
 
-from ux_compose.component import Component
-from ux_compose.arrange import arrange_slots, wrap_in_card
 from ux_compose import (
+    Component,
+    Content,
     MorphState,
     action,
     bind,
-    notify,
-    update_with,
     button,
     div,
-    post_form,
-    h2,
     input_,
-    label,
-    li,
+    label as label_,
+    notify,
     p,
+    post_form,
     span,
-    ul,
+    update_with,
 )
 
 
 class Combobox(Component):
-    """Filter a Host tuple, pick one value.
-
-    ``OPTIONS`` is a tuple of labels (the label is the key). Override on the copy.
-    """
-
-    id = "combobox"
-    _SEAMS = {'options': 'OPTIONS'}
-
-    class_card = (
-        "[grid-area:card] self-start relative mx-auto flex w-full max-w-xl flex-col gap-4 rounded-3xl border "
-        "border-stone-200 bg-white p-6 text-stone-900 shadow-sm"
-    )
-    class_kicker = "text-xs font-medium uppercase tracking-widest text-stone-400"
-    class_title = "m-0 font-serif text-2xl font-semibold tracking-tight"
-    class_lede = "m-0 text-sm leading-relaxed text-stone-500"
-    class_btn_primary = (
-        "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
-        "border-0 bg-stone-800 px-5 text-sm font-medium text-stone-50 hover:bg-stone-700"
-    )
-    class_btn_ghost = (
-        "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
-        "border border-stone-200 bg-white px-5 text-sm font-medium text-stone-900 "
-        "hover:bg-stone-100"
-    )
-    class_input = (
-        "min-h-11 w-full flex-1 rounded-2xl border border-stone-200 bg-stone-50 "
-        "px-4 py-3 text-sm text-stone-900 outline-none focus:border-stone-400 "
-        "focus:bg-white focus:ring-2 focus:ring-stone-900/10"
-    )
-    class_field = "relative"
-    class_form = "flex gap-2"
-    class_list = (
-        "absolute left-0 right-0 top-[calc(100%+0.35rem)] z-20 m-0 flex list-none "
-        "flex-col rounded-2xl border border-stone-200 bg-white p-1 shadow-lg"
-    )
-    class_row = (
-        "min-h-11 cursor-pointer rounded-xl border-0 bg-transparent px-3 "
-        "text-left text-sm text-inherit hover:bg-stone-100"
-    )
-    class_row_on = (
-        "min-h-11 cursor-pointer rounded-xl border-0 bg-stone-100 px-3 "
-        "text-left text-sm text-inherit"
-    )
-    class_empty = (
-        "absolute left-0 right-0 top-[calc(100%+0.35rem)] z-20 m-0 rounded-2xl "
-        "border border-stone-200 bg-white px-3 py-3 text-sm text-stone-500 shadow-lg"
-    )
-    class_sr = "sr-only"
-
-    OPTIONS = (
-        "Linen work shirt",
-        "Oak serving board",
-        "Wool throw",
-        "Clay pourer",
-        "Oak stool",
-        "Wool cap",
-    )
-
-    query = MorphState("", validate=lambda q: str(q)[:200])  # cap per-visitor store
-    value = MorphState("")
     open = MorphState(False)
-    dirty = MorphState("idle")
+    query = MorphState("", validate=lambda text: str(text)[:200])
+    value = MorphState("")
 
-    def _options(self):
-        return tuple(self.OPTIONS)
+    def __init__(
+        self,
+        items: Sequence[tuple[str, str]] = (("one", "One"), ("two", "Two"), ("three", "Three")),
+        value: str = "",
+        label: Content = "Choose one",
+        placeholder: Content = "Nothing chosen",
+        filter_label: str = "Filter",
+        submit_label: Content = "Filter",
+        empty: Content = "Nothing found",
+        on_change: Callable[[str], str | None] | None = None,
+        *,
+        id: str = "",
+        class_name: str = "relative flex max-w-80 flex-col gap-2 text-stone-900",
+        class_label: str = "text-sm font-medium",
+        class_trigger: str = (
+            "group flex min-h-11 w-full cursor-pointer items-center justify-between gap-4 rounded-2xl border "
+            "border-stone-400 bg-white px-4 text-left text-sm text-inherit aria-expanded:border-stone-800"
+        ),
+        class_placeholder: str = "text-stone-600",
+        class_panel: str = (
+            "absolute left-0 right-0 top-[calc(100%+0.35rem)] z-30 flex flex-col gap-1.5 "
+            "rounded-2xl border border-stone-200 bg-white p-1.5 shadow-lg"
+        ),
+        class_input: str = (
+            "min-h-11 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm "
+            "aria-[invalid=true]:border-rose-300"
+        ),
+        class_items: str = "flex max-h-60 flex-col overflow-auto",
+        class_item: str = (
+            "flex min-h-11 w-full shrink-0 cursor-pointer items-center rounded-xl border-0 bg-transparent px-3.5 "
+            "text-left text-sm hover:bg-stone-100 aria-selected:bg-stone-100 aria-selected:font-medium"
+        ),
+        attrs: Mapping[str, object] | None = None,
+    ) -> None:
+        """``items``: (key, text). ``value``: the key each visitor starts with, ``""`` for none, which shows
+        ``placeholder``. ``submit_label``: the button that a browser without the script shows.
 
-    def _hits(self):
-        q = str(self.query or "").strip().lower()
-        opts = self._options()
-        if not q:
-            return opts
-        return tuple(x for x in opts if q in x.lower())
+        ``on_change(key)`` runs before the choice is kept. It needs no Cap, and refuses with a ``ValidationError``.
+        A text that it returns is shown as a notice.
+        """
+        super().__init__(id=id)
+        self.items = items
+        self.value = value
+        self.label = label
+        self.placeholder = placeholder
+        self.filter_label = filter_label
+        self.submit_label = submit_label
+        self.empty = empty
+        self.on_change = on_change
+        self.class_name = class_name
+        self.class_label = class_label
+        self.class_trigger = class_trigger
+        self.class_placeholder = class_placeholder
+        self.class_panel = class_panel
+        self.class_input = class_input
+        self.class_items = class_items
+        self.class_item = class_item
+        self.attrs = attrs or {}
 
-    def _mark_dirty(self):
-        self.dirty = "b" if self.dirty == "a" else "a"
-
-    def _take_q(self, q: str = ""):
-        if q:
-            self.query = str(q)
-
-    def render(self, *, shell=None, **slots):
-        arrange_slots(self, seams=getattr(self, '_SEAMS', {}), shell=shell, **slots)
-        q = str(self.query or "")
-        val = str(self.value or "")
-        is_open = bool(self.open)
-        hits = self._hits()
-        rows = [
-            li(
-                button(
-                    x,
-                    type="button",
-                    role="option",
-                    aria_selected="true" if x == val else "false",
-                    className=self.class_row_on if x == val else self.class_row,
-                    **bind(self.pick, key=x),
-                ),
-                id=f"{self.id}-opt-{i}",
-            )
-            for i, x in enumerate(hits[:6])
-        ]
-        listing = span("", className=self.class_sr)
-        list_id = f"{self.id}-list"
-        if is_open:
-            listing = (
-                ul(*rows, id=list_id, className=self.class_list, role="listbox")
-                if rows
-                else p(
-                    f"No matches for “{q}”." if q else "No matches.",
-                    id=list_id,
-                    className=self.class_empty,
-                    role="status",
-                )
-            )
-        chosen = f"Chosen · {val}" if val else "Nothing chosen yet."
-        field_id = f"{self.id}-q"
-        return wrap_in_card(self,
-            p(chosen, className=self.class_lede),
-            div(
-                post_form(
-                    label("Filter pieces", html_for=field_id, className=self.class_kicker),
-                    input_(
-                        type="search",
-                        name="q",
-                        id=field_id,
-                        value=q,
-                        placeholder="Filter pieces",
-                        autocomplete="off",
-                        className=self.class_input,
-                        role="combobox",
-                        aria_expanded="true" if is_open else "false",
-                        aria_autocomplete="list",
-                        aria_controls=list_id,
-                        **bind(self.set_field, field="q"),
-                    ),
-                    button(
-                        "Filter",
-                        type="submit",
-                        className=self.class_btn_primary,
-                        **bind(self.type_query),
-                    ),
-                    id=f"{self.id}-form",
-                    className=self.class_form,
-                ),
-                listing,
-                className=self.class_field,
-            ),
-            button(
-                "Clear",
-                type="button",
-                className=self.class_btn_ghost,
-                **bind(self.clear),
-            )
-            if val or q
-            else span("", className=self.class_sr),
-            id=self.id,
-            className=self.class_card,
-            data_open="1" if is_open else "0",
-            heading=(
-                span("Find", className=self.class_kicker),
-                h2("Search the catalog", className=self.class_title),
-            ),
+    def _choice(self, key: str, text: str):
+        return button(
+            text,
+            type="button",
+            role="option",
+            aria_selected="true" if key == self.value else "false",
+            className=self.class_item,
+            **bind(self.choose, key=key),
         )
 
-    @action(caps=())
-    def type_query(self, q: str = ""):
-        self._take_q(q=q)
-        self.open = True
-        self._mark_dirty()
+    def _panel(self):
+        text = self.query.strip().casefold()
+        found = [self._choice(*item) for item in self.items if text in item[1].casefold()]
+        return div(
+            post_form(
+                input_(
+                    type="search",
+                    name="q",
+                    id=f"{self.id}-text",
+                    value=self.query,
+                    maxlength=200,
+                    autocomplete="off",
+                    aria_label=self.filter_label,
+                    className=self.class_input,
+                    data_channel_on="input delay:300",
+                    **bind(self.search),
+                ),
+                button(
+                    self.submit_label,
+                    type="submit",
+                    className="hidden min-h-11 px-4 text-sm font-medium noscript:block",
+                    **bind(self.search),
+                ),
+                role="search",
+            ),
+            div(*found, role="listbox", aria_labelledby=f"{self.id}-label", className=self.class_items)
+            if found else p(self.empty, role="status"),
+            id=f"{self.id}-panel",
+            data_channel_popover=f"{self.id}-trigger",
+            className=self.class_panel,
+        )
+
+    def render(self):
+        label_id, trigger_id = f"{self.id}-label", f"{self.id}-trigger"
+        shown = next((text for key, text in self.items if key == self.value), None)
+        return div(
+            label_(self.label, html_for=trigger_id, id=label_id, className=self.class_label),
+            button(
+                span(self.placeholder, className=self.class_placeholder) if shown is None else span(shown),
+                span("\u25be", className="transition-transform group-aria-expanded:rotate-180", aria_hidden="true"),
+                type="button",
+                id=trigger_id,
+                aria_labelledby=f"{label_id} {trigger_id}",
+                aria_expanded="true" if self.open else "false",
+                aria_controls=f"{self.id}-panel" if self.open else None,
+                className=self.class_trigger,
+                **bind(self.show, on=not self.open),
+            ),
+            self._panel() if self.open else "",
+            id=self.id,
+            className=self.class_name,
+            **self.attrs,
+        )
+
+    @action
+    def show(self, on: bool = True):
+        if on != self.open:
+            self.query = ""
+        self.open = on
         return update_with(self)
 
-    @action(caps=())
-    def set_field(self, field: str = "", value: str = "", q: str = ""):
-        # The browser posts the input under its own name (q).
-        if field in ("q", "query"):
-            self.query = str(value or q or "")
-            self.open = True
-            self._mark_dirty()
+    @action
+    def search(self, q: str = ""):
+        if self.open:
+            self.query = q
+        return update_with(self)
+
+    @action
+    def choose(self, key: str = ""):
+        if key not in {known for known, _ in self.items}:
             return update_with(self)
-        return None
-
-    @action(caps=())
-    def pick(self, key: str = "", q: str = ""):
-        self._take_q(q=q)
-        if key in self._options():
-            self.value = key
-            self.query = key
+        if key == self.value:
             self.open = False
-            self._mark_dirty()
-            return update_with(self, extra_ops=[notify(key)])
-        return update_with(self)
-
-    @action(caps=())
-    def clear(self):
-        self.query = ""
-        self.value = ""
+            return update_with(self)
+        said = self.on_change(key) if self.on_change else None
         self.open = False
-        self._mark_dirty()
-        return update_with(self)
+        self.value = key
+        return notify(said) if said else None

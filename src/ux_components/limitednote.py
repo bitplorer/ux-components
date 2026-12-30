@@ -1,73 +1,131 @@
-"""LimitedNote — Remaining characters are *derived*. Store the text, not the count, as MorphState.
+"""A short text with a limit, and how much of it is left.
 
-Ported from the ``fields`` example module (spec §4); this module is canonical and the example imports it.
+State, for each visitor: ``value``, the text as it is typed, and ``saved``, if this text was saved. Caps: none.
+A11y: the field has its label. A screen reader says what is left after a pause.
 """
-from __future__ import annotations
+
+from collections.abc import Callable, Mapping
 
 from ux_compose import (
     Component,
+    Content,
     MorphState,
+    ValidationError,
     action,
-    update_with,
-    div,
-    h2,
-    p,
-    header,
-    post_form,
+    bind,
     button,
-    control,
+    div,
+    label as label_,
+    notify,
+    p,
+    post_form,
+    textarea,
+    update_with,
 )
 
-from ux_compose.author import act, field, mark_dirty
+MORE = 1000  # characters over the limit that are still counted
+
 
 class LimitedNote(Component):
-    """Remaining characters are *derived*. Store the text, not the count, as MorphState."""
+    value = MorphState("")
+    saved = MorphState(False)
 
-    id = "limited"
-    text = MorphState("", validate=lambda t: str(t)[:500])  # cap per-visitor store; above LIMIT so "over" still shows
-    dirty = MorphState("idle")
-    LIMIT = 80
+    def __init__(
+        self,
+        value: str = "",
+        label: Content = "Note",
+        left_label: str = "Characters left",
+        over_label: str = "Characters too many",
+        saved_label: Content = "Saved",
+        submit_label: Content = "Save",
+        maximum: int = 80,
+        on_save: Callable[[str], str | None] | None = None,
+        *,
+        id: str = "",
+        class_name: str = "w-full text-stone-900",
+        class_form: str = (
+            "flex flex-col gap-2 [&_[role=alert]]:m-0 [&_[role=alert]]:text-xs [&_[role=alert]]:text-rose-700"
+        ),
+        class_label: str = "text-sm font-medium",
+        class_input: str = (
+            "min-h-24 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 text-sm "
+            "aria-[invalid=true]:border-rose-300"
+        ),
+        class_count: str = "m-0 text-xs text-stone-500 data-[over]:text-rose-700",
+        class_button: str = (
+            "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
+            "border-0 bg-stone-800 px-5 text-sm font-medium text-stone-50"
+        ),
+        attrs: Mapping[str, object] | None = None,
+    ) -> None:
+        """``value``: the text each visitor starts with. ``saved_label``: shown until the text changes again.
+
+        ``on_save(text)`` gets a text of at most ``maximum`` characters, and keeps it. It needs no Cap, and refuses
+        with ``ValidationError("...", fields={"text": "..."})``. A text that it returns is shown as a notice.
+        """
+        super().__init__(id=id)
+        self.value = value
+        self.label = label
+        self.left_label = left_label
+        self.over_label = over_label
+        self.saved_label = saved_label
+        self.submit_label = submit_label
+        self.maximum = maximum
+        self.on_save = on_save
+        self.class_name = class_name
+        self.class_form = class_form
+        self.class_label = class_label
+        self.class_input = class_input
+        self.class_count = class_count
+        self.class_button = class_button
+        self.attrs = attrs or {}
 
     def render(self):
-        t = str(self.text or "")
-        left = max(0, self.LIMIT - len(t))
-        over = len(t) > self.LIMIT
-        kids = (
-            header(
-                p("Count is derived", className="kicker"),
-                h2("Limited note", className="widget-title"),
-            ),
-            p(t or "Write a short note for the maker.", className="lede"),
-            p(
-                f"{left} left" if not over else f"{len(t) - self.LIMIT} over",
-                className="error" if over else "muted",
-            ),
+        field, count = f"{self.id}-text", f"{self.id}-count"
+        left = self.maximum - len(self.value)
+        return div(
             post_form(
-                field("text", t, placeholder="Up to 80 characters"),
-                button("Hold", type="submit", className="btn-primary", **control("limited.type")),
-                className="stack",
+                label_(self.label, className=self.class_label, html_for=field),
+                textarea(
+                    self.value,
+                    name="text",
+                    id=field,
+                    className=self.class_input,
+                    data_channel_on="input delay:300",
+                    **bind(self.count),
+                ),
+                p(
+                    f"{self.left_label}: {left}" if left >= 0 else f"{self.over_label}: {-left}",
+                    id=count,
+                    role="status",
+                    data_over="1" if left < 0 else None,
+                    className=self.class_count,
+                ),
+                button(self.submit_label, type="submit", className=self.class_button, **bind(self.save)),
+                className=self.class_form,
             ),
-
-            div(
-                act("limited.type", "Short line", kind="ghost", text="Please oil the board."),
-                act("limited.type", "Over-limit", kind="ghost", text="x" * 90),
-                act("limited.clear", "Clear", kind="text"),
-                className="row-actions",
-            ),
+            p(self.saved_label, role="status") if self.saved else "",
+            id=self.id,
+            className=self.class_name,
+            **self.attrs,
         )
-        return div(*kids, id=self.id, className="widget")
 
-    @action(caps=())
-    def type(self, text: str = ""):
-        self.text = text
-        mark_dirty(self)
+    @action
+    def count(self, text: str = ""):
+        if text != self.value:
+            self.saved = False
+        self.value = text[: self.maximum + MORE]
         return update_with(self)
 
-    @action(caps=())
-    def clear(self):
-        self.text = ""
-        mark_dirty(self)
-        return update_with(self)
-
-
-__all__ = ["LimitedNote"]
+    @action
+    def save(self, text: str = ""):
+        if self.saved and text == self.value:
+            return update_with(self)
+        if len(text) > self.maximum:
+            raise ValidationError("Not saved", fields={"text": f"Write at most {self.maximum} characters."})
+        if self.on_save is None:
+            raise ValidationError("Not set up yet, so nothing was saved.")
+        said = self.on_save(text)
+        self.value = text
+        self.saved = True
+        return notify(said) if said else None

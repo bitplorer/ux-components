@@ -1,0 +1,55 @@
+import pytest
+
+from tests.component_inputs import check_inputs
+from ux_components.limitednote import LimitedNote
+from ux_compose import App, ValidationError
+
+
+def _over(app, component):
+    app.dispatch("limitednote.count", text="x" * 81)
+
+
+def _saved(app, component):
+    component.on_save = lambda text: None
+    app.dispatch("limitednote.save", text="Hello")
+
+
+def test_inputs():
+    check_inputs(LimitedNote, over_label=None, saved_label=None, maximum=lambda x: {"maximum": 7})
+    check_inputs(LimitedNote, _over, value=None, left_label=None, saved_label=None, maximum=None)
+    check_inputs(LimitedNote, _saved, value=None, over_label=None, maximum=None)
+
+
+def _app(component):
+    app = App.boot("one", strict_caps=False)
+    app.add(component)
+    return app
+
+
+def _refused(app, action, **typed):
+    with pytest.raises(ValidationError) as refused:
+        app.dispatch(action, **typed)
+    return refused.value
+
+
+def test_it_counts_what_is_left():
+    app = _app(LimitedNote(value="abc", maximum=5))
+    note = app.behavior.get("limitednote")
+    assert "Characters left: 2" in note.__render__()
+    app.dispatch("limitednote.count", text="abcdefg")
+    page = note.__render__()
+    assert "Characters too many: 2" in page and 'data-over="1"' in page
+
+
+def test_the_app_gets_only_a_text_that_fits_and_each_text_once():
+    got = []
+    app = _app(LimitedNote(maximum=5, on_save=lambda text: got.append(text) or "Kept"))
+    note = app.behavior.get("limitednote")
+    app.dispatch("limitednote.count", text="abcdefg")
+    assert _refused(app, "limitednote.save", text="abcdefg").fields == {"text": "Write at most 5 characters."}
+    assert "Kept" in str(app.dispatch("limitednote.save", text="abc"))
+    app.dispatch("limitednote.save", text="abc")
+    assert got == ["abc"] and "Saved" in note.__render__()
+    app.dispatch("limitednote.count", text="abcd")
+    assert "Saved" not in note.__render__()
+    assert "nothing was saved" in str(_refused(_app(LimitedNote), "limitednote.save", text="abc"))

@@ -2,8 +2,7 @@
 
 Each visitor is a separate ASGI client. RefState is per visitor (the
 verified Cap subject), so A's posted value is on neither B's page nor B's
-own action response. ``_SHARED`` lists the posted fields that land in a
-``RefState(shared=True)`` field on purpose (the chat room is one room).
+own action response.
 Secrets (Login password, OTP code, PasswordField secret) are never stored.
 """
 from __future__ import annotations
@@ -30,8 +29,6 @@ from ux_components.spinbutton import SpinButton
 _CHANNEL = "application/ux-channel+json"
 _CLIENT_A = ("10.1.0.1", 4101)
 _CLIENT_B = ("10.2.0.2", 4102)
-# Posted into app-wide state by design. Do not add a visitor's own input here.
-_SHARED = {("chat.send", "text")}
 
 
 def _visitor_bags(app) -> list:
@@ -165,8 +162,6 @@ def test_other_visitor_does_not_see_posted_kit_fields():
             }
             seen_by_b["action"] = _html(_post(asgi, b_ctrl, b_form, _CLIENT_B))
             for name, marker in markers.items():
-                if (ctrl["action"], name) in _SHARED:
-                    continue
                 needles = _number_needles(marker) if marker == _NUMBER_A else (marker,)
                 for where, html in seen_by_b.items():
                     for seen in (s for needle in needles for s in visitor_flow.sightings(html, needle)):
@@ -234,49 +229,6 @@ def _inputs(html, name):
     tree = PageTree()
     tree.feed(html)
     return [node.attrs for node in tree.all if node.tag == "input" and node.attrs.get("name") == name]
-
-
-def test_passwordfield_secret_is_not_painted_or_stored():
-    """Hold: the secret is on no page, no repaint, and nowhere in state."""
-    app, asgi, inst = _boot(PasswordField, None)
-    ctrl = page_controls(_get(asgi, _CLIENT_A).text)
-    setter = next(item for item in ctrl if item["action"] == "password.set")
-    secret = "zzvis-secret-held"
-    posted = _post(asgi, setter, {"secret": secret}, _CLIENT_A)
-    assert posted.status_code == 200, posted.text
-    assert "••••••••" in posted.text  # A's own repaint says a secret is held
-    assert secret not in posted.text
-    assert secret not in _stored(app, inst)
-    for client in (_CLIENT_A, _CLIENT_B):
-        html = _get(asgi, client).text
-        assert secret not in html
-        inputs = _inputs(html, "secret")
-        assert inputs
-        assert all(node.get("type") == "password" for node in inputs)
-        assert all(node.get("value", "") == "" for node in inputs)
-
-
-def test_password_mask_does_not_vary_with_secret_length():
-    """A held secret renders as eight bullets, for any length."""
-    pages = []
-    for secret in ("ab", "abcdefghijkl"):
-        _app, asgi, _inst = _boot(PasswordField, None)
-        setter = next(item for item in page_controls(_get(asgi, _CLIENT_A).text) if item["action"] == "password.set")
-        posted = _post(asgi, setter, {"secret": secret}, _CLIENT_A)
-        assert posted.status_code == 200, posted.text
-        pages.append(posted.text.replace(secret, ""))
-        assert "••••••••" in posted.text
-        assert posted.text.count("•") == 8
-    lede = [page.split('class=\\"lede\\">', 1)[1].split("<", 1)[0] for page in pages]
-    assert lede[0] == lede[1]
-
-
-def test_passwordfield_with_no_secret_renders_empty():
-    """With no secret held, the lede is ``empty`` and has no mask."""
-    html = str(PasswordField().render())
-    lede = html.split('class="lede">', 1)[1].split("</p>", 1)[0]
-    assert lede.strip() == "empty"
-    assert "•" not in html
 
 
 def _otp_verify(code, status=422):

@@ -136,7 +136,7 @@ def test_it_has_a_test_of_its_own_that_checks_all_inputs(stem):
 
 
 # What a visitor types where neither "zz" nor the value of the page gets as far as ``on_...``.
-TYPED = {"otp": {"code": "123456"}, "slider": {"value": 7}}
+TYPED = {"otp": {"code": "123456"}, "passwordfield": {"password": "analytical 1"}, "slider": {"value": 7}}
 
 # sign_in() and sign_out() need the request of a visitor, and run after ``on_...``.
 REFUSED = (ValidationError, RuntimeError)
@@ -237,7 +237,9 @@ def test_what_the_app_refuses_is_not_kept(stem):
         return app, component, got
 
     closed = getattr(_heard(stem)[1], "open", None) is False
-    for first in [None, *["open"][:closed], *_buttons(_heard(stem)[1], all=True)]:
+    buttons = [*_buttons(_heard(stem)[1], all=True)]
+    filled = [(action, {name: value or "zz" for name, value in given.items()}) for action, given in buttons if "" in given.values()]
+    for first in [None, *["open"][:closed], *buttons, *filled]:
         sent = [*_buttons(after(first)[1], all=True)]
         typed = [(action, {name: value or "zz" for name, value in given.items()}) for action, given in sent if "" in given.values()]
         typed += [(action, given | TYPED[stem]) for action, given in sent if TYPED.get(stem, {}).keys() & given]

@@ -18,11 +18,14 @@ from fastapi.responses import HTMLResponse
 
 from tests.chrome import Chrome, free_port, wait_for
 from ux_compose import App
+from ux_components.autosave import Autosave
 from ux_components.chat import Chat
 from ux_components.combobox import Combobox
 from ux_components.command import Command
+from ux_components.comments import Comments
 from ux_components.filterbar import FilterBar
 from ux_components.formlayout import FormLayout
+from ux_components.inlineedit import InlineEdit
 from ux_components.login import Login
 from ux_components.newsletter import Newsletter
 from ux_components.otp import Otp
@@ -42,8 +45,8 @@ _TYPED = "zz77typed@x.test"
 # component, opener action, field to press Enter in, main action
 KIT = [
     (Chat, None, "text", "chat.send"),
-    (Combobox, None, "q", "combobox.type_query"),
-    (Command, "command.open_pal", "q", "command.type_query"),
+    (Combobox, "combobox.show", "q", "combobox.search"),
+    (Command, "command.show", "q", "command.search"),
     (FilterBar, None, "q", "filterbar.search"),
     (FormLayout, None, "email", "formlayout.submit"),
     (Login, None, "password", "login.submit"),
@@ -53,13 +56,15 @@ KIT = [
     (TagsInput, None, "tag", "tagsinput.add"),
 ]
 _IDS = [c[0].id for c in KIT]
+OTHERS = [Autosave(on_save=lambda text: None), Comments(on_send=lambda text, to: None), InlineEdit, SpinButton]
+LIVE = (Combobox, Command)  # these send while the visitor types, so Enter only sends it sooner
 
 
 @pytest.fixture(scope="module")
 def site():
     """Each kit form on its own page; ``/plain/<id>`` is the page whose script did not load."""
     app = App.boot("KitForms", strict_caps=True)
-    for component in [*(row[0] for row in KIT), SpinButton]:
+    for component in [*(row[0] for row in KIT), *OTHERS]:
         app.add(component)
     asgi = FastAPI()
     app.use_channel(asgi_app=asgi)
@@ -151,7 +156,7 @@ def _address_is_clean(chrome, site, path: str) -> None:
     assert [a for _, a, _ in site["seen"] if "zz77" in a] == []
 
 
-@pytest.mark.parametrize("component,opener,field,action", KIT, ids=_IDS)
+@pytest.mark.parametrize("component,opener,field,action", [row for row in KIT if row[0] not in LIVE], ids=lambda v: getattr(v, "id", ""))
 def test_enter_runs_the_action_once(chrome, site, component, opener, field, action):
     _open(chrome, site, component, opener)
     site["seen"].clear()
@@ -191,6 +196,42 @@ def test_a_click_into_a_search_field_sends_nothing_and_the_button_sends_once(chr
     assert _posts(site) == [(f"{component.id}.search", _TYPED)]
 
 
+def test_a_text_that_was_not_sent_stays_when_a_filter_is_chosen(chrome, site):
+    _open(chrome, site, FilterBar, None)
+    site["seen"].clear()
+    _type(chrome, "q")
+    chrome.evaluate("document.querySelector('form [name=key][value=one]').click()")
+    wait_for(chrome, "document.body.innerText.includes('Results: 1')")
+    assert chrome.evaluate("document.querySelector('form [name=q]').value") == _TYPED
+    assert [action for action, _ in _posts(site)] == ["filterbar.choose"]
+
+
+def test_a_comment_stays_in_the_field_until_it_is_sent(chrome, site):
+    _open(chrome, site, Comments, None)
+    _type(chrome, "text")
+    field = "document.querySelector('form [name=text]').value"
+    chrome.evaluate('document.querySelector("[data-channel-action=\'comments.reply\']").click()')
+    wait_for(chrome, "document.querySelector('form label').textContent.includes('Reply: One')")
+    assert chrome.evaluate(field) == _TYPED
+    chrome.evaluate("document.querySelector('form button[type=submit]').click()")
+    wait_for(chrome, "document.querySelector('form label').textContent.trim() === 'Comment'")
+    assert chrome.evaluate(field) == ""
+
+
+def test_autosave_saves_after_a_pause_and_leaves_the_field_alone(chrome, site):
+    _open(chrome, site, Autosave, None)
+    _type(chrome, "text")
+    wait_for(chrome, "document.querySelector('[role=status]').textContent === 'Saved'")
+    assert chrome.evaluate("[document.activeElement.name, document.activeElement.value]") == ["text", _TYPED]
+
+
+def test_the_focus_goes_into_the_field_that_edit_opens(chrome, site):
+    _open(chrome, site, InlineEdit, None)
+    chrome.evaluate("document.querySelector('#inlineedit-text').focus(); document.activeElement.click()")
+    wait_for(chrome, "!!document.querySelector('form [name=text]')")
+    wait_for(chrome, "document.activeElement.name === 'text'")
+
+
 def test_a_typed_number_counts_when_the_field_is_left_and_not_when_it_is_clicked(chrome, site):
     _open(chrome, site, SpinButton, None)
     site["seen"].clear()
@@ -220,8 +261,8 @@ def test_without_the_script_the_address_stays_clean(chrome, site, component, ope
     else:
         chrome.evaluate("document.querySelector('form button[type=submit]').click()")
     _until(lambda: site["seen"], "the browser sent nothing")
-    # These three refuse what was typed: the page with the error is the answer to the post.
-    after = "/ux-channel/action" if action in ("login.submit", "formlayout.submit", "otp.verify") else path
+    # These refuse what was typed: the page with the error is the answer to the post.
+    after = "/ux-channel/action" if action in ("chat.send", "login.submit", "formlayout.submit", "otp.verify") else path
     wait_for(chrome, f"location.pathname === '{after}' && document.readyState === 'complete'")
     assert site["seen"][0][0] == "POST"
     _address_is_clean(chrome, site, after)
