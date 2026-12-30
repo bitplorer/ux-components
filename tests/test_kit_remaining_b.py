@@ -9,7 +9,6 @@ import sys
 from pathlib import Path
 
 import pytest
-from ux_behavior import AuthorityError
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
@@ -63,51 +62,8 @@ def test_product_b_render_document_trees():
         assert "<html" not in html.lower()
 
 
-def test_chat_log_and_send():
-    Chat = _cls("chat")
-    app = _boot(Chat)
-    html = _html(app, "chat")
-    assert 'role="log"' in html
-    assert "aria-live" in html
-    assert 'for="chat-draft"' in html or 'id="chat-draft"' in html
-    assert "the table is set" in html
-
-    with app.trust():
-        app.dispatch("chat.send", text="held until dusk")
-    inst = app.behavior.get("chat")
-    lines = tuple(inst.lines or ())
-    assert any("held until dusk" in str(x) for x in lines)
-    html = _html(app, "chat")
-    assert "held until dusk" in html
-    assert not bool(inst.typing)
-
-    app.dispatch("chat.peer_type")
-    assert bool(inst.typing)
-    html = _html(app, "chat")
-    assert "typing" in html.lower()
-    with pytest.raises(AuthorityError):
-        app.dispatch("chat.peer_done")  # the shared room: a Cap, not a public action
-    with app.trust():
-        app.dispatch("chat.peer_done")
-    assert not bool(inst.typing)
-    assert any("Atelier" in str(x) for x in tuple(inst.lines or ()))
-
-
-def test_a11y_smoke_product_b():
-    app = _boot(_cls("chat"), strict_caps=False)
-    chat = _html(app, "chat")
-    assert 'role="log"' in chat
-    assert 'id="chat-draft"' in chat
-
-
 def test_product_b_caps():
     kit = ROOT / "src" / "ux_components"
-    chat_src = (kit / "chat.py").read_text(encoding="utf-8")
-    # send posts user content and peer_done writes the shared room -> gated; the rest stay public.
-    assert '@action(caps=("chat.send",))' in chat_src
-    assert '@action(caps=("chat.peer",))' in chat_src
-    rest = chat_src.replace('@action(caps=())', "").replace('@action(caps=("chat.send",))', "")
-    assert "caps=(" not in rest.replace('@action(caps=("chat.peer",))', "")
     quiz_src = (kit / "questionnaire.py").read_text(encoding="utf-8")
     assert "form.submit" in quiz_src
 

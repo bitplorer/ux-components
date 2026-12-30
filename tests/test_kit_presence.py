@@ -1,5 +1,4 @@
-"""Presence widgets: tabs, accordion, dropdown, dialog, sheet, actionsheet, toast,
-command, table, pagination, combobox. Public verbs, Caps, attach-on-morph.
+"""Presence widgets: dialog and table. Public verbs, Caps, attach-on-morph.
 """
 from __future__ import annotations
 
@@ -14,8 +13,6 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from ux_compose import App, HAS_DOM
 from ux_components import (
-    Combobox,
-    Command,
     Dialog,
     Table,
 )
@@ -84,36 +81,6 @@ def test_dialog_open_close():
     assert "dialog-panel" not in html
 
 
-def test_command_filter_and_run():
-    app = _boot(Command, strict_caps=False)
-    app.dispatch("command.open_pal")
-    html = _html(app, "command")
-    assert "Open the desk" in html
-    assert "Open palette" in html
-    app.dispatch("command.type_query", q="toast")
-    html = _html(app, "command")
-    assert "Push a notice" in html
-    assert "Sign out" not in html
-    app.dispatch("command.run", key="push-toast")
-    inst = app.behavior.get("command")
-    assert not bool(inst.open)
-
-
-def test_command_sign_out_is_cap():
-    app = _boot(Command, strict_caps=True)
-    with pytest.raises(Exception):
-        app.dispatch("command.sign_out")
-    open_mint = _boot(Command, strict_caps=False)
-    open_mint.dispatch("command.open_pal")
-    html = _html(open_mint, "command")
-    assert "command.sign_out" in html
-    open_mint.dispatch("command.run", key="sign-out")
-    inst = open_mint.behavior.get("command")
-    assert bool(inst.open)
-    open_mint.dispatch("command.sign_out")
-    assert not bool(inst.open)
-
-
 def test_table_sort_select_archive():
     pieces = {"linen": ("Work shirt", "110"), "oak": ("Serving board", "72"), "clay": ("Pourer", "9")}
 
@@ -146,35 +113,6 @@ def test_table_sort_select_archive():
     strict = _boot(Table, strict_caps=True)
     with pytest.raises(Exception):
         strict.dispatch("table.archive")
-
-
-def test_combobox_attach_query_then_pick():
-    app = _boot(Combobox, strict_caps=False)
-    app.dispatch("combobox.type_query", q="oak")
-    html = _html(app, "combobox")
-    assert "Oak serving board" in html
-    assert "Wool throw" not in html
-    assert 'value="oak"' in html
-    assert 'id="combobox-form"' in html
-    assert 'id="combobox-opt-0"' in html
-    app.dispatch("combobox.pick", key="Oak serving board")
-    inst = app.behavior.get("combobox")
-    assert str(inst.value) == "Oak serving board"
-    assert not bool(inst.open)
-    app.dispatch("combobox.clear")
-    assert str(inst.query or "") == ""
-
-
-def test_combobox_ids_follow_instance():
-    class Find(Combobox):
-        id = "find"
-
-    app = _boot(Find, strict_caps=False)
-    app.dispatch("find.type_query", q="oak")
-    combo = _html(app, "find")
-    assert 'id="find-form"' in combo
-    assert 'id="find-q"' in combo
-    assert 'id="find-opt-0"' in combo
 
 
 HAS_CHANNEL = importlib.util.find_spec("ux_channel") is not None

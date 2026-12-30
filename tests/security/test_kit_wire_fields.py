@@ -43,14 +43,21 @@ class Code(Otp):
         super().__init__(on_verify=lambda code: code != "000000")
 
 
+class Room(Chat):
+    id = "chat"
+
+    def __init__(self):
+        super().__init__(on_send=lambda text: None)
+
+
 _KITS = (
     ("formlayout", FormLayout, None),
     ("login", Gate, None),
     ("newsletter", Newsletter, None),
     ("otp", Code, None),
-    ("combobox", Combobox, None),
-    ("command", Command, "command.open_pal"),
-    ("chat", Chat, None),
+    ("combobox", Combobox, "combobox.show"),
+    ("command", Command, "command.show"),
+    ("chat", Room, None),
     ("tagsinput", TagsInput, None),
     ("searchbar", SearchBar, None),
     ("filterbar", FilterBar, None),
@@ -62,16 +69,15 @@ _KITS = (
 _KEEPS = {
     ("login", "submit"): frozenset({"email"}),
     ("newsletter", "subscribe"): frozenset({"email"}),
-    ("combobox", "type_query"): frozenset({"q"}),
-    ("command", "type_query"): frozenset({"q"}),
-    ("chat", "send"): frozenset({"text"}),
+    ("combobox", "search"): frozenset({"q"}),
+    ("command", "search"): frozenset({"q"}),
     ("tagsinput", "add"): frozenset({"tag"}),
     ("tagsinput", "set_field"): frozenset({"tag"}),
     ("searchbar", "search"): frozenset({"q"}),
     ("filterbar", "search"): frozenset({"q"}),
     ("colorpicker", "choose"): frozenset({"key"}),
     ("spinbutton", "set_value"): frozenset({"value"}),
-    ("typeahead", "query_hits"): frozenset({"q"}),
+    ("typeahead", "search"): frozenset({"q"}),
     ("formlayout", "submit"): frozenset({"name", "email", "note"}),
 }
 _NEVER_KEPT = frozenset({"password", "code"})

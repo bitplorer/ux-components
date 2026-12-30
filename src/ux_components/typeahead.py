@@ -1,197 +1,141 @@
-"""Drop-in typeahead — live filter on ``input delay:``.
+"""A field that suggests texts while the visitor types.
 
-MorphState: ``query``, ``value``, ``dirty`` (per visitor). Caps: none.
-A11y: label ``for`` ↔ input id; ``aria-autocomplete`` ``aria-controls``.
-
-Unlike Combobox, there is no Filter submit. The field *is* the control.
-Host seam: constructor slots or a subclass. ``render(slot=...)`` is for that render only.
-Accepted: ``options`` (same type as the matching class const / attr); ``shell`` (bool; ``False`` renders only the interactive unit, no demo kicker/title/lede card).
-Instance attrs win over class consts.
-Style: edit the ``class_*`` Tailwind strings. No companion CSS.
+State, for each visitor: ``query``, the text in the field, and ``value``, the suggestion chosen last. Caps: none.
+A11y: the field has its label. Tab reaches each suggestion, and a screen reader says how many there are.
 """
 
-from __future__ import annotations
+from collections.abc import Callable, Mapping, Sequence
 
-from ux_compose.component import Component
-from ux_compose.arrange import arrange_slots, wrap_in_card
 from ux_compose import (
+    Component,
+    Content,
     MorphState,
     action,
     bind,
-    notify,
-    update_with,
     button,
     div,
-    h2,
     input_,
-    label,
+    label as label_,
     li,
+    notify,
     p,
-    span,
+    post_form,
     ul,
+    update_with,
 )
+
+MOST = 8  # suggestions at once
 
 
 class Typeahead(Component):
-    """Type. Hits morph. Pick is a name.
-
-    The input carries ``data-channel-action`` + ``data-channel-on=\"input delay:300\"``.
-    Live Results morph ``#{id}-hits`` only — the field is not in that HTML, so
-    a pause-fired Result cannot rewrite what is still being typed.
-    Query is per-visitor MorphState so pick / empty-q still know the string.
-    """
-
-    id = "typeahead"
-    _SEAMS = {'options': 'OPTIONS'}
-
-    class_card = (
-        "[grid-area:card] self-start relative mx-auto flex w-full max-w-xl flex-col gap-4 rounded-3xl border "
-        "border-stone-200 bg-white p-6 text-stone-900 shadow-sm"
-    )
-    class_kicker = "text-xs font-medium uppercase tracking-widest text-stone-400"
-    class_title = "m-0 font-serif text-2xl font-semibold tracking-tight"
-    class_lede = "m-0 text-sm leading-relaxed text-stone-500"
-    class_input = (
-        "min-h-12 w-full rounded-2xl border border-stone-200 bg-stone-50 "
-        "px-4 py-3 text-sm text-stone-900 outline-none focus:border-stone-400 "
-        "focus:bg-white focus:ring-2 focus:ring-stone-900/10"
-    )
-    class_list = "m-0 flex max-h-56 list-none flex-col gap-0.5 overflow-auto p-0"
-    class_row = (
-        "flex min-h-11 w-full cursor-pointer items-center rounded-xl border-0 "
-        "bg-transparent px-3 text-left text-sm text-stone-900 hover:bg-stone-100"
-    )
-    class_row_on = (
-        "flex min-h-11 w-full cursor-pointer items-center rounded-xl border-0 "
-        "bg-stone-100 px-3 text-left text-sm text-stone-900"
-    )
-    class_empty = "m-0 px-1 py-3 text-sm text-stone-500"
-    class_choice = "m-0 text-sm text-stone-500"
-
-    OPTIONS = (
-        "Linen work shirt",
-        "Oak serving board",
-        "Wool throw",
-        "Clay pourer",
-        "Oak stool",
-        "Wool cap",
-        "Linen napkin",
-        "Clay cup",
-    )
-
-    query = MorphState("", validate=lambda q: str(q)[:200])  # cap per-visitor store
+    query = MorphState("", validate=lambda text: str(text)[:200])
     value = MorphState("")
-    dirty = MorphState("idle")
 
-    def on_pick(self, label: str) -> str:
-        return label
+    def __init__(
+        self,
+        items: Sequence[str] | Callable[[str], Sequence[str]] = ("One", "Two", "Three"),
+        label: Content = "Search",
+        placeholder: str = "",
+        submit_label: Content = "Search",
+        results_label: str = "Suggestions",
+        on_change: Callable[[str], str | None] | None = None,
+        *,
+        id: str = "",
+        class_name: str = "flex w-full flex-col gap-2 text-stone-900",
+        class_form: str = "flex flex-col gap-2",
+        class_label: str = "text-sm font-medium",
+        class_input: str = (
+            "min-h-11 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm "
+            "aria-[invalid=true]:border-rose-300"
+        ),
+        class_count: str = "m-0 text-xs text-stone-500",
+        class_items: str = "m-0 flex list-none flex-col p-0",
+        class_item: str = (
+            "flex min-h-11 w-full cursor-pointer items-center rounded-xl border-0 bg-transparent px-3 text-left "
+            "text-sm text-inherit hover:bg-stone-100"
+        ),
+        attrs: Mapping[str, object] | None = None,
+    ) -> None:
+        """``items``: the texts to suggest from, or a function that finds them: it gets the text of the visitor, at
+        most 200 characters, and none at the first paint. It also gets the text when one is chosen, and
+        only what it gives then can be chosen. The first 8 are shown.
+        ``submit_label``: the button that a browser without the script shows.
 
-    def _mark_dirty(self):
-        self.dirty = "b" if self.dirty == "a" else "a"
+        ``on_change(text)`` gets the suggestion that was chosen. It needs no Cap, and refuses with a
+        ``ValidationError``. A text that it returns is shown as a notice.
+        """
+        super().__init__(id=id)
+        self.items = items
+        self.label = label
+        self.placeholder = placeholder
+        self.submit_label = submit_label
+        self.results_label = results_label
+        self.on_change = on_change
+        self.class_name = class_name
+        self.class_form = class_form
+        self.class_label = class_label
+        self.class_input = class_input
+        self.class_count = class_count
+        self.class_items = class_items
+        self.class_item = class_item
+        self.attrs = attrs or {}
 
-    def _hits(self):
-        q = str(self.query or "").strip().lower()
-        opts = tuple(self.OPTIONS)
-        if not q:
-            return opts[:6]
-        hits = []
-        for x in opts:
-            xl = x.lower()
-            if xl.startswith(q) or any(w.startswith(q) for w in xl.split()):
-                hits.append(x)
-            if len(hits) >= 8:
-                break
-        return tuple(hits)
+    def _found(self) -> Sequence[str]:
+        text = self.query.strip()
+        if callable(self.items):
+            return self.items(text)[:MOST]
+        return [item for item in self.items if text.casefold() in item.casefold()][:MOST]
 
-    def _listing(self):
-        q = str(self.query or "")
-        val = str(self.value or "")
-        hits = self._hits()
-        rows = [
-            li(
-                button(
-                    x,
-                    type="button",
-                    className=self.class_row_on if x == val else self.class_row,
-                    **bind(self.pick, key=x),
+    def render(self):
+        field = f"{self.id}-text"
+        found = [item for item in self._found() if item != self.query]
+        return div(
+            post_form(
+                label_(self.label, className=self.class_label, html_for=field),
+                input_(
+                    type="search",
+                    name="q",
+                    id=field,
+                    value=self.query,
+                    placeholder=self.placeholder,
+                    maxlength=200,
+                    autocomplete="off",
+                    className=self.class_input,
+                    data_channel_on="input delay:300",
+                    **bind(self.search),
                 ),
-                id=f"hit-{i}",
-            )
-            for i, x in enumerate(hits)
-        ]
-        body = (
-            ul(*rows, className=self.class_list, role="listbox")
-            if rows
-            else p(
-                f"No pieces match “{q}”." if q else "Start typing a material.",
-                className=self.class_empty,
-            )
-        )
-        return div(body, id=f"{self.id}-hits")
-
-    def render(self, *, shell=None, **slots):
-        arrange_slots(self, seams=getattr(self, '_SEAMS', {}), shell=shell, **slots)
-        q = str(self.query or "")
-        val = str(self.value or "")
-        return wrap_in_card(self,
-            p(
-                "The list follows after a 300ms pause. The field keeps what you type.",
-                className=self.class_lede,
+                button(
+                    self.submit_label,
+                    type="submit",
+                    className="hidden min-h-11 px-4 text-sm font-medium noscript:block",
+                    **bind(self.search),
+                ),
+                className=self.class_form,
+                role="search",
             ),
-            p(f"Picked · {val}" if val else "Nothing picked.", className=self.class_choice),
-            label("Filter pieces", html_for=f"{self.id}-q", className=self.class_kicker),
-            input_(
-                type="search",
-                id=f"{self.id}-q",
-                name="q",
-                value=q,
-                placeholder="Linen, oak, wool…",
-                autocomplete="off",
-                className=self.class_input,
-                aria_autocomplete="list",
-                aria_controls=f"{self.id}-hits",
-                data_channel_on="input delay:300",
-                data_channel_target=f"#{self.id}-hits",
-                **bind(self.query_hits),
-            ),
-            self._listing(),
+            p(f"{self.results_label}: {len(found)}", role="status", className=self.class_count),
+            ul(
+                *(
+                    li(button(item, type="button", className=self.class_item, **bind(self.choose, key=item)))
+                    for item in found
+                ),
+                className=self.class_items,
+            ) if found else "",
             id=self.id,
-            className=self.class_card,
-            heading=(
-                span("Live filter", className=self.class_kicker),
-                h2("Typeahead", className=self.class_title),
-            ),
+            className=self.class_name,
+            **self.attrs,
         )
 
-    def _take_q(self, q: str = ""):
-        self.query = str(q)
+    @action
+    def search(self, q: str = ""):
+        self.query = q
+        return update_with(self)
 
-    def _hits_slot(self):
-        tree = self._listing()
-        slot_id = f"{self.id}-hits"
-
-        class _Hits:
-            id = slot_id
-
-            def render(self, *, shell=None, **slots):
-                arrange_slots(self, seams=getattr(self, '_SEAMS', {}), shell=shell, **slots)
-                return tree
-
-        return _Hits()
-
-    @action(caps=())
-    def query_hits(self, q: str = ""):
-        self._take_q(q=q)
-        self._mark_dirty()
-        return update_with(self._hits_slot())
-
-    @action(caps=())
-    def pick(self, key: str = "", q: str = ""):
-        self._take_q(q=q)
-        opts = set(self.OPTIONS)
-        if key not in opts:
+    @action
+    def choose(self, key: str = ""):
+        if key == self.value == self.query or key not in self._found():
             return update_with(self)
+        said = self.on_change(key) if self.on_change else None
         self.value = key
         self.query = key
-        self._mark_dirty()
-        return update_with(self, extra_ops=[notify(self.on_pick(key))])
+        return notify(said) if said else None

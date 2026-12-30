@@ -19,7 +19,7 @@ KIT = {
     Dialog: ("ask", "cancel", True),
     Sheet: ("open_sheet", "close", True),
     ActionSheet: ("open_sheet", "close", True),
-    Command: ("open_pal", "close", True),
+    Command: ("show", "close", True),
     AlertDialog: ("ask", "cancel", False),
     Confirm: ("ask", "cancel", False),
     ConfirmModal: ("open_modal", "close", False),
