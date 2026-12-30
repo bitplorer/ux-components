@@ -53,7 +53,8 @@ class Popover(Component):
     def render(self):
         trigger_id, panel_id, title_id = f"{self.id}-trigger", f"{self.id}-panel", f"{self.id}-title"
         if self.hover:
-            opens = {"popovertarget": panel_id, "interestfor": panel_id}
+            # "show": a click must not close what the pointer has just opened.
+            opens = {"popovertarget": panel_id, "popovertargetaction": "show", "interestfor": panel_id}
             # It is not in the box of the button but above the page, so it stands at its anchor.
             place = (
                 "m-auto [position-anchor:auto] [position-area:bottom_span-right] "
