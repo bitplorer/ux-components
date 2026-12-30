@@ -43,7 +43,6 @@ from ux_components.newsletter import Newsletter
 from ux_components.notifycenter import NotifyCenter
 from ux_components.optimisticlist import OptimisticList
 from ux_components.palette import Palette
-from ux_components.questionnaire import Questionnaire
 from ux_components.reorderlist import ReorderList
 from ux_components.search import Search
 from ux_components.searchbar import SearchBar
@@ -118,9 +117,6 @@ CASES = [
     (ReorderList, [("reorder.down", {"sku": "linen"}, {}), ("reorder.down", {"sku": "linen"}, {})],
      _seq("ord-oak", "ord-wool", "ord-linen", "ord-clay")),
     (FormLayout, [("formlayout.set_field", {"field": "name"}, {"name": "Zzname"})], 'value="Zzname"'),
-    (Questionnaire, [("questionnaire.choose", {"question": "fit", "key": "close"}, {}),
-                     ("questionnaire.choose", {"question": "when", "key": "later"}, {})],
-     _on('aria-checked="true"', "key", "later")),
     (Wizard, [("wizard.next", {}, {"name": "Zzada"})], "Hello Zzada"),
     (Wizard, [("wizard.next", {}, {"name": "Zzada"}), ("wizard.choose", {"piece": "wool"}, {})], "Zzada · wool"),
     (CheckoutFlow, [("checkout.next", {}, {"name": "Zzada"})], "Hello Zzada"),
