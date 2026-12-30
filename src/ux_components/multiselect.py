@@ -139,7 +139,8 @@ class MultiSelect(Component):
         )
 
     def _set(self, keys: Collection[str], on: bool):
-        keys = {key for key, _ in self.items if key in keys}.difference(self._disabled())
+        disabled = self._disabled()
+        keys = {key for key, _ in self.items if key in keys and key not in disabled}
         if all((key in self.value) == on for key in keys):
             return update_with(self)
         value = tuple(key for key, _ in self.items if (on if key in keys else key in self.value))
