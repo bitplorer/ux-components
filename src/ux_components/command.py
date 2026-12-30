@@ -78,7 +78,8 @@ class Command(Component):
 
         ``on_run(key)`` does the work of a command. It needs no Cap, so every visitor can run each of ``items``: with a
         function, only what it gives this visitor at that moment. It refuses with a ``ValidationError``. A text that
-        it returns is shown as a notice.
+        it returns is shown as a notice. Enter runs the first hit at once, perhaps before the visitor has seen it, so a
+        command that deletes or pays opens a ``Dialog`` that asks.
         """
         super().__init__(id=id)
         self.items = items

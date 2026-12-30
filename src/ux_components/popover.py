@@ -39,6 +39,7 @@ class Popover(Component):
 
         ``hover``: a pointer that rests on the button opens it too, and so does the focus: for a look at a person or a
         thing without leaving the page. Chrome and Edge do that. In any other browser it opens with a click.
+        ``body`` is in the page from the start then, not only when it is open.
         """
         super().__init__(id=id)
         self.title = title
