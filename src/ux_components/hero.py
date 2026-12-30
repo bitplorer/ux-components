@@ -1,79 +1,60 @@
-"""Drop-in hero — titled landing band with a public CTA.
+"""The first thing on a page: what this is, and where to go from here.
 
-Host seam: constructor slots or a subclass. ``render(slot=...)`` is for that render only.
-Accepted: ``title``, ``body``, ``action`` (same type as the matching class const / attr); ``shell`` (bool; ``False`` renders only the interactive unit, no demo kicker/title/lede card).
-Instance attrs win over class consts.
-Style: edit the ``class_*`` Tailwind strings. No companion CSS.
-
-MorphState: ``done``. Caps: none. A11y: region labelledby title.
+State: none. Caps: none.
+A11y: a region named by its title, which is the ``<h1>``. So a page has one of these.
 """
 
-from __future__ import annotations
+from collections.abc import Callable, Mapping
+from inspect import isroutine
 
-from ux_compose.component import Component
-from ux_compose.arrange import arrange_slots, wrap_in_card
-from ux_compose import (
-    MorphState,
-    action,
-    bind,
-    notify,
-    update_with,
-    button,
-    h2,
-    p,
-    span,
-)
+from ux_compose import Component, Content, a, div, h1, section
 
 
 class Hero(Component):
-    """First impression. The CTA is presence, not a Cap."""
+    def __init__(
+        self,
+        title: Content = "Title",
+        body: Content = "What this page is for",
+        link: tuple[str, Content] | None = ("/", "Start"),
+        action: Content | Callable[[], Content] = "",
+        *,
+        id: str = "",
+        class_name: str = "flex w-full flex-col gap-4 rounded-3xl bg-stone-900 px-8 py-12 text-stone-50",
+        class_title: str = "m-0 max-w-lg font-serif text-4xl font-semibold tracking-tight",
+        class_body: str = "max-w-md text-sm leading-relaxed text-stone-300",
+        class_link: str = (
+            "inline-flex min-h-11 items-center justify-center rounded-full bg-stone-50 px-5 text-sm font-medium text-stone-900 hover:bg-white"
+        ),
+        attrs: Mapping[str, object] | None = None,
+    ) -> None:
+        """``link``: (address, text), or ``None``.
 
-    id = "hero"
-    _SEAMS = {'title': 'TITLE', 'body': 'BODY', 'action': 'ACTION'}
+        ``action``: what else stands there, such as a component with a button. For a ``button(**bind(...))`` give
+        a function: it runs at each paint, as the right in the button is for one visitor.
+        """
+        super().__init__(id=id)
+        self.title = title
+        self.body = body
+        self.link = link
+        self.action = action
+        self.class_name = class_name
+        self.class_title = class_title
+        self.class_body = class_body
+        self.class_link = class_link
+        self.attrs = attrs or {}
 
-    class_card = (
-        "[grid-area:card] self-start relative mx-auto flex w-full max-w-[44rem] flex-col "
-        "gap-4 rounded-3xl border border-stone-200 bg-stone-900 px-8 py-12 text-stone-50 shadow-sm"
-    )
-    class_kicker = "text-xs font-medium uppercase tracking-widest text-stone-400"
-    class_title = "m-0 max-w-lg font-serif text-4xl font-semibold tracking-tight"
-    class_lede = "m-0 max-w-md text-sm leading-relaxed text-stone-300"
-    class_btn = (
-        "mt-2 inline-flex min-h-11 w-fit cursor-pointer items-center justify-center rounded-full "
-        "border-0 bg-stone-50 px-5 text-sm font-medium text-stone-900 hover:bg-white"
-    )
-
-    TITLE = "Made to be kept"
-    BODY = "Cloth, wood, and earth — one catalog, morphing in place."
-    ACTION = "Open the catalog"
-
-    done = MorphState(False)
-
-    def on_act(self) -> str:
-        return "Opened"
-
-    def render(self, *, shell=None, **slots):
-        arrange_slots(self, seams=getattr(self, '_SEAMS', {}), shell=shell, **slots)
+    def render(self):
         title_id = f"{self.id}-title"
-        done = bool(self.done)
-        return wrap_in_card(self,
-            h2(self.TITLE, id=title_id, className=self.class_title),
-            p(self.BODY, className=self.class_lede),
-            button(
-                "You're in" if done else self.ACTION,
-                type="button",
-                className=self.class_btn,
-                **bind(self.act),
+        return section(
+            h1(self.title, id=title_id, className=self.class_title),
+            div(self.body, className=self.class_body),
+            div(
+                a(self.link[1], href=self.link[0], className=self.class_link) if self.link else "",
+                self.action() if isroutine(self.action) else self.action,
+                className="mt-1 flex flex-wrap items-center gap-3",
             ),
-            heading=(span("Studio", className=self.class_kicker),),
             id=self.id,
-            className=self.class_card,
-            role="region",
+            className=self.class_name,
             aria_labelledby=title_id,
-            data_done="1" if done else "0",
+            **self.attrs,
         )
-
-    @action(caps=())
-    def act(self):
-        self.done = True
-        return update_with(self, extra_ops=[notify(self.on_act())])

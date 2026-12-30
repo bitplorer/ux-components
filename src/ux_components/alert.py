@@ -1,90 +1,73 @@
-"""Drop-in alert — inline status with optional public dismiss.
+"""Something the visitor has to know now, in the place where it matters.
 
-Host seam: constructor slots or a subclass. ``render(slot=...)`` is for that render only.
-Accepted: ``title``, ``body``, ``kind`` (same type as the matching class const / attr); ``shell`` (bool; ``False`` renders only the interactive unit, no demo kicker/title/lede card).
-Instance attrs win over class consts.
-Style: edit the ``class_*`` Tailwind strings. No companion CSS.
-
-MorphState: ``open``. Caps: none. A11y: ``role=alert`` for assertive copy.
+State: ``open``, for each visitor. ``dismiss`` closes it, ``show`` opens it again. Caps: none.
+A11y: ``role="alert"``, so a screen reader says it as soon as it appears.
 """
 
-from __future__ import annotations
+from collections.abc import Mapping
 
-from ux_compose.component import Component
-from ux_compose.arrange import arrange_slots, wrap_in_card
-from ux_compose import (
-    MorphState,
-    action,
-    bind,
-    update_with,
-    button,
-    h2,
-    p,
-    span,
-)
+from ux_compose import Component, Content, MorphState, action, bind, button, div, h2, update_with
 
 
 class Alert(Component):
-    """Inline warning. Closing morphs the region away."""
-
-    id = "alert"
-    _SEAMS = {'title': 'TITLE', 'body': 'BODY', 'kind': 'KIND'}
-
-    class_card = (
-        "[grid-area:card] self-start relative mx-auto flex w-full max-w-xl flex-col gap-3 "
-        "rounded-3xl border border-amber-200 bg-amber-50 p-6 text-amber-950 shadow-sm"
-    )
-    class_kicker = "text-xs font-medium uppercase tracking-widest text-amber-700"
-    class_title = "m-0 font-serif text-2xl font-semibold tracking-tight"
-    class_lede = "m-0 text-sm leading-relaxed text-amber-900/80"
-    class_x = (
-        "self-start min-h-11 cursor-pointer rounded-full border-0 bg-transparent "
-        "px-3 text-sm font-medium text-amber-900 hover:bg-amber-100"
-    )
-    class_rest = (
-        "[grid-area:card] self-start relative mx-auto flex w-full max-w-xl flex-col gap-3 "
-        "rounded-3xl border border-stone-200 bg-white p-6 text-stone-900 shadow-sm"
-    )
-
-    TITLE = "The kiln is warm"
-    BODY = "Finish the last board before noon. Closing this note is public."
-    KIND = "warning"
-
     open = MorphState(True)
 
-    def render(self, *, shell=None, **slots):
-        arrange_slots(self, seams=getattr(self, '_SEAMS', {}), shell=shell, **slots)
-        if not bool(self.open):
-            return wrap_in_card(self,
-                button("Show alert", type="button", className=self.class_x + " border border-stone-200", **bind(self.show)),
-                heading=(
-                    span("Quiet", className="text-xs font-medium uppercase tracking-widest text-stone-400"),
-                    h2("No alerts", className="m-0 font-serif text-2xl font-semibold"),
-                    p("Show the note again when you need it.", className="m-0 text-sm text-stone-500"),
-                ),
-                id=self.id,
-                className=self.class_rest,
-                data_open="0",
-            )
-        title_id = f"{self.id}-title"
-        return wrap_in_card(self,
-            span(self.KIND, className=self.class_kicker),
-            h2(self.TITLE, id=title_id, className=self.class_title),
-            p(self.BODY, className=self.class_lede),
-            button("Dismiss", type="button", className=self.class_x, **bind(self.dismiss)),
+    def __init__(
+        self,
+        title: Content = "Title",
+        body: Content = "Text",
+        open: bool = True,
+        dismiss_label: Content = "Dismiss",
+        *,
+        id: str = "",
+        class_name: str = (
+            "flex w-full flex-col items-start gap-3 rounded-3xl border border-amber-200 bg-amber-50 p-6 text-amber-950"
+        ),
+        class_title: str = "m-0 font-serif text-xl font-semibold tracking-tight",
+        class_body: str = "text-sm leading-relaxed",
+        class_button: str = (
+            "min-h-11 shrink-0 cursor-pointer rounded-full border-0 bg-transparent px-3 text-sm font-medium "
+            "text-inherit hover:bg-amber-100"
+        ),
+        attrs: Mapping[str, object] | None = None,
+    ) -> None:
+        """``open``: whether each visitor sees it at the start. A button elsewhere can have ``bind(alert.show)``.
+
+        ``dismiss_label=""``: it cannot be closed.
+        """
+        super().__init__(id=id)
+        self.title = title
+        self.body = body
+        self.open = open
+        self.dismiss_label = dismiss_label
+        self.class_name = class_name
+        self.class_title = class_title
+        self.class_body = class_body
+        self.class_button = class_button
+        self.attrs = attrs or {}
+
+    def render(self):
+        shown = (
+            h2(self.title, className=self.class_title),
+            div(self.body, className=self.class_body),
+            button(self.dismiss_label, type="button", className=self.class_button, **bind(self.dismiss))
+            if self.dismiss_label else "",
+        )
+        # The empty region stays, as a screen reader says what comes into it.
+        return div(
+            *(shown if self.open else ()),
             id=self.id,
-            className=self.class_card,
+            className=self.class_name if self.open else None,
             role="alert",
-            aria_labelledby=title_id,
-            data_open="1",
+            **self.attrs,
         )
 
-    @action(caps=())
+    @action
     def dismiss(self):
         self.open = False
         return update_with(self)
 
-    @action(caps=())
+    @action
     def show(self):
         self.open = True
         return update_with(self)

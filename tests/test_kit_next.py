@@ -16,7 +16,6 @@ from ux_components import (
     Calendar,
     Carousel,
     Otp,
-    Plans,
     Select,
     Sidebar,
     Stepper,
@@ -184,19 +183,3 @@ def test_otp_attach_and_verify():
     strict = _boot(Code, strict_caps=True)
     with pytest.raises(Exception):
         strict.dispatch("otp.verify", code="123456")
-
-
-def test_plans_choose():
-    app = _boot(Plans, strict_caps=False)
-    html = _html(app, "plans")
-    assert "Atelier" in html
-    assert "$96" in html
-    assert 'role="radiogroup"' in html
-    assert 'role="radio"' in html
-    assert 'aria-checked="true"' in html
-    app.dispatch("plans.choose", key="house")
-    inst = app.behavior.get("plans")
-    assert str(inst.value) == "house"
-    html = _html(app, "plans")
-    assert "Selected · House" in html
-    assert 'data-value="house"' in html

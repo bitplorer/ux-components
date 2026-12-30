@@ -1,80 +1,60 @@
-"""Drop-in CTA — titled call with a public (or Cap) action.
+"""One thing that a visitor is asked to do.
 
-Host seam: constructor slots or a subclass. ``render(slot=...)`` is for that render only.
-Accepted: ``title``, ``body``, ``action`` (same type as the matching class const / attr); ``shell`` (bool; ``False`` renders only the interactive unit, no demo kicker/title/lede card).
-Instance attrs win over class consts.
-Style: edit the ``class_*`` Tailwind strings. No companion CSS.
-
-MorphState: ``done``. Caps: none by default. A11y: region labelledby title.
+State: none. Caps: none.
+A11y: a region named by its title.
 """
 
-from __future__ import annotations
+from collections.abc import Callable, Mapping
+from inspect import isroutine
 
-from ux_compose.component import Component
-from ux_compose.arrange import arrange_slots, wrap_in_card
-from ux_compose import (
-    MorphState,
-    action,
-    bind,
-    notify,
-    update_with,
-    button,
-    h2,
-    p,
-    span,
-)
+from ux_compose import Component, Content, a, div, h2, section
 
 
 class Cta(Component):
-    """One ask. The button is the verb."""
+    def __init__(
+        self,
+        title: Content = "Title",
+        body: Content = "Why it is worth it",
+        link: tuple[str, Content] | None = ("/", "Start"),
+        action: Content | Callable[[], Content] = "",
+        *,
+        id: str = "",
+        class_name: str = "flex w-full flex-col items-start gap-3 rounded-3xl border border-stone-200 bg-white p-8 text-stone-900",
+        class_title: str = "m-0 font-serif text-2xl font-semibold tracking-tight",
+        class_body: str = "text-sm leading-relaxed text-stone-600",
+        class_link: str = (
+            "inline-flex min-h-11 items-center justify-center rounded-full bg-stone-800 px-5 text-sm font-medium text-stone-50 hover:bg-stone-700"
+        ),
+        attrs: Mapping[str, object] | None = None,
+    ) -> None:
+        """``link``: (address, text), or ``None``.
 
-    id = "cta"
-    _SEAMS = {'title': 'TITLE', 'body': 'BODY', 'action': 'ACTION'}
+        ``action``: what else stands there, such as a component with a button. For a ``button(**bind(...))`` give
+        a function: it runs at each paint, as the right in the button is for one visitor.
+        """
+        super().__init__(id=id)
+        self.title = title
+        self.body = body
+        self.link = link
+        self.action = action
+        self.class_name = class_name
+        self.class_title = class_title
+        self.class_body = class_body
+        self.class_link = class_link
+        self.attrs = attrs or {}
 
-    class_card = (
-        "[grid-area:card] self-start relative mx-auto flex w-full max-w-xl flex-col "
-        "items-start gap-3 rounded-3xl border border-stone-200 bg-white p-8 text-stone-900 shadow-sm"
-    )
-    class_kicker = "text-xs font-medium uppercase tracking-widest text-stone-400"
-    class_title = "m-0 font-serif text-2xl font-semibold tracking-tight"
-    class_lede = "m-0 text-sm leading-relaxed text-stone-500"
-    class_btn = (
-        "mt-1 inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
-        "border-0 bg-stone-800 px-5 text-sm font-medium text-stone-50 hover:bg-stone-700"
-    )
-
-    TITLE = "Join the winter list"
-    BODY = "A letter when the linen lands. No spam, ever."
-    ACTION = "Join"
-
-    done = MorphState(False)
-
-    def on_act(self) -> str:
-        return "Joined"
-
-    def render(self, *, shell=None, **slots):
-        arrange_slots(self, seams=getattr(self, '_SEAMS', {}), shell=shell, **slots)
+    def render(self):
         title_id = f"{self.id}-title"
-        done = bool(self.done)
-        return wrap_in_card(self,
-            h2(self.TITLE, id=title_id, className=self.class_title),
-            p("You're on the list." if done else self.BODY, className=self.class_lede),
-            button(
-                "Joined" if done else self.ACTION,
-                type="button",
-                className=self.class_btn,
-                disabled=True if done else None,
-                **bind(self.act),
-            ) if not done else span("Joined", className="text-sm font-medium text-emerald-700"),
+        return section(
+            h2(self.title, id=title_id, className=self.class_title),
+            div(self.body, className=self.class_body),
+            div(
+                a(self.link[1], href=self.link[0], className=self.class_link) if self.link else "",
+                self.action() if isroutine(self.action) else self.action,
+                className="mt-1 flex flex-wrap items-center gap-3",
+            ),
             id=self.id,
-            className=self.class_card,
-            heading=(span("Invite", className=self.class_kicker),),
-            role="region",
+            className=self.class_name,
             aria_labelledby=title_id,
-            data_done="1" if done else "0",
+            **self.attrs,
         )
-
-    @action(caps=())
-    def act(self):
-        self.done = True
-        return update_with(self, extra_ops=[notify(self.on_act())])
