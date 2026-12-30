@@ -1,4 +1,6 @@
-from tests.component_inputs import check_inputs
+import re
+
+from tests.component_inputs import check_inputs, page_of
 from tests.visitor_flow import boot, browser_post, send_form, visit, without_script
 from ux_components.slider import Slider
 from ux_compose import App
@@ -11,7 +13,16 @@ def test_inputs():
         minimum=lambda x: {"minimum": 7},
         maximum=lambda x: {"maximum": 77},
         step=lambda x: {"step": 7},
+        text=lambda x: {"text": lambda value: x},
     )
+
+
+def test_a_number_can_have_a_name_that_a_screen_reader_says():
+    named = page_of(Slider, value=20, text=lambda value: "low" if value < 50 else "high")
+    assert re.search(r'<div[^>]*role="status"[^>]*>low</div>', named)
+    # The field says a plain number itself.
+    plain = page_of(Slider, value=20)
+    assert "status" not in plain and re.search(r'<div[^>]*aria-hidden="true"[^>]*>20</div>', plain)
 
 
 def test_the_number_stays_between_the_ends():

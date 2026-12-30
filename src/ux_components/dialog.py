@@ -4,8 +4,8 @@
 State, for each visitor: ``open``, and ``target``, the ``id`` that ``ask`` got. A question on an old page
 is not answered any more once the visitor asked something else.
 Caps: ``items.delete`` on ``confirm``. ``ask`` and ``cancel`` need none.
-A11y (APG Dialog): a modal ``<dialog>`` named by its title. Escape and a click on the
-backdrop run ``cancel``, and the focus goes back to the button that opened it, by its
+A11y (APG Dialog, and Alert Dialog with ``alert``): a modal ``<dialog>`` named by its title. Escape and a
+click on the backdrop run ``cancel``, and the focus goes back to the button that opened it, by its
 ``id``: give a button of your own one.
 """
 
@@ -14,6 +14,7 @@ from inspect import isroutine
 from typing import Literal
 
 from ux_components.overlay import overlay
+from ux_components.parts import known_parts
 from ux_compose import (
     Component,
     Content,
@@ -28,6 +29,15 @@ from ux_compose import (
     update_with,
 )
 
+Part = Literal["panel", "title", "body", "button", "confirm"]
+PANEL = (
+    "fixed inset-0 z-50 m-auto h-fit w-[min(28rem,calc(100vw-2rem))] flex-col gap-3 rounded-3xl border-0 bg-white "
+    "px-7 py-6 text-stone-900 shadow-xl open:flex backdrop:bg-stone-900/40"
+)
+CONFIRM = (
+    "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border-0 bg-rose-800 px-5 "
+    "text-sm font-medium text-rose-50 hover:bg-rose-700"
+)
 BUTTON = (
     "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
     "border border-stone-200 bg-white px-5 text-sm font-medium text-stone-900 hover:bg-stone-100"
@@ -45,11 +55,12 @@ class Dialog(Component):
         trigger: Content = "Open",
         confirm_label: Content = "Confirm",
         close_label: Content = "Close",
+        alert: bool = False,
         on_confirm: Callable[[str], str | None] | None = None,
         *,
         id: str = "",
         class_name: str = "",
-        classes: Mapping[Literal["panel", "title", "body", "button", "confirm"], str] | None = None,
+        classes: Mapping[Part, str] | None = None,
         attrs: Mapping[str, object] | None = None,
     ) -> None:
         """``title`` and ``body`` may be a function: it gets the target at each paint, and gives what to show.
@@ -58,6 +69,8 @@ class Dialog(Component):
 
         ``trigger=""``: no button of its own. The page has one, with ``bind(ask_delete.ask, id=...)`` for
         ``ask_delete = Dialog(id="ask_delete", ...)``, the object that was added to the app.
+        ``alert``: it needs an answer. A click on the backdrop does not close it, and a screen reader says the text
+        at once.
         ``confirm_label=""``: nothing to confirm, only a panel, such as one around a form.
         ``on_confirm(target)`` does the work, and needs the Cap ``items.delete``. A text that it returns
         is shown as a notice.
@@ -68,9 +81,10 @@ class Dialog(Component):
         self.trigger = trigger
         self.confirm_label = confirm_label
         self.close_label = close_label
+        self.alert = alert
         self.on_confirm = on_confirm
         self.class_name = class_name
-        self.classes = classes or {}
+        self.classes = known_parts(classes, Part)
         self.attrs = attrs or {}
 
     def _chrome(self):
@@ -113,7 +127,8 @@ class Dialog(Component):
                     type="button",
                     id=edge.dismiss_id,
                     className=self.classes.get("button", BUTTON),
-                    autofocus=bool(self.confirm_label),  # the safe answer; without a question the content gets it
+                    # The safe answer. Without a question the content gets it.
+                    autofocus=self.alert or bool(self.confirm_label),
                     data_channel_on=edge.swipe_on_dismiss(),
                     **bind(self.cancel),
                 ),
@@ -121,24 +136,16 @@ class Dialog(Component):
                     self.confirm_label,
                     type="button",
                     id=f"{self.id}-confirm",
-                    className=self.classes.get(
-                        "confirm",
-                        "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
-                        "border-0 bg-rose-800 px-5 text-sm font-medium text-rose-50 hover:bg-rose-700",
-                    ),
+                    className=self.classes.get("confirm", CONFIRM),
                     **bind(self.confirm, id=self.target),
                 ) if self.confirm_label else "",
                 className="mt-3 flex justify-end gap-2",
             ),
-            className=self.classes.get(
-                "panel",
-                "fixed inset-0 z-50 m-auto h-fit w-[min(28rem,calc(100vw-2rem))] flex-col gap-3 "
-                "rounded-3xl border-0 bg-white px-7 py-6 text-stone-900 shadow-xl "
-                "open:flex backdrop:bg-stone-900/40",
-            ),
+            className=self.classes.get("panel", PANEL),
+            role="alertdialog" if self.alert else None,
             aria_labelledby=title_id,
-            aria_describedby=body_id if isinstance(body, str) else None,  # a form is not a description
-            **edge.modal_attrs(),
+            aria_describedby=body_id if self.alert or isinstance(body, str) else None,  # a form is not a description
+            **edge.modal_attrs(backdrop_closes=not self.alert),
         )
 
     @action

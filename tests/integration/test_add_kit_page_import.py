@@ -10,6 +10,8 @@ import sys
 from contextlib import contextmanager
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
@@ -53,6 +55,17 @@ def test_create_app_add_dialog_page_imports_without_manual_overlay(tmp_path: Pat
     with _import_from_app(root):
         mod = importlib.import_module("routes.dialog")
         assert hasattr(mod, "Dialog")
+
+
+def test_a_copied_component_brings_the_check_of_its_classes(tmp_path: Path):
+    root = create_app(tmp_path / "chips", name="chips", level=1, host="asgi")
+    assert main(["add", "badge", "--root", str(root)]) == 0
+    with _import_from_app(root):
+        badge = importlib.import_module("components.badge")
+        assert Path(badge.__file__).is_relative_to(root) and badge.known_parts.__module__ == "components.parts"
+        assert badge.Badge(classes={"item": "p-2"}).classes == {"item": "p-2"}
+        with pytest.raises(TypeError, match="classes has no 'itme', only item"):
+            badge.Badge(classes={"itme": "p-2"})
 
 
 def test_create_app_add_actionsheet_page_imports_without_manual_overlay(tmp_path: Path):
