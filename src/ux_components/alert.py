@@ -12,54 +12,49 @@ from ux_compose import Component, Content, MorphState, action, bind, button, div
 class Alert(Component):
     open = MorphState(True)
 
-    def __init__(
+    def render(
         self,
         title: Content = "Title",
         body: Content = "Text",
-        open: bool = True,
         dismiss_label: Content = "Dismiss",
-        *,
-        id: str = "",
-        class_name: str = (
-            "flex w-full flex-col items-start gap-3 rounded-3xl border border-amber-200 bg-amber-50 p-6 text-amber-950"
-        ),
-        class_title: str = "m-0 font-serif text-xl font-semibold tracking-tight",
-        class_body: str = "text-sm leading-relaxed",
-        class_button: str = (
-            "min-h-11 shrink-0 cursor-pointer rounded-full border-0 bg-transparent px-3 text-sm font-medium "
-            "text-inherit hover:bg-amber-100"
-        ),
+        class_name: str = "",
         attrs: Mapping[str, object] | None = None,
-    ) -> None:
-        """``open``: whether each visitor sees it at the start. A button elsewhere can have ``bind(alert.show)``.
+    ):
+        """``Alert(open=...)``: whether each visitor sees it at the start. A button elsewhere can have
+        ``bind(alert.show)``.
 
         ``dismiss_label=""``: it cannot be closed.
         """
-        super().__init__(id=id)
-        self.title = title
-        self.body = body
-        self.open = open
-        self.dismiss_label = dismiss_label
-        self.class_name = class_name
-        self.class_title = class_title
-        self.class_body = class_body
-        self.class_button = class_button
-        self.attrs = attrs or {}
-
-    def render(self):
         shown = (
-            h2(self.title, className=self.class_title),
-            div(self.body, className=self.class_body),
-            button(self.dismiss_label, type="button", className=self.class_button, **bind(self.dismiss))
-            if self.dismiss_label else "",
+            h2(title, className="m-0 font-serif text-xl font-semibold tracking-tight"),
+            div(body, className="text-sm leading-relaxed"),
+            button(
+                dismiss_label,
+                type="button",
+                className=(
+                    "min-h-11 shrink-0 cursor-pointer rounded-full border-0 bg-transparent px-3 text-sm font-medium "
+                    "text-inherit hover:bg-amber-100"
+                ),
+                **bind(self.dismiss),
+            )
+            if dismiss_label
+            else "",
         )
         # The empty region stays, as a screen reader says what comes into it.
         return div(
             *(shown if self.open else ()),
             id=self.id,
-            className=self.class_name if self.open else None,
+            className=(
+                class_name
+                or (
+                    "flex w-full flex-col items-start gap-3 rounded-3xl border border-amber-200 bg-amber-50 p-6 "
+                    "text-amber-950"
+                )
+            )
+            if self.open
+            else None,
             role="alert",
-            **self.attrs,
+            **(attrs or {}),
         )
 
     @action

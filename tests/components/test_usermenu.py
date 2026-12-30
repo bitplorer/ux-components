@@ -5,7 +5,7 @@ from ux_compose import Component, action, bind, button, current_user, div, sign_
 
 
 def test_inputs():
-    check_inputs(UserMenu, items=lambda x: {"items": [("/one", x)]}, class_email=lambda x: {"class_email": x, "email": "a"})
+    check_inputs(UserMenu, items=lambda x: {"items": [("/one", x)]})
     page = page_of(UserMenu, name=lambda: "Ada", email=lambda: "ada@example.test", items=[("/me", "Profile")])
     assert "Ada" in page and "ada@example.test" in page and 'href="/me"' in page
 

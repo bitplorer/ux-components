@@ -5,7 +5,7 @@ import inspect
 import re
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any, get_args
+from typing import Any
 
 from ux_compose import App, p
 
@@ -32,38 +32,33 @@ def _written_out(annotation: str, names: dict[str, Any]) -> str:
     )
 
 
-def class_parts(cls: type) -> tuple[str, ...]:
-    """The names that ``classes`` takes: the keys of its ``Mapping[Literal["panel", ...], str] | None``."""
-    param = inspect.signature(cls).parameters.get("classes")
-    return get_args(get_args(get_args(param.annotation)[0])[0]) if param else ()
-
-
 def check_inputs(cls: type, show: Callable[[Any, Any], Any] | None = None, **given: Callable[[Any], dict] | None) -> None:
     """Every input changes the page, a text is escaped, and a tag stays a tag.
 
     An input that is a text needs nothing. For any other, *given* has a function: it gets a text or a tag
     and returns the inputs that show it, such as ``items=lambda x: {"items": [("one", x)]}``. If it returns
     inputs without what it got, the page only has to differ. ``name=None``: the page does not show this
-    input, and a test of its own covers it. A part of ``classes`` is ``class_<part>`` here.
+    input, and a test of its own covers it. A start value is checked only if *given* has it.
+    An ``on_...`` is given to every page as it is.
     """
-    before = page_of(cls, show)
+    always = {name: given.pop(name) for name in [*given] if name.startswith("on_")}
+    before = page_of(cls, show, **always)
     module = inspect.getmodule(cls)
-    params = dict(inspect.signature(cls).parameters)
-    parts = {f"class_{part}": lambda x, part=part: {"classes": {part: x}} for part in class_parts(cls)}
-    if parts:
-        params |= dict.fromkeys(parts, params.pop("classes"))
-        given = parts | given
+    params = inspect.signature(cls).parameters
+    assert not given.keys() - params.keys(), f"{cls.__name__} has no {given.keys() - params.keys()}"
     for name, param in params.items():
         if name == "id" or name.startswith("on_") or (name in given and given[name] is None):
             continue
+        if name not in given and name not in inspect.signature(cls.render).parameters:
+            continue
         if name == "attrs":
-            assert f'data-mine="{MARK}"' in page_of(cls, show, attrs={"data_mine": MARK})
+            assert f'data-mine="{MARK}"' in page_of(cls, show, **always, attrs={"data_mine": MARK})
             continue
         assert name in given or isinstance(param.default, str), f"{cls.__name__}: check_inputs needs {name}=lambda x: ..."
         inputs = given.get(name) or (lambda x, name=name: {name: x})
-        page = page_of(cls, show, **inputs(MARK))
+        page = page_of(cls, show, **always, **inputs(MARK))
         assert page != before, f"{name} changes nothing"
         assert MARK in page or MARK not in str(inputs(MARK)), f"{name} is not on the page"
         if "Content" in _written_out(str(param.annotation), vars(module)):
-            assert "&lt;i&gt;zz&lt;/i&gt;" in page_of(cls, show, **inputs("<i>zz</i>")), f"{name}: a text is not escaped"
-            assert '<p class="mine">' in page_of(cls, show, **inputs(p("zz", className="mine"))), f"{name}: a tag is lost"
+            assert "&lt;i&gt;zz&lt;/i&gt;" in page_of(cls, show, **always, **inputs("<i>zz</i>")), f"{name}: a text is not escaped"
+            assert '<p class="mine">' in page_of(cls, show, **always, **inputs(p("zz", className="mine"))), f"{name}: a tag is lost"

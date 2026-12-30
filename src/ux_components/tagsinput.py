@@ -4,7 +4,7 @@ State, for each visitor: ``items``, and ``draft``, the text in the field. Caps: 
 A11y: the field has a label. Each remove button says what it removes.
 """
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Mapping
 
 from ux_compose import (
     Component,
@@ -30,12 +30,11 @@ LONGEST = 64  # characters of one name
 
 
 class TagsInput(Component):
-    items = MorphState(())
+    items = MorphState(("One", "Two", "Three"))
     draft = MorphState("", validate=lambda text: str(text)[:LONGEST])
 
-    def __init__(
+    def render(
         self,
-        items: Sequence[str] = ("One", "Two", "Three"),
         label: Content = "Add a tag",
         placeholder: str = "",
         add_label: Content = "Add",
@@ -43,48 +42,14 @@ class TagsInput(Component):
         empty: Content = "Nothing here",
         max_items: int = 20,
         on_change: Callable[[tuple[str, ...]], str | None] | None = None,
-        *,
-        id: str = "",
-        class_name: str = "flex w-full max-w-xl flex-col gap-4 text-stone-900",
-        class_items: str = "m-0 flex list-none flex-wrap gap-2 p-0",
-        class_item: str = (
-            "inline-flex min-h-8 items-center gap-1 rounded-full bg-stone-100 px-3 text-xs font-medium"
-        ),
-        class_remove: str = "min-h-0 cursor-pointer border-0 bg-transparent p-0 text-stone-500",
-        class_form: str = "flex flex-col gap-2",
-        class_label: str = "text-sm font-medium",
-        class_input: str = "min-h-11 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm",
-        class_button: str = (
-            "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
-            "border-0 bg-stone-800 px-5 text-sm font-medium text-stone-50"
-        ),
+        class_name: str = "",
         attrs: Mapping[str, object] | None = None,
-    ) -> None:
-        """``items``: the names each visitor starts with. ``max_items``: adding stops there.
+    ):
+        """``TagsInput(items=...)``: the names each visitor starts with. ``max_items``: adding stops there.
 
         ``on_change(items)`` gets the new list and runs before an add or a remove is kept. These need no Cap. It
         refuses with a ``ValidationError``. A text that it returns is shown as a notice.
         """
-        super().__init__(id=id)
-        self.items = items
-        self.label = label
-        self.placeholder = placeholder
-        self.add_label = add_label
-        self.remove_label = remove_label
-        self.empty = empty
-        self.max_items = max_items
-        self.on_change = on_change
-        self.class_name = class_name
-        self.class_items = class_items
-        self.class_item = class_item
-        self.class_remove = class_remove
-        self.class_form = class_form
-        self.class_label = class_label
-        self.class_input = class_input
-        self.class_button = class_button
-        self.attrs = attrs or {}
-
-    def render(self):
         field = f"{self.id}-tag"
         names = [
             li(
@@ -92,34 +57,42 @@ class TagsInput(Component):
                 button(
                     "×",
                     type="button",
-                    className=self.class_remove,
-                    aria_label=f"{self.remove_label} {name}",
+                    className="min-h-0 cursor-pointer border-0 bg-transparent p-0 text-stone-500",
+                    aria_label=f"{remove_label} {name}",
                     **bind(self.remove, tag=name),
                 ),
-                className=self.class_item,
+                className="inline-flex min-h-8 items-center gap-1 rounded-full bg-stone-100 px-3 text-xs font-medium",
             )
             for name in self.items
         ]
         return div(
-            ul(*names, className=self.class_items) if names else p(self.empty),
+            ul(*names, className="m-0 flex list-none flex-wrap gap-2 p-0") if names else p(empty),
             post_form(
-                label_(self.label, className=self.class_label, html_for=field),
+                label_(label, className="text-sm font-medium", html_for=field),
                 input_(
                     type="text",
                     name="tag",
                     id=field,
                     value=self.draft,
-                    placeholder=self.placeholder,
+                    placeholder=placeholder,
                     maxlength=LONGEST,
-                    className=self.class_input,
+                    className="min-h-11 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm",
                     **bind(self.set_field),
                 ),
-                button(self.add_label, type="submit", className=self.class_button, **bind(self.add)),
-                className=self.class_form,
+                button(
+                    add_label,
+                    type="submit",
+                    className=(
+                        "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
+                        "border-0 bg-stone-800 px-5 text-sm font-medium text-stone-50"
+                    ),
+                    **bind(self.add),
+                ),
+                className="flex flex-col gap-2",
             ),
             id=self.id,
-            className=self.class_name,
-            **self.attrs,
+            className=class_name or "flex w-full max-w-xl flex-col gap-4 text-stone-900",
+            **(attrs or {}),
         )
 
     def _set(self, items: tuple[str, ...]):
@@ -137,9 +110,12 @@ class TagsInput(Component):
     def add(self, tag: str = ""):
         name = tag.strip()[:LONGEST]
         refused = (
-            "Type a name first" if not name
-            else "Already in the list" if name in self.items
-            else f"No more than {self.max_items}" if len(self.items) >= self.max_items
+            "Type a name first"
+            if not name
+            else "Already in the list"
+            if name in self.items
+            else f"No more than {self.max_items}"
+            if len(self.items) >= self.max_items
             else ""
         )
         if refused:

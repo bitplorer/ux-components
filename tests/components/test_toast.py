@@ -14,23 +14,23 @@ def _open(app, component, kind="success"):
 
 
 def test_inputs():
-    start = {"items": lambda x: {"items": [x]}, "max_items": lambda x: {"max_items": 1, "items": ["a", "b"]}}
-    check_inputs(Toast, _open, **start, class_info=None, class_error=None)
-    check_inputs(Toast, partial(_open, kind="info"), **start, class_success=None, class_error=None)
-    check_inputs(Toast, partial(_open, kind="error"), **start, class_info=None, class_success=None)
-    assert "&lt;i&gt;" in page_of(Toast, items=["<i>"])
+    start = {"start": lambda x: {"start": [x]}, "max_items": lambda x: {"max_items": 2, "start": ["a", "b"]}}
+    check_inputs(Toast, _open, **start)
+    check_inputs(Toast, partial(_open, kind="info"), **start)
+    check_inputs(Toast, partial(_open, kind="error"), **start)
+    assert "&lt;i&gt;" in page_of(Toast, start=["<i>"])
 
 
 def test_push_dismiss_and_clear():
     app = App.boot("toast", strict_caps=False)
-    messages = Toast(items=["Start"], max_items=2)
+    messages = Toast(start=["Start"], max_items=2)
     app.add(messages)
     for text in ("One", "Two", ""):
         app.dispatch("toast.push", message=text)
-    assert messages.items == [["1", "One", "success"], ["2", "Two", "success"]]
-    app.dispatch("toast.dismiss", id="2")
+    assert messages.items == [["0", "One", "success"], ["1", "Two", "success"]]
+    app.dispatch("toast.dismiss", id="1")
     _open(app, messages)
-    assert messages.items == [["1", "One", "success"], ["3", "Saved", "success"]]  # no id twice: a late click closes the right one
+    assert messages.items == [["0", "One", "success"], ["2", "Saved", "success"]]  # no id twice: a late click closes the right one
     app.dispatch("toast.clear")
     assert messages.items == []
 
@@ -41,7 +41,7 @@ def test_an_unknown_kind_of_message_is_refused():
     app.add(messages)
     with pytest.raises(ValidationError):
         _open(app, messages, kind="warning")
-    assert messages.items == []
+    assert messages.items is None
 
 
 def test_the_next_id_is_kept_where_the_messages_are():

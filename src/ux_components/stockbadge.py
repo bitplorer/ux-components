@@ -11,7 +11,7 @@ from ux_compose import Component, Content, action, bind, button, div, notify, sp
 
 
 class StockBadge(Component):
-    def __init__(
+    def render(
         self,
         value: int | Callable[[], int] = 3,
         low: int = 3,
@@ -22,21 +22,9 @@ class StockBadge(Component):
         sell_label: Content = "Sell one",
         restock_label: Content = "Restock",
         on_adjust: Callable[[int], str | None] | None = None,
-        *,
-        id: str = "",
-        class_name: str = "group flex flex-wrap items-center gap-3 text-sm text-stone-900",
-        class_badge: str = (
-            "inline-flex items-center gap-2 rounded-full bg-emerald-50 px-4 py-2 font-medium text-emerald-900 tabular-nums "
-            "group-data-[band=low]:bg-amber-50 group-data-[band=low]:text-amber-900 "
-            "group-data-[band=out]:bg-stone-200 group-data-[band=out]:text-stone-700"
-        ),
-        class_button: str = (
-            "inline-flex min-h-11 cursor-pointer items-center rounded-full border border-stone-200 bg-white px-4 "
-            "text-sm font-medium text-stone-900 hover:bg-stone-100 "
-            "aria-disabled:cursor-default aria-disabled:bg-stone-100 aria-disabled:text-stone-500"
-        ),
+        class_name: str = "",
         attrs: Mapping[str, object] | None = None,
-    ) -> None:
+    ):
         """``value``: how many there are, mostly a function that gives the number at each paint.
 
         ``low``: from this number down it says ``low_label``. ``step``: how many come with one restock.
@@ -45,20 +33,32 @@ class StockBadge(Component):
         Two people can press at the same time, so check there that the number does not get below zero.
         A text that it returns is shown as a notice.
         """
-        super().__init__(id=id)
-        self.value = value
-        self.low = low
-        self.step = step
-        self.ok_label = ok_label
-        self.low_label = low_label
-        self.out_label = out_label
-        self.sell_label = sell_label
-        self.restock_label = restock_label
-        self.on_adjust = on_adjust
-        self.class_name = class_name
-        self.class_badge = class_badge
-        self.class_button = class_button
-        self.attrs = attrs or {}
+        left = self._left()
+        if left <= 0:
+            band, words = "out", out_label
+        elif left <= low:
+            band, words = "low", low_label
+        else:
+            band, words = "ok", ok_label
+        return div(
+            span(
+                span(words),
+                span(str(left)),
+                role="status",
+                className=(
+                    "inline-flex items-center gap-2 rounded-full bg-emerald-50 px-4 py-2 font-medium "
+                    "text-emerald-900 tabular-nums group-data-[band=low]:bg-amber-50 "
+                    "group-data-[band=low]:text-amber-900 group-data-[band=out]:bg-stone-200 "
+                    "group-data-[band=out]:text-stone-700"
+                ),
+            ),
+            self._button("sell", sell_label, bind(self.sell) if left > 0 else None),
+            self._button("restock", restock_label, bind(self.restock)),
+            id=self.id,
+            className=class_name or "group flex flex-wrap items-center gap-3 text-sm text-stone-900",
+            data_band=band,
+            **(attrs or {}),
+        )
 
     def _left(self) -> int:
         return self.value() if callable(self.value) else self.value
@@ -72,26 +72,12 @@ class StockBadge(Component):
             type="button",
             id=f"{self.id}-{name}",
             aria_disabled=None if wiring else "true",
-            className=self.class_button,
+            className=(
+                "inline-flex min-h-11 cursor-pointer items-center rounded-full border border-stone-200 bg-white px-4 "
+                "text-sm font-medium text-stone-900 hover:bg-stone-100 "
+                "aria-disabled:cursor-default aria-disabled:bg-stone-100 aria-disabled:text-stone-500"
+            ),
             **(wiring or {}),
-        )
-
-    def render(self):
-        left = self._left()
-        if left <= 0:
-            band, words = "out", self.out_label
-        elif left <= self.low:
-            band, words = "low", self.low_label
-        else:
-            band, words = "ok", self.ok_label
-        return div(
-            span(span(words), span(str(left)), role="status", className=self.class_badge),
-            self._button("sell", self.sell_label, bind(self.sell) if left > 0 else None),
-            self._button("restock", self.restock_label, bind(self.restock)),
-            id=self.id,
-            className=self.class_name,
-            data_band=band,
-            **self.attrs,
         )
 
     def _adjust(self, by: int):

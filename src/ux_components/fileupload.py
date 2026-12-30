@@ -5,9 +5,7 @@ A11y: the field has its ``label`` and its ``hint``. The files are a list, and ea
 """
 
 from collections.abc import Callable, Mapping, Sequence
-from typing import Literal
 
-from ux_components.parts import known_parts
 from ux_compose import (
     Component,
     Content,
@@ -29,22 +27,9 @@ from ux_compose import (
 
 type Files = Sequence[tuple[str, str] | tuple[str, str, str]]
 
-Part = Literal["form", "label", "hint", "input", "button", "items", "item", "link", "remove"]
-INPUT = (
-    "w-full cursor-pointer rounded-2xl border border-dashed border-stone-400 bg-stone-50 px-4 py-8 text-sm "
-    "hover:bg-stone-100 file:mr-3 file:rounded-full file:border-0 file:bg-stone-200 file:px-4 file:py-2 "
-    "file:text-sm"
-)
-BUTTON = (
-    "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border-0 bg-stone-800 px-5 "
-    "text-sm font-medium text-stone-50 disabled:cursor-default disabled:bg-stone-200 disabled:text-stone-600"
-)
-ITEM = "flex min-h-11 items-center justify-between gap-3 rounded-xl bg-stone-50 px-3 text-sm"
-REMOVE = "min-h-11 cursor-pointer rounded-full border-0 bg-transparent px-3 text-sm"
-
 
 class FileUpload(Component):
-    def __init__(
+    def render(
         self,
         to: str = "",
         items: Files | Callable[[], Files] = (("one", "One"),),
@@ -58,12 +43,9 @@ class FileUpload(Component):
         remove_label: str = "Remove",
         empty: Content = "Nothing here yet",
         on_remove: Callable[[str], str | None] | None = None,
-        *,
-        id: str = "",
-        class_name: str = "flex w-full flex-col gap-4 text-stone-900",
-        classes: Mapping[Part, str] | None = None,
+        class_name: str = "",
         attrs: Mapping[str, object] | None = None,
-    ) -> None:
+    ):
         """``to``: the address of a route of the app. It gets a POST with the files under the name ``file``, saves
         them and answers with a redirect to the page. Without it nothing can be sent. Channel is not used, as a file is
         too large for it: so the route itself checks who sends, from which site, how much, and what is in a file.
@@ -79,77 +61,66 @@ class FileUpload(Component):
         ``on_remove(key)`` gets only a key that is in ``items`` now. It needs no Cap, and refuses with a
         ``ValidationError``. A text that it returns is shown as a notice.
         """
-        super().__init__(id=id)
-        self.to = to
-        self.items = items
-        self.label = label
-        self.hint = hint
-        self.accept = accept
-        self.multiple = multiple
-        self.max_items = max_items
-        self.full = full
-        self.submit_label = submit_label
-        self.remove_label = remove_label
-        self.empty = empty
-        self.on_remove = on_remove
-        self.class_name = class_name
-        self.classes = known_parts(classes, Part)
-        self.attrs = attrs or {}
+        files = [
+            li(
+                a(name, href=to[0], className="underline underline-offset-4 wrap-anywhere")
+                if to
+                else span(name, className="wrap-anywhere"),
+                button(
+                    remove_label,
+                    type="button",
+                    className="min-h-11 cursor-pointer rounded-full border-0 bg-transparent px-3 text-sm",
+                    aria_label=f"{remove_label} {name}",
+                    **bind(self.remove, key=key),
+                ),
+                className="flex min-h-11 items-center justify-between gap-3 rounded-xl bg-stone-50 px-3 text-sm",
+            )
+            for key, name, *to in self._files()
+        ]
+        left = None if max_items is None else max_items - len(files)
+        return div(
+            p(full) if left is not None and left < 1 else self._form(several=multiple and left != 1),
+            ul(*files, className="m-0 flex list-none flex-col gap-1 p-0") if files else p(empty),
+            id=self.id,
+            className=class_name or "flex w-full flex-col gap-4 text-stone-900",
+            **(attrs or {}),
+        )
 
     def _files(self):
         return self.items() if callable(self.items) else self.items
 
-    def render(self):
-        files = [
-            li(
-                a(name, href=to[0], className=self.classes.get("link", "underline underline-offset-4 wrap-anywhere"))
-                if to else span(name, className="wrap-anywhere"),
-                button(
-                    self.remove_label,
-                    type="button",
-                    className=self.classes.get("remove", REMOVE),
-                    aria_label=f"{self.remove_label} {name}",
-                    **bind(self.remove, key=key),
-                ),
-                className=self.classes.get("item", ITEM),
-            )
-            for key, name, *to in self._files()
-        ]
-        left = None if self.max_items is None else self.max_items - len(files)
-        return div(
-            p(self.full) if left is not None and left < 1 else self._form(several=self.multiple and left != 1),
-            ul(*files, className=self.classes.get("items", "m-0 flex list-none flex-col gap-1 p-0"))
-            if files else p(self.empty),
-            id=self.id,
-            className=self.class_name,
-            **self.attrs,
-        )
-
     def _form(self, several: bool):
         field, hint = f"{self.id}-file", f"{self.id}-hint"
         return form(
-            label_(self.label, className=self.classes.get("label", "text-sm font-medium"), html_for=field),
+            label_(self.label, className="text-sm font-medium", html_for=field),
             input_(  # a browser takes files that are dropped on it, so it is large
                 type="file",
                 name="file",
                 id=field,
-                className=self.classes.get("input", INPUT),
+                className=(
+                    "w-full cursor-pointer rounded-2xl border border-dashed border-stone-400 bg-stone-50 px-4 py-8 "
+                    "text-sm hover:bg-stone-100 file:mr-3 file:rounded-full file:border-0 file:bg-stone-200 "
+                    "file:px-4 file:py-2 file:text-sm"
+                ),
                 required=True,
                 multiple=several,
                 **({"accept": self.accept} if self.accept else {}),
                 **({"aria_describedby": hint} if self.hint else {}),
             ),
-            p(self.hint, id=hint, className=self.classes.get("hint", "m-0 text-xs text-stone-500"))
-            if self.hint else "",
+            p(self.hint, id=hint, className="m-0 text-xs text-stone-500") if self.hint else "",
             button(
                 self.submit_label,
                 type="submit",
-                className=self.classes.get("button", BUTTON),
+                className=(
+                    "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border-0 "
+                    "bg-stone-800 px-5 text-sm font-medium text-stone-50 disabled:cursor-default "
+                    "disabled:bg-stone-200 disabled:text-stone-600"
+                ),
                 disabled=not self.to,
             ),
             method="post",
             enctype="multipart/form-data",
-            className=self.classes.get("form", "flex flex-col gap-2"),
+            className="flex flex-col gap-2",
             **({"action": self.to} if self.to else {}),
         )
 

@@ -22,13 +22,9 @@ def test_inputs():
         items=lambda x: {"items": [("one", x)]},
         max=lambda x: {"max": 1},
         empty=None,
-        class_item=None,
-    )
-    app, mine = _list(empty="<i>None</i>", class_item="zz-item", on_confirm=lambda keys: None)
+        )
+    app, mine = _list(empty="<i>None</i>", on_confirm=lambda keys: None)
     assert "&lt;i&gt;None" in mine.__render__()
-    app.dispatch("optimisticlist.add", key="one")
-    app.dispatch("optimisticlist.confirm")
-    assert "zz-item" in mine.__render__()
 
 
 def test_new_lines_are_kept_or_taken_back(tmp_path, monkeypatch):

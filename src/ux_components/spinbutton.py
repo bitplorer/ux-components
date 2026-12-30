@@ -23,11 +23,10 @@ from ux_compose import (
 
 
 class SpinButton(Component):
-    value = MorphState(0)
+    value = MorphState(1)
 
-    def __init__(
+    def render(
         self,
-        value: int = 1,
         minimum: int = 0,
         maximum: int = 10,
         label: Content = "Quantity",
@@ -35,78 +34,60 @@ class SpinButton(Component):
         more_label: str = "Increase",
         submit_label: Content = "Set",
         on_change: Callable[[int], str | None] | None = None,
-        *,
-        id: str = "",
-        class_name: str = "flex flex-col gap-2 text-stone-900",
-        class_label: str = "text-sm font-medium",
-        class_row: str = "flex items-center gap-2",
-        class_button: str = (
-            "inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full border "
-            "border-stone-200 bg-white text-lg font-medium aria-disabled:cursor-default aria-disabled:opacity-50"
-        ),
-        class_input: str = "min-h-11 w-20 rounded-2xl border border-stone-200 bg-stone-50 text-center text-sm",
+        class_name: str = "",
         attrs: Mapping[str, object] | None = None,
-    ) -> None:
-        """``value``: the number each visitor starts with. ``submit_label``: the button that a browser without
-        the script shows.
+    ):
+        """``SpinButton(value=...)``: the number each visitor starts with. ``submit_label``: the button that a browser
+        without the script shows.
 
         ``on_change(value)`` runs before the number is kept, and gets one from ``minimum`` to ``maximum``. It needs no
         Cap, and refuses with a ``ValidationError``. A text that it returns is shown as a notice.
         """
-        super().__init__(id=id)
-        self.value = value
-        self.minimum = minimum
-        self.maximum = maximum
-        self.label = label
-        self.less_label = less_label
-        self.more_label = more_label
-        self.submit_label = submit_label
-        self.on_change = on_change
-        self.class_name = class_name
-        self.class_label = class_label
-        self.class_row = class_row
-        self.class_button = class_button
-        self.class_input = class_input
-        self.attrs = attrs or {}
-
-    def _button(self, name, shown, label, run, end):
-        # At the end it stays, or the press that got there would lose the focus.
-        does = {"aria_disabled": "true"} if end else bind(run)
-        return button(
-            shown, type="button", id=f"{self.id}-{name}", className=self.class_button, aria_label=label, **does
-        )
-
-    def render(self):
         field = f"{self.id}-value"
         return div(
-            label_(self.label, className=self.class_label, html_for=field),
+            label_(label, className="text-sm font-medium", html_for=field),
             div(
-                self._button("less", "\u2212", self.less_label, self.dec, self.value <= self.minimum),
+                self._button("less", "\u2212", less_label, self.dec, self.value <= minimum),
                 post_form(
                     input_(
                         type="number",
                         name="value",
                         id=field,
                         value=self.value,
-                        min=self.minimum,
-                        max=self.maximum,
-                        className=self.class_input,
+                        min=minimum,
+                        max=maximum,
+                        className="min-h-11 w-20 rounded-2xl border border-stone-200 bg-stone-50 text-center text-sm",
                         data_channel_on="change",  # before a press on + or -, which counts from this number
                         **bind(self.set_value),
                     ),
                     button(
-                        self.submit_label,
+                        submit_label,
                         type="submit",
                         className="hidden min-h-11 px-4 text-sm font-medium noscript:block",
                         **bind(self.set_value),
                     ),
                 ),
-                self._button("more", "+", self.more_label, self.inc, self.value >= self.maximum),
-                className=self.class_row,
+                self._button("more", "+", more_label, self.inc, self.value >= maximum),
+                className="flex items-center gap-2",
             ),
             id=self.id,
-            className=self.class_name,
-            **self.attrs,
+            className=class_name or "flex flex-col gap-2 text-stone-900",
+            **(attrs or {}),
+        )
+
+    def _button(self, name, shown, label, run, end):
+        # At the end it stays, or the press that got there would lose the focus.
+        does = {"aria_disabled": "true"} if end else bind(run)
+        return button(
+            shown,
+            type="button",
+            id=f"{self.id}-{name}",
+            className=(
+                "inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full border "
+                "border-stone-200 bg-white text-lg font-medium aria-disabled:cursor-default aria-disabled:opacity-50"
+            ),
+            aria_label=label,
+            **does,
         )
 
     def _set(self, value: int):

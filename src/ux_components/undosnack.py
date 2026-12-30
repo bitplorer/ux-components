@@ -28,7 +28,7 @@ class UndoSnack(Component):
     gone = MorphState("")
     gone_name = MorphState("")  # the app may not have the item any more
 
-    def __init__(
+    def render(
         self,
         items: Items | Callable[[], Items] = (("one", "One"), ("two", "Two"), ("three", "Three")),
         label: str = "Items",
@@ -38,24 +38,9 @@ class UndoSnack(Component):
         empty: Content = "Nothing here yet",
         on_remove: Callable[[str], str | None] | None = None,
         on_undo: Callable[[str], str | None] | None = None,
-        *,
-        id: str = "",
-        class_name: str = "flex w-full max-w-xl flex-col gap-3 text-stone-900",
-        class_list: str = "m-0 flex list-none flex-col gap-2 p-0",
-        class_item: str = "flex min-w-0 items-center justify-between gap-3 rounded-2xl bg-stone-50 px-4 py-2 text-sm",
-        class_button: str = (
-            "inline-flex min-h-11 shrink-0 cursor-pointer items-center rounded-full border border-stone-200 bg-white px-4 "
-            "text-sm font-medium text-stone-900 hover:bg-stone-100"
-        ),
-        class_snack: str = (
-            "flex min-w-0 items-center justify-between gap-3 rounded-2xl bg-stone-800 px-4 py-2 text-sm text-stone-50"
-        ),
-        class_undo: str = (
-            "inline-flex min-h-11 shrink-0 cursor-pointer items-center rounded-full border-0 bg-stone-50 px-4 "
-            "text-sm font-medium text-stone-900 hover:bg-stone-200"
-        ),
+        class_name: str = "",
         attrs: Mapping[str, object] | None = None,
-    ) -> None:
+    ):
         """``items``: (key, name). Mostly a function: it gives them at each paint, for the visitor who asks.
         An item is removed when it is not in there any more.
 
@@ -65,22 +50,16 @@ class UndoSnack(Component):
         To refuse, they raise ``ValidationError("Not yours")``: this is shown, and nothing changes.
         A text that they return is shown as a notice.
         """
-        super().__init__(id=id)
-        self.items = items
-        self.label = label
-        self.remove_label = remove_label
-        self.removed_label = removed_label
-        self.undo_label = undo_label
-        self.empty = empty
-        self.on_remove = on_remove
-        self.on_undo = on_undo
-        self.class_name = class_name
-        self.class_list = class_list
-        self.class_item = class_item
-        self.class_button = class_button
-        self.class_snack = class_snack
-        self.class_undo = class_undo
-        self.attrs = attrs or {}
+        rows = [self._row(key, name) for key, name in self._items().items()]
+        return div(
+            ul(*rows, role="list", aria_label=label, className="m-0 flex list-none flex-col gap-2 p-0")
+            if rows
+            else empty,
+            div(self._snack() if self.gone else "", role="status"),
+            id=self.id,
+            className=class_name or "flex w-full max-w-xl flex-col gap-3 text-stone-900",
+            **(attrs or {}),
+        )
 
     def _items(self) -> dict[str, str]:
         return dict(self.items() if callable(self.items) else self.items)
@@ -94,10 +73,13 @@ class UndoSnack(Component):
                 type="button",
                 id=button_id,
                 aria_labelledby=f"{button_id} {item_id}",
-                className=self.class_button,
+                className=(
+                    "inline-flex min-h-11 shrink-0 cursor-pointer items-center rounded-full border border-stone-200 "
+                    "bg-white px-4 text-sm font-medium text-stone-900 hover:bg-stone-100"
+                ),
                 **bind(self.remove, key=key),
             ),
-            className=self.class_item,
+            className="flex min-w-0 items-center justify-between gap-3 rounded-2xl bg-stone-50 px-4 py-2 text-sm",
         )
 
     def _snack(self):
@@ -107,20 +89,16 @@ class UndoSnack(Component):
                 self.undo_label,
                 type="button",
                 id=f"{self.id}-undo",
-                className=self.class_undo,
+                className=(
+                    "inline-flex min-h-11 shrink-0 cursor-pointer items-center rounded-full border-0 bg-stone-50 px-4 "
+                    "text-sm font-medium text-stone-900 hover:bg-stone-200"
+                ),
                 **bind(self.undo, key=self.gone),
             ),
-            className=self.class_snack,
-        )
-
-    def render(self):
-        rows = [self._row(key, name) for key, name in self._items().items()]
-        return div(
-            ul(*rows, role="list", aria_label=self.label, className=self.class_list) if rows else self.empty,
-            div(self._snack() if self.gone else "", role="status"),
-            id=self.id,
-            className=self.class_name,
-            **self.attrs,
+            className=(
+                "flex min-w-0 items-center justify-between gap-3 rounded-2xl bg-stone-800 px-4 py-2 text-sm "
+                "text-stone-50"
+            ),
         )
 
     def _run(self, work: Callable[[str], str | None] | None, key: str, gone: str, name: str):

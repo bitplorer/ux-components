@@ -13,7 +13,7 @@ def _joined(app, component):
 def test_inputs():
     check_inputs(Newsletter, done=None)
     check_inputs(Newsletter, _joined, **dict.fromkeys(
-        ("label", "placeholder", "submit_label", "class_form", "class_label", "class_input", "class_button")))
+        ("label", "placeholder", "submit_label")))
 
 
 def _refused(app, email):

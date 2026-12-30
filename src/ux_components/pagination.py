@@ -6,9 +6,7 @@ A11y: a navigation named ``label``. The page that is shown has ``aria-current="p
 
 from collections.abc import Callable, Mapping
 from inspect import isroutine
-from typing import Literal
 
-from ux_components.parts import known_parts
 from ux_compose import Component, Content, MorphState, action, bind, button, div, nav, span, update_with
 
 
@@ -26,56 +24,43 @@ def page_slots(page: int, pages: int, window: int = 1) -> tuple[tuple[int, bool]
     after = [(pages - 1 if left == 2 else 0, True), (pages, True)][max(0, 2 - left) :]
     return (*before, *core, *after)
 
-Part = Literal["bar", "page", "arrow", "gap"]
-PAGE = (
-    "inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent "
-    "text-sm text-stone-600 hover:bg-stone-100 aria-[current=page]:bg-stone-800 aria-[current=page]:text-stone-50 "
-    "data-edge:max-sm:hidden"
-)
-ARROW = (
-    "inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-stone-200 "
-    "bg-white text-stone-900 hover:bg-stone-100 aria-disabled:cursor-default aria-disabled:opacity-40 "
-    "aria-disabled:hover:bg-white"
-)
-GAP = "inline-flex min-w-6 justify-center text-sm text-stone-500 max-sm:hidden"
-
 
 class Pagination(Component):
     page = MorphState(1)
 
-    def __init__(
+    def render(
         self,
         body: Content | Callable[[int], Content] = "",
         pages: int | Callable[[], int] = 5,
-        page: int = 1,
         window: int = 1,
         label: str = "Pages",
         page_label: str = "Page",
         previous_label: str = "Previous page",
         next_label: str = "Next page",
-        *,
-        id: str = "",
-        class_name: str = "flex w-full min-w-0 flex-col gap-4 text-stone-900",
-        classes: Mapping[Part, str] | None = None,
+        class_name: str = "",
         attrs: Mapping[str, object] | None = None,
-    ) -> None:
+    ):
         """``body``: a function that gets the number of the page, from 1, and gives what that page shows.
 
         ``pages``: how many there are, or a function that says so. Both functions run at each paint, for the
-        visitor who asks. ``page``: where each visitor starts. ``window``: how many numbers are on each side of it.
+        visitor who asks. ``Pagination(page=...)``: where each visitor starts. ``window``: how many numbers are on each
+        side of it.
         """
-        super().__init__(id=id)
-        self.body = body
-        self.pages = pages
-        self.page = page
-        self.window = window
-        self.label = label
-        self.page_label = page_label
-        self.previous_label = previous_label
-        self.next_label = next_label
-        self.class_name = class_name
-        self.classes = known_parts(classes, Part)
-        self.attrs = attrs or {}
+        pages = self._pages()
+        now = min(max(1, self.page), pages)  # the list can be shorter by now
+        return div(
+            div(body(now) if isroutine(body) else body),
+            nav(
+                self._arrow("previous", "‹", previous_label, now - 1, pages),
+                *(self._number(page, edge, now) for page, edge in page_slots(now, pages, window)),
+                self._arrow("next", "›", next_label, now + 1, pages),
+                className="flex min-w-0 items-center justify-center gap-1",
+                aria_label=label,
+            ),
+            id=self.id,
+            className=class_name or "flex w-full min-w-0 flex-col gap-4 text-stone-900",
+            **(attrs or {}),
+        )
 
     def _pages(self) -> int:
         return max(1, self.pages() if callable(self.pages) else self.pages)
@@ -88,7 +73,11 @@ class Pagination(Component):
             id=f"{self.id}-{name}",
             aria_label=label,
             aria_disabled=None if there else "true",  # it stays, so that it keeps the focus after its own press
-            className=self.classes.get("arrow", ARROW),
+            className=(
+                "inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border "
+                "border-stone-200 bg-white text-stone-900 hover:bg-stone-100 aria-disabled:cursor-default "
+                "aria-disabled:opacity-40 aria-disabled:hover:bg-white"
+            ),
             **(bind(self.goto, page=page) if there else {}),
         )
 
@@ -96,7 +85,7 @@ class Pagination(Component):
         if not page:
             return span(
                 "…",
-                className=self.classes.get("gap", GAP),
+                className="inline-flex min-w-6 justify-center text-sm text-stone-500 max-sm:hidden",
                 aria_hidden="true",
             )
         return button(
@@ -106,25 +95,12 @@ class Pagination(Component):
             aria_label=f"{self.page_label} {page}",
             aria_current="page" if page == now else None,
             data_edge="1" if edge else None,
-            className=self.classes.get("page", PAGE),
-            **bind(self.goto, page=page),
-        )
-
-    def render(self):
-        pages = self._pages()
-        now = min(max(1, self.page), pages)  # the list can be shorter by now
-        return div(
-            div(self.body(now) if isroutine(self.body) else self.body),
-            nav(
-                self._arrow("previous", "‹", self.previous_label, now - 1, pages),
-                *(self._number(page, edge, now) for page, edge in page_slots(now, pages, self.window)),
-                self._arrow("next", "›", self.next_label, now + 1, pages),
-                className=self.classes.get("bar", "flex min-w-0 items-center justify-center gap-1"),
-                aria_label=self.label,
+            className=(
+                "inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 "
+                "bg-transparent text-sm text-stone-600 hover:bg-stone-100 aria-[current=page]:bg-stone-800 "
+                "aria-[current=page]:text-stone-50 data-edge:max-sm:hidden"
             ),
-            id=self.id,
-            className=self.class_name,
-            **self.attrs,
+            **bind(self.goto, page=page),
         )
 
     @action

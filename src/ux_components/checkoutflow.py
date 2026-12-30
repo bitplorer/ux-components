@@ -55,7 +55,7 @@ class CheckoutFlow(Component):
     way = MorphState("")
     done = MorphState(False)
 
-    def __init__(
+    def render(
         self,
         items: Sequence[tuple[str, Content]] = (("post", "By post"), ("shop", "I collect it")),
         summary: Content | Callable[[], Content] = "",
@@ -74,33 +74,9 @@ class CheckoutFlow(Component):
         finished: Content = "Thank you for your order",
         again_label: Content = "New order",
         on_place: Callable[[Address, str], str | None] | None = None,
-        *,
-        id: str = "",
-        class_name: str = "flex w-full max-w-xl flex-col gap-4 text-stone-900",
-        class_title: str = "m-0 font-serif text-2xl font-semibold tracking-tight",
-        class_form: str = (
-            "flex flex-col gap-4 [&_[role=alert]]:m-0 [&_[role=alert]]:text-xs [&_[role=alert]]:text-rose-700"
-        ),
-        class_field: str = "flex flex-col gap-1.5",
-        class_label: str = "text-sm font-medium",
-        class_input: str = (
-            "min-h-11 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm "
-            "aria-[invalid=true]:border-rose-300"
-        ),
-        class_address: str = "rounded-2xl bg-stone-50 px-5 py-4 text-sm leading-relaxed [&>p]:m-0",
-        class_items: str = "flex flex-wrap gap-2",
-        class_item: str = (
-            "inline-flex min-h-11 cursor-pointer items-center rounded-full border border-stone-200 bg-stone-50 px-4 "
-            "text-sm font-medium has-checked:bg-stone-900 has-checked:text-stone-50 has-focus-visible:outline-2 "
-            "has-focus-visible:outline-offset-2 has-focus-visible:outline-stone-900"
-        ),
-        class_change: str = "min-h-11 cursor-pointer self-start border-0 bg-transparent px-0 text-sm underline",
-        class_button: str = (
-            "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
-            "border-0 bg-stone-800 px-5 text-sm font-medium text-stone-50"
-        ),
+        class_name: str = "",
         attrs: Mapping[str, object] | None = None,
-    ) -> None:
+    ):
         """``items``: (key, what is shown), the ways to send it. The first one counts until the visitor chooses.
         ``summary``: what is ordered and what it costs, or a function that gives it at each paint, for this visitor.
 
@@ -112,36 +88,28 @@ class CheckoutFlow(Component):
         is paid here: start that in ``on_place``. It refuses with a ``ValidationError``. A text that it returns is
         shown as a notice.
         """
-        super().__init__(id=id)
-        self.items = items
-        self.summary = summary
-        self.title = title
-        self.name_label = name_label
-        self.email_label = email_label
-        self.street_label = street_label
-        self.postcode_label = postcode_label
-        self.city_label = city_label
-        self.country_label = country_label
-        self.next_label = next_label
-        self.review_title = review_title
-        self.change_label = change_label
-        self.items_label = items_label
-        self.submit_label = submit_label
-        self.finished = finished
-        self.again_label = again_label
-        self.on_place = on_place
-        self.class_name = class_name
-        self.class_title = class_title
-        self.class_form = class_form
-        self.class_field = class_field
-        self.class_label = class_label
-        self.class_input = class_input
-        self.class_address = class_address
-        self.class_items = class_items
-        self.class_item = class_item
-        self.class_change = class_change
-        self.class_button = class_button
-        self.attrs = attrs or {}
+        if self.done:
+            inside = [p(finished, role="status")]
+            if again_label:
+                inside.append(
+                    button(
+                        again_label,
+                        type="button",
+                        className=(
+                            "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
+                            "border-0 bg-stone-800 px-5 text-sm font-medium text-stone-50"
+                        ),
+                        **bind(self.again),
+                    )
+                )
+        else:
+            inside = self._write() if self.changing or not self.address else self._review()
+        return div(
+            *inside,
+            id=self.id,
+            className=class_name or "flex w-full max-w-xl flex-col gap-4 text-stone-900",
+            **(attrs or {}),
+        )
 
     def _way(self) -> str:
         keys = [key for key, _ in self.items]
@@ -154,65 +122,82 @@ class CheckoutFlow(Component):
     def _field(self, name: str, known_as: str, value: str):
         id = f"{self.id}-field-{name}"
         return div(
-            label_(getattr(self, f"{name}_label"), className=self.class_label, html_for=id),
+            label_(getattr(self, f"{name}_label"), className="text-sm font-medium", html_for=id),
             input_(
                 type="email" if name == "email" else "text",
                 name=name,
                 id=id,
                 value=value,
                 autocomplete=known_as,
-                className=self.class_input,
+                className=(
+                    "min-h-11 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm "
+                    "aria-[invalid=true]:border-rose-300"
+                ),
             ),
-            className=self.class_field,
+            className="flex flex-col gap-1.5",
         )
 
     def _write(self):
         names = Address.__dataclass_fields__
         return (
-            h2(self.title, className=self.class_title),
+            h2(self.title, className="m-0 font-serif text-2xl font-semibold tracking-tight"),
             post_form(
                 *map(self._field, names, KNOWN_AS, self.address or [""] * len(names)),
-                button(self.next_label, type="submit", className=self.class_button, **bind(self.save)),
-                className=self.class_form,
+                button(
+                    self.next_label,
+                    type="submit",
+                    className=(
+                        "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
+                        "border-0 bg-stone-800 px-5 text-sm font-medium text-stone-50"
+                    ),
+                    **bind(self.save),
+                ),
+                className=(
+                    "flex flex-col gap-4 [&_[role=alert]]:m-0 [&_[role=alert]]:text-xs [&_[role=alert]]:text-rose-700"
+                ),
             ),
         )
 
     def _review(self):
         way = self._way()
         return (
-            h2(self.review_title, className=self.class_title),
+            h2(self.review_title, className="m-0 font-serif text-2xl font-semibold tracking-tight"),
             div(self.summary() if isroutine(self.summary) else self.summary),
-            div(*map(p, self.address), className=self.class_address),
-            button(self.change_label, type="button", className=self.class_change, **bind(self.change)),
+            div(*map(p, self.address), className="rounded-2xl bg-stone-50 px-5 py-4 text-sm leading-relaxed [&>p]:m-0"),
+            button(
+                self.change_label,
+                type="button",
+                className="min-h-11 cursor-pointer self-start border-0 bg-transparent px-0 text-sm underline",
+                **bind(self.change),
+            ),
             div(
                 radios(
                     self.id,
                     self.choose,
                     [(key, shown, None) for key, shown in self.items],
                     way,
-                    self.class_item,
+                    (
+                        "inline-flex min-h-11 cursor-pointer items-center rounded-full border border-stone-200 "
+                        "bg-stone-50 px-4 text-sm font-medium has-checked:bg-stone-900 has-checked:text-stone-50 "
+                        "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 "
+                        "has-focus-visible:outline-stone-900"
+                    ),
                     self.items_label,
                 ),
-                className=self.class_items,
+                className="flex flex-wrap gap-2",
                 role="radiogroup",
                 aria_label=self.items_label,
             ),
             button(
                 self.submit_label,
                 type="button",
-                className=self.class_button,
+                className=(
+                    "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
+                    "border-0 bg-stone-800 px-5 text-sm font-medium text-stone-50"
+                ),
                 **bind(self.place, key=way, address=self._shown()),
             ),
         )
-
-    def render(self):
-        if self.done:
-            inside = [p(self.finished, role="status")]
-            if self.again_label:
-                inside.append(button(self.again_label, type="button", className=self.class_button, **bind(self.again)))
-        else:
-            inside = self._write() if self.changing or not self.address else self._review()
-        return div(*inside, id=self.id, className=self.class_name, **self.attrs)
 
     @action
     def save(self, form: Address):

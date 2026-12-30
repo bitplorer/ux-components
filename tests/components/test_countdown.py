@@ -14,7 +14,7 @@ def _numbers(page):
 
 def test_inputs():
     soon = {name: lambda x, name=name: {"until": _in(days=1), name: x} for name in (
-        "days_label", "hours_label", "minutes_label", "refresh_label", "class_part", "class_number", "class_button")}
+        "days_label", "hours_label", "minutes_label", "refresh_label")}
     check_inputs(Countdown, until=lambda x: {"until": _in(days=1)}, **soon)
 
 

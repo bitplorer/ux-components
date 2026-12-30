@@ -12,12 +12,11 @@ def test_inputs():
         Questionnaire,
         items=lambda x: {"items": [("one", x, [("a", "A")])]},
         sent=None,
-        class_sent=None,
-    )
+        )
     assert "zz-answer" in page_of(Questionnaire, items=[("one", "One", [("a", "zz-answer")])])
-    app, mine = _asked(sent="<i>Bye</i>", class_sent="zz-sent", on_submit=lambda answers: None)
+    app, mine = _asked(sent="<i>Bye</i>", on_submit=lambda answers: None)
     app.dispatch("questionnaire.submit")
-    assert "&lt;i&gt;Bye" in mine.__render__() and "zz-sent" in mine.__render__()
+    assert "&lt;i&gt;Bye" in mine.__render__()
 
 
 def _asked(**inputs):

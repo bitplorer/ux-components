@@ -26,7 +26,6 @@ def test_inputs():
         value=lambda x: {"value": "two"},
         back_label=lambda x: {"value": "two", "back_label": x},
         finish_label=lambda x: {"value": "three", "finish_label": x},
-        class_button=lambda x: {"value": "two", "class_button": x},
         finished=None,
         again_label=None,
     )

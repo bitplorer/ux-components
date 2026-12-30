@@ -28,7 +28,7 @@ from ux_compose import (
 class ActionSheet(Component):
     open = MorphState(False)
 
-    def __init__(
+    def render(
         self,
         items: Sequence[tuple[str, Content]] = (("one", "One"), ("two", "Two")),
         title: Content = "Actions",
@@ -37,78 +37,50 @@ class ActionSheet(Component):
         close_label: str = "Cancel",
         on_pick: Callable[[str], str | None] | None = None,
         on_archive: Callable[[], str | None] | None = None,
-        *,
-        id: str = "",
         class_name: str = "",
-        class_trigger: str = (
-            "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
-            "border border-stone-200 bg-white px-5 text-sm font-medium text-stone-900 hover:bg-stone-100"
-        ),
-        class_panel: str = (
-            "fixed inset-x-0 bottom-0 top-auto z-50 m-0 max-h-[min(28rem,80dvh)] w-full max-w-none "
-            "touch-pan-x select-none flex-col gap-2 overflow-y-auto rounded-t-3xl border border-stone-200 "
-            "bg-white px-5 pb-7 pt-1 text-stone-900 shadow-xl open:flex backdrop:bg-stone-900/40"
-        ),
-        class_handle: str = (
-            "mx-auto flex min-h-11 w-full shrink-0 cursor-grab items-center justify-center border-0 bg-transparent p-0"
-        ),
-        class_title: str = "m-0 font-serif text-2xl font-semibold tracking-tight",
-        class_item: str = (
-            "inline-flex min-h-11 w-full shrink-0 cursor-pointer items-center justify-center rounded-2xl "
-            "border border-stone-200 bg-white px-5 py-3 text-sm font-medium text-stone-900 hover:bg-stone-100"
-        ),
-        class_archive: str = (
-            "inline-flex min-h-11 w-full shrink-0 cursor-pointer items-center justify-center rounded-2xl "
-            "border-0 bg-rose-700 px-5 py-3 text-sm font-medium text-white hover:bg-rose-800"
-        ),
         attrs: Mapping[str, object] | None = None,
-    ) -> None:
+    ):
         """``items``: (key, what the button shows). ``trigger=""`` or ``archive_label=""``: no such button.
 
         ``on_pick(key)`` does the work, with a key of ``items``. It needs no Cap, so check there what this
         visitor may do. ``on_archive()`` needs the Cap ``orders.archive``. A text that they return is
         shown as a notice.
         """
-        super().__init__(id=id)
-        self.items = items
-        self.title = title
-        self.trigger = trigger
-        self.archive_label = archive_label
-        self.close_label = close_label
-        self.on_pick = on_pick
-        self.on_archive = on_archive
-        self.class_name = class_name
-        self.class_trigger = class_trigger
-        self.class_panel = class_panel
-        self.class_handle = class_handle
-        self.class_title = class_title
-        self.class_item = class_item
-        self.class_archive = class_archive
-        self.attrs = attrs or {}
+        return div(
+            button(
+                trigger,
+                type="button",
+                id=f"{self.id}-open",
+                className=(
+                    "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
+                    "border border-stone-200 bg-white px-5 text-sm font-medium text-stone-900 hover:bg-stone-100"
+                ),
+                **bind(self.open_sheet),
+            )
+            if trigger
+            else "",
+            self._panel() if self.open else "",
+            id=self.id,
+            className=class_name,
+            data_open="1" if self.open else "0",
+            data_channel_id=self.id,
+            **(attrs or {}),
+        )
 
     def _chrome(self):
         return overlay(self.id, kind="actionsheet")
 
-    def render(self):
-        return div(
-            button(
-                self.trigger, type="button", id=f"{self.id}-open", className=self.class_trigger, **bind(self.open_sheet)
-            ) if self.trigger else "",
-            self._panel() if self.open else "",
-            id=self.id,
-            className=self.class_name,
-            data_open="1" if self.open else "0",
-            data_channel_id=self.id,
-            **self.attrs,
-        )
-
     def _panel(self):
         edge, title_id = self._chrome(), f"{self.id}-title"
+        wide_button = (
+            "inline-flex min-h-11 w-full shrink-0 cursor-pointer items-center justify-center rounded-2xl "
+            "border border-stone-200 bg-white px-5 py-3 text-sm font-medium text-stone-900 hover:bg-stone-100"
+        )
         rows = [
             button(
                 shown,
                 type="button",
-                className=self.class_item,
+                className=wide_button,
                 autofocus=number == 0,
                 **bind(self.pick, key=key),
             )
@@ -119,24 +91,40 @@ class ActionSheet(Component):
                 span(className="pointer-events-none block h-1.5 w-10 rounded-full bg-stone-300"),
                 type="button",
                 id=edge.dismiss_id,
-                className=self.class_handle,
+                className=(
+                    "mx-auto flex min-h-11 w-full shrink-0 cursor-grab items-center justify-center border-0 "
+                    "bg-transparent p-0"
+                ),
                 aria_label=self.close_label,
                 data_channel_on=edge.swipe_on_handle(),
                 **bind(self.close),
             ),
-            h2(self.title, id=title_id, className=self.class_title),
+            h2(self.title, id=title_id, className="m-0 font-serif text-2xl font-semibold tracking-tight"),
             *rows,
-            button(self.archive_label, type="button", className=self.class_archive, **bind(self.archive))
-            if self.archive_label else "",
+            button(
+                self.archive_label,
+                type="button",
+                className=(
+                    "inline-flex min-h-11 w-full shrink-0 cursor-pointer items-center justify-center rounded-2xl "
+                    "border-0 bg-rose-700 px-5 py-3 text-sm font-medium text-white hover:bg-rose-800"
+                ),
+                **bind(self.archive),
+            )
+            if self.archive_label
+            else "",
             button(
                 self.close_label,
                 type="button",
                 id=f"{self.id}-cancel",
-                className=self.class_item,
+                className=wide_button,
                 data_channel_on=edge.swipe_on_dismiss(),
                 **bind(self.close),
             ),
-            className=self.class_panel,
+            className=(
+                "fixed inset-x-0 bottom-0 top-auto z-50 m-0 max-h-[min(28rem,80dvh)] w-full max-w-none "
+                "touch-pan-x select-none flex-col gap-2 overflow-y-auto rounded-t-3xl border border-stone-200 "
+                "bg-white px-5 pb-7 pt-1 text-stone-900 shadow-xl open:flex backdrop:bg-stone-900/40"
+            ),
             aria_labelledby=title_id,
             **edge.modal_attrs(),
         )

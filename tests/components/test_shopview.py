@@ -13,9 +13,7 @@ def test_inputs():
         body=lambda x: {"value": "one", "body": x},
         back_label=lambda x: {"value": "one", "back_label": x},
         empty=lambda x: {"items": [], "empty": x},
-        class_body=lambda x: {"value": "one", "class_body": x},
-        class_button=lambda x: {"value": "one", "class_button": x},
-    )
+        )
 
 
 def test_open_one_and_go_back():

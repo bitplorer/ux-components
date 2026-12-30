@@ -13,8 +13,7 @@ def test_inputs():
         value=lambda x: {"value": "t"},
         sort=lambda x: {"sort": "price"},
         empty=lambda x: {"items": [], "empty": x},
-        class_empty=lambda x: {"items": [], "class_empty": x},
-    )
+        )
 
 
 def _keys(page):

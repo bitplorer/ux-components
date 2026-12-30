@@ -30,6 +30,9 @@ class News(Popover):
         super().__init__(title="Restock", body="Linen and oak land Thursday.", trigger="What's new")
 ```
 
+**The start value of a state** is given by its name: `Badge(value="two")`. Each visitor begins with it. A component that can go
+back to its start has the input `start`: `Counter(start=5)`.
+
 In `requirements.txt` the `ux-components` line stands alone: remove the
 `ux-compose` line, or pip finds two versions of it.
 
