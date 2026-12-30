@@ -39,7 +39,7 @@ from ux_components.footer import Footer
 from ux_components.formlayout import FormLayout
 from ux_components.hero import Hero
 from ux_components.hovercard import HoverCard
-from ux_components.login import AuthDecision, Login
+from ux_components.login import Login
 from ux_components.logocloud import LogoCloud
 from ux_components.menubar import Menubar
 from ux_components.mockup import Mockup
@@ -88,7 +88,6 @@ from ux_components.rating import Rating
 from ux_components.timeline import Timeline
 
 __all__ = [
-    "AuthDecision",
     "Login",
     "Tabs",
     "Accordion",

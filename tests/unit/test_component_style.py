@@ -11,16 +11,17 @@ from pathlib import Path
 import pytest
 
 import ux_components
-from tests.component_inputs import TODO, check_inputs, page_of
+from tests.component_inputs import TODO, check_inputs, class_parts, page_of
 from tests.visitor_flow import page_controls
 from ux_behavior.action import ActionMethod
+from ux_behavior.validate import action_signature
 from ux_components.fieldset import Fieldset
 from ux_components.menubar import Menubar
 from ux_components.settings import Settings
 from ux_compose import App, Component, Content, MorphState, RefState, ValidationError, div, raw
 
 ROOT = Path(ux_components.__file__).parent
-STEMS = sorted({path.stem for path in ROOT.glob("*.py")} - {"__init__", "_ports", "catalog", "overlay", "radios", "months"})
+STEMS = sorted({path.stem for path in ROOT.glob("*.py")} - {"__init__", "_ports", "catalog", "overlay", "radios", "months", "parts"})
 DONE = [stem for stem in STEMS if stem not in TODO]
 OLD = {"control", "act", "ui", "field", "status", "mark_dirty", "optional_plan", "arrange_slots", "wrap_in_card", "build_heading"}
 each = pytest.mark.parametrize("stem", DONE)
@@ -107,8 +108,12 @@ def test_its_inputs_are_in_the_constructor(stem):
     inputs = inspect.signature(cls).parameters
     names = list(inputs)
     keyword = [name for name in names if inputs[name].kind is inspect.Parameter.KEYWORD_ONLY]
-    assert keyword[0] == "id" and keyword[-1] == "attrs" and "class_name" in keyword
-    assert all(name.startswith("class_") for name in keyword[1:-1])
+    assert keyword[:2] == ["id", "class_name"] and keyword[-1] == "attrs"
+    # One change moves the rest from ``class_<part>`` to ``classes``. Nobody adds a ``class_<part>``.
+    assert keyword[2:-1] in ([], ["classes"]) or all(name.startswith("class_") for name in keyword[2:-1])
+    used = {node.args[0].value for node in ast.walk(_tree(stem))
+            if isinstance(node, ast.Call) and ast.unparse(node.func) == "self.classes.get"}
+    assert used == set(class_parts(cls)), "a name of ``classes`` without a tag, or a tag whose name is missing there"
     assert not [name for name in names if name.startswith("class_") and name not in keyword]
     for name, param in inputs.items():
         assert param.annotation is not param.empty, name
@@ -164,6 +169,9 @@ def test_a_wrong_name_and_a_render_input_fail(stem):
         cls(itmes=())
     with pytest.raises(TypeError):
         cls().render(shell=False)
+    if parts := class_parts(cls):
+        with pytest.raises(TypeError, match=f"classes has no 'pannel', only {', '.join(parts)}"):
+            cls(classes={"pannel": "p-2"})
 
 
 @each
@@ -176,7 +184,14 @@ def test_it_has_a_test_of_its_own_that_checks_all_inputs(stem):
 
 
 # What a visitor types where neither "zz" nor the value of the page gets as far as ``on_...``.
-TYPED = {"otp": {"code": "123456"}, "passwordfield": {"password": "analytical 1"}, "slider": {"value": 7}}
+TYPED = {
+    "checkoutflow": {"name": "Ada", "email": "ada@example.com", "street": "1 High Street", "postcode": "0150", "city": "Oslo", "country": "Norway"},
+    "login": {"name": "Ada", "email": "ada@example.com", "password": "analytical 1"},
+    "newsletter": {"email": "ada@example.com"},
+    "otp": {"code": "123456"},
+    "passwordfield": {"password": "analytical 1"},
+    "slider": {"value": 7},
+}
 
 # sign_in() and sign_out() need the request of a visitor, and run after ``on_...``.
 REFUSED = (ValidationError, RuntimeError)
@@ -200,7 +215,7 @@ def _heard(stem, no=()):
     component = cls(**{name: on(name) for name in inspect.signature(cls).parameters if name.startswith("on_")})
     app = App.boot("actions", strict_caps=False)
     app.add(component)
-    actions = [(name, [p for p in inspect.signature(getattr(cls, name)).parameters if p != "self"])
+    actions = [(name, list(action_signature(getattr(cls, name)).parameters))
                for name in dir(cls) if isinstance(inspect.getattr_static(cls, name), ActionMethod)]
     return app, component, actions, got
 
@@ -225,7 +240,7 @@ def _buttons(component, all=False):
             continue
         method = inspect.getattr_static(type(component), control["action"].removeprefix(f"{component.id}."))
         if all or method._ux_behavior_caps != ("auth.logout",) and "Each press counts." not in (method.__doc__ or ""):
-            types = inspect.signature(method).parameters
+            types = action_signature(method).parameters
             # Without a channel the page has "True" for True.
             yield control["action"], {
                 name: ast.literal_eval(value) if types[name].annotation in (bool, int) else value
@@ -278,11 +293,12 @@ def test_what_the_app_refuses_is_not_kept(stem):
 
     closed = getattr(_heard(stem)[1], "open", None) is False
     buttons = [*_buttons(_heard(stem)[1], all=True)]
-    filled = [(action, {name: value or "zz" for name, value in given.items()}) for action, given in buttons if "" in given.values()]
+    filled = [(action, {name: value or TYPED.get(stem, {}).get(name, "zz") for name, value in given.items()})
+              for action, given in buttons if "" in given.values()]
     for first in [None, *["open"][:closed], *buttons, *filled]:
         sent = [*_buttons(after(first)[1], all=True)]
         typed = [(action, {name: value or "zz" for name, value in given.items()}) for action, given in sent if "" in given.values()]
-        typed += [(action, given | TYPED[stem]) for action, given in sent if TYPED.get(stem, {}).keys() & given]
+        typed += [(action, given | {name: value for name, value in TYPED.get(stem, {}).items() if name in given}) for action, given in sent]
         for action, given in sent + typed:
             app, component, got = after(first)
             before, calls = _state(component), len(got)

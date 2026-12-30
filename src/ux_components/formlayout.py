@@ -1,153 +1,110 @@
-"""Drop-in form layout — labeled fields with error wiring.
+"""The fields of a form under each other, each with its label.
 
-Host seam: constructor slots or a subclass. ``render(slot=...)`` is for that render only.
-Accepted: ``fields`` (same type as the matching class const / attr); ``shell`` (bool; ``False`` renders only the interactive unit, no demo kicker/title/lede card).
-Instance attrs win over class consts.
-The browser posts the whole form under the inputs' own names, and
-``set_field`` / ``submit`` name the default ``FIELDS`` (name, email, note).
-A host that overrides ``fields`` must override ``set_field`` and ``submit``
-with its own names; otherwise every post is refused with a ValidationError
-(unknown argument), never silently dropped.
-Style: edit the ``class_*`` Tailwind strings. No companion CSS.
-
-MorphState: ``values`` (per visitor), ``dirty``. Caps: ``form.submit``.
-Errors: ``submit`` raises ``ValidationError``; ``post_form`` paints them.
-A11y: label ``html_for`` ↔ control ``id``. Group is a ``form``.
+State: none. The action belongs to the component of the app that shows the form, and so do its Caps.
+A11y: each field has its label. What the action refuses is said at its field.
 """
 
-from __future__ import annotations
+from collections.abc import Callable, Mapping, Sequence
 
-from ux_compose.component import Component
-from ux_compose.arrange import arrange_slots, wrap_in_card
-from ux_compose.arrange import build_heading
 from ux_compose import (
-    MorphState,
-    ValidationError,
-    action,
+    Component,
+    Content,
     bind,
-    notify,
-    update_with,
     button,
     div,
-    post_form,
+    form,
     input_,
-    label,
+    label as label_,
+    post_form,
+    textarea,
 )
 
 
 class FormLayout(Component):
-    """Stacked labeled fields. Values attach before the morph."""
+    def __init__(
+        self,
+        fields: Sequence[tuple[str, Content, str] | tuple[str, Content, str, str]] = (
+            ("name", "Name", "text", "name"),
+            ("email", "Email", "email", "email"),
+        ),
+        submit: Callable | None = None,
+        values: Mapping[str, object] | None = None,
+        submit_label: Content = "Save",
+        *,
+        id: str = "",
+        class_name: str = "w-full max-w-xl text-stone-900",
+        class_form: str = (
+            "flex flex-col gap-4 [&_[role=alert]]:m-0 [&_[role=alert]]:text-xs [&_[role=alert]]:text-rose-700"
+        ),
+        class_field: str = "flex flex-col gap-1.5",
+        class_check: str = (
+            "flex flex-wrap items-center gap-x-3 [&_[role=alert]]:order-last [&_[role=alert]]:basis-full"
+        ),
+        class_label: str = "text-sm font-medium",
+        class_input: str = (
+            "min-h-11 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-2 text-sm "
+            "aria-[invalid=true]:border-rose-300"
+        ),
+        class_box: str = "h-5 w-5 accent-stone-800",
+        class_button: str = (
+            "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
+            "border-0 bg-stone-800 px-5 text-sm font-medium text-stone-50 "
+            "disabled:cursor-default disabled:bg-stone-200 disabled:text-stone-600"
+        ),
+        attrs: Mapping[str, object] | None = None,
+    ) -> None:
+        """``fields``: (name, label, type). The type is one of an ``<input>``, or ``textarea``. A fourth text is the
+        ``autocomplete`` of a field about the visitor, such as ``"tel"``: the browser can then fill it in. With one for
+        a secret, such as ``"cc-number"`` or ``"one-time-code"``, a refusal does not paint what was typed.
 
-    id = "formlayout"
-    _SEAMS = {'fields': 'FIELDS'}
+        ``submit``: the action of your component, such as ``self.join`` with ``def join(self, form: Joining)``. The
+        names are the fields of ``Joining``. Show the form in the ``render`` of this component, so that a refusal
+        is painted in it. Without an action the button is disabled.
 
-    class_card = (
-        "[grid-area:card] self-start relative mx-auto flex w-full max-w-xl flex-col gap-4 "
-        "rounded-3xl border border-stone-200 bg-white p-6 text-stone-900 shadow-sm"
-    )
-    class_kicker = "text-xs font-medium uppercase tracking-widest text-stone-400"
-    class_title = "m-0 font-serif text-2xl font-semibold tracking-tight"
-    class_lede = "m-0 text-sm leading-relaxed text-stone-500"
-    class_form = (
-        "flex flex-col gap-4 [&_[role=alert]]:m-0 [&_[role=alert]]:text-xs "
-        "[&_[role=alert]]:text-rose-600"
-    )
-    class_field = "flex flex-col gap-1.5"
-    class_label = "text-sm font-medium"
-    class_input = (
-        "w-full min-h-11 rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 "
-        "text-sm outline-none focus:border-stone-400 focus:bg-white "
-        "aria-[invalid=true]:border-rose-300"
-    )
-    class_submit = (
-        "mt-1 min-h-11 cursor-pointer rounded-full border-0 bg-stone-800 px-5 "
-        "text-sm font-semibold text-stone-50 hover:bg-stone-700"
-    )
+        ``values``: what the fields hold at first, by name. For a ``checkbox`` it says if the box is checked.
+        For the values of one visitor make the FormLayout in your ``render``: one made earlier shows the same to all.
+        """
+        super().__init__(id=id)
+        self.fields = fields
+        self.submit = submit
+        self.values = values or {}
+        self.submit_label = submit_label
+        self.class_name = class_name
+        self.class_form = class_form
+        self.class_field = class_field
+        self.class_check = class_check
+        self.class_label = class_label
+        self.class_input = class_input
+        self.class_box = class_box
+        self.class_button = class_button
+        self.attrs = attrs or {}
 
-    FIELDS = (
-        ("name", "Full name", "text", "Ada Lovelace"),
-        ("email", "Email", "email", "ada@atelier.test"),
-        ("note", "Note", "text", "For the winter catalog"),
-    )
-
-    values = MorphState(())
-    dirty = MorphState("idle")
-
-    def on_submit(self, values: dict[str, str]) -> str:
-        return "Saved"
-
-    def _fields(self):
-        return tuple(self.FIELDS)
-
-    def _map(self, raw) -> dict[str, str]:
-        if isinstance(raw, dict):
-            return {str(k): str(v) for k, v in raw.items()}
-        out = {}
-        for row in raw or ():
-            if isinstance(row, (tuple, list)) and len(row) == 2:
-                out[str(row[0])] = str(row[1])
-        return out
-
-    def _mark(self):
-        self.dirty = "b" if self.dirty == "a" else "a"
-
-    def render(self, *, shell=None, **slots):
-        arrange_slots(self, seams=getattr(self, '_SEAMS', {}), shell=shell, **slots)
-        vals = self._map(self.values)
-        fields = []
-        for name, caption, kind, ph in self._fields():
-            fid = f"{self.id}-{name}"
-            fields.append(
-                div(
-                    label(caption, className=self.class_label, html_for=fid),
-                    input_(
-                        type=kind,
-                        name=name,
-                        id=fid,
-                        value=vals.get(name, ""),
-                        placeholder=ph,
-                        className=self.class_input,
-                        **bind(self.set_field, field=name),
-                    ),
-                    className=self.class_field,
-                )
+    def _field(self, name: str, label: Content, type: str, autocomplete: str | None = None):
+        id, value, type = f"{self.id}-field-{name}", self.values.get(name), type.lower()  # as HTML reads it
+        shown = "" if value is None else str(value)
+        said = label_(label, className=self.class_label, html_for=id)
+        if type == "checkbox":
+            field = input_(type=type, name=name, id=id, checked=bool(value), className=self.class_box)
+            return div(field, said, className=self.class_check)
+        if type == "textarea":
+            field = textarea(shown, name=name, id=id, className=self.class_input, autocomplete=autocomplete)
+        elif type == "password":  # never from the app to the page
+            field = input_(type=type, name=name, id=id, className=self.class_input, autocomplete=autocomplete)
+        else:
+            field = input_(
+                type=type, name=name, id=id, value=shown, className=self.class_input, autocomplete=autocomplete
             )
-        return wrap_in_card(self,
-            post_form(
-                *fields,
-                button("Save", type="submit", className=self.class_submit, **bind(self.submit)),
+        return div(said, field, className=self.class_field)
+
+    def render(self):
+        around, does = (post_form, bind(self.submit)) if self.submit else (form, {"disabled": True})
+        return div(
+            around(
+                *(self._field(*field) for field in self.fields),
+                button(self.submit_label, type="submit", className=self.class_button, **does),
                 className=self.class_form,
             ),
             id=self.id,
-            className=self.class_card,
-            heading=build_heading("Form", "Write it down", "Each label points at its control. Errors describe the field.", owner=self),
+            className=self.class_name,
+            **self.attrs,
         )
-
-    @action(caps=())
-    def set_field(self, field: str = "", value: str = "", name: str = "", email: str = "", note: str = ""):
-        if field not in {row[0] for row in self._fields()}:
-            return update_with(self)
-        posted = {"name": name, "email": email, "note": note}
-        vals = self._map(self.values)
-        vals[field] = str(value or posted.get(field, "") or "")[:500]  # cap per-visitor store
-        self.values = tuple(vals.items())
-        self._mark()
-        return update_with(self)
-
-    @action(caps=("form.submit",))
-    def submit(self, name: str = "", email: str = "", note: str = ""):
-        posted = {"name": name, "email": email, "note": note}
-        vals = self._map(self.values)
-        for key, _caption, _k, _ph in self._fields():
-            if posted.get(key):
-                vals[key] = str(posted[key])[:500]  # cap per-visitor store
-        self.values = tuple(vals.items())
-        self._mark()
-        errs = {}
-        if len(vals.get("name", "").strip()) < 2:
-            errs["name"] = "Enter a name."
-        if "@" not in vals.get("email", ""):
-            errs["email"] = "Enter a valid email."
-        if errs:
-            raise ValidationError("Check the highlighted fields", fields=errs)
-        return update_with(self, extra_ops=[notify(self.on_submit(vals))])

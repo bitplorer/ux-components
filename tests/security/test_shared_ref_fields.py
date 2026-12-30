@@ -16,7 +16,7 @@ SHARED = {
     ActivityFeed: ("items",),
 }
 PER_VISITOR = {
-    Login: ("email", "name"),
+    Login: ("joining",),
 }
 
 

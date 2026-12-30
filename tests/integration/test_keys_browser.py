@@ -11,6 +11,7 @@ from tests.chrome import Chrome, free_port, wait_for
 from tests.visitor_flow import boot
 from ux_components.combobox import Combobox
 from ux_components.consent import Consent
+from ux_components.contextmenu import ContextMenu
 from ux_components.copyclip import CopyClip
 from ux_components.multiselect import MultiSelect
 from ux_compose.wire.caps import register_live_channel
@@ -73,6 +74,35 @@ def test_two_quick_ticks_with_the_keys(open_page):
     _enter(chrome)
     wait_for(chrome, "document.querySelectorAll('#multiselect [aria-selected=true]').length === 2")
     assert chrome.evaluate(FOCUS) == "multiselect-item-two"
+
+
+@pytest.mark.parametrize(
+    ("component", "pressed", "opened"),
+    [
+        (MultiSelect, "multiselect-trigger", "[role=option]"),
+        (ContextMenu, "contextmenu-trigger", "[role=menuitem]"),
+        # The app no longer has the answer that is kept, so the focus goes to the first one, "Allow all".
+        (lambda **on: Consent(value="gone", **on), "consent-again", "#consent-item-all"),
+    ],
+    ids=["multiselect", "contextmenu", "consent"],
+)
+def test_a_quick_second_enter_chooses_nothing(open_page, component, pressed, opened):
+    got = []
+    chrome = open_page(component(**{"on_run" if component is ContextMenu else "on_change": got.append}))
+    # ux-channel drops a second press for 280 ms. Here that time does not end, however slow the machine is.
+    chrome.evaluate("{ const real = setTimeout; window.setTimeout = (f, ms, ...more) => real(f, ms === 280 ? 1e6 : ms, ...more); }")
+    chrome.evaluate(f"document.querySelector('#{pressed}').focus()")
+    _enter(chrome)
+    wait_for(chrome, f"document.activeElement.matches('{opened}')")
+    _enter(chrome)
+    time.sleep(0.4)  # a choice would arrive by now
+    assert got == [] and chrome.evaluate(f"document.activeElement.matches('{opened}')")
+    _key(chrome, "Shift", 16)  # another key, so the next Enter counts
+    _enter(chrome)
+    deadline = time.time() + 8
+    while not got and time.time() < deadline:
+        time.sleep(0.05)
+    assert len(got) == 1
 
 
 def test_the_field_of_a_combobox_has_the_focus_and_the_arrows_move_in_its_list(open_page):

@@ -11,6 +11,7 @@ import pkgutil
 import pytest
 import ux_components
 from ux_behavior.action import ActionMethod
+from ux_behavior.validate import action_signature
 
 from ux_compose import App, Component, ValidationError
 
@@ -21,7 +22,7 @@ MOST = 100  # rows of one list: Chat and Comments
 def _actions(cls):
     names = [name for name in dir(cls) if isinstance(inspect.getattr_static(cls, name), ActionMethod)]
     for name in names:
-        params = [p for p in inspect.signature(getattr(cls, name)).parameters if p not in ("self", "principal", "ctx")]
+        params = [p for p in action_signature(getattr(cls, name)).parameters if p not in ("principal", "ctx")]
         if params:
             yield name, params
 

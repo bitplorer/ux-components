@@ -17,9 +17,7 @@ from ux_components.colorpicker import ColorPicker
 from ux_components.combobox import Combobox
 from ux_components.command import Command
 from ux_components.filterbar import FilterBar
-from ux_components.formlayout import FormLayout as KitFormLayout
 from ux_components.login import Login
-from ux_components.newsletter import Newsletter
 from ux_components.searchbar import SearchBar
 from ux_components.slider import Slider
 from ux_components.spinbutton import SpinButton
@@ -56,9 +54,6 @@ STORED = [
     (Combobox, "combobox.show", "combobox.search", {}, {"q": "zzquery"}),
     (Command, "command.show", "command.search", {}, {"q": "zzquery"}),
     (FilterBar, None, "filterbar.search", {}, {"q": "zzquery"}),
-    (KitFormLayout, None, "formlayout.set_field", {"field": "email"}, {"email": "zz@x.test"}),
-    (KitFormLayout, None, "formlayout.submit", {}, {"name": "Zzada", "email": "zz@x.test", "note": "zznote"}),
-    (Newsletter, None, "newsletter.set_field", {}, {"email": "zz@x.test"}),
     (SearchBar, None, "searchbar.search", {}, {"q": "zzquery"}),
     (TagsInput, None, "tagsinput.set_field", {}, {"tag": "zzdraft"}),
 ]
@@ -72,25 +67,10 @@ def test_browser_set_field_keeps_what_the_visitor_typed(component, opener, actio
         assert f'value="{value}"' in painted or f">{value}<" in painted, (value, painted[:400])
 
 
-class FormLayout(KitFormLayout):
-    """A host's own fields, without its own set_field/submit. Same name, same actions."""
-
-    FIELDS = (("city", "City", "text", "Oslo"),)
-
-
-@pytest.mark.parametrize("action,sealed", [("formlayout.set_field", {"field": "city"}), ("formlayout.submit", {})])
-def test_formlayout_with_own_fields_is_refused_loudly(action, sealed):
-    """Unknown names are a ValidationError the visitor sees, never a silent drop."""
-    app, asgi, inst, cookie, response = _typed(FormLayout, None, action, sealed, {"city": "zzcity"}, ok=False)
-    assert "unexpected keyword argument 'city'" in _refused(response)
-    with visitor_flow.reading(app, cookie):
-        assert "zzcity" not in repr(inst.values)
-
-
 @pytest.mark.parametrize(
     "component,action,sealed,typed,secret",
     [
-        (Login, "login.submit", {}, {"email": "zz@x.test", "password": "zz-pw-5150"}, "zz-pw-5150"),
+        (Login, "login.login", {}, {"email": "zz@x.test", "password": "zz-pw-5150"}, "zz-pw-5150"),
         (Code, "otp.verify", {}, {"code": "918273"}, "918273"),
     ],
     ids=["login-email", "otp-code"],

@@ -21,8 +21,13 @@ Read `src/ux_components/badge.py` (short) and `dialog.py` (opens, asks, does som
 checks what a test can check. `tests/to_convert.txt` has the components that are still in the old style.
 
 **Inputs** are the parameters of `__init__`, and nothing else is: no class constant, no `render` parameter, no subclass needed.
+`render` takes none because an action paints the component again by itself, and then nobody is there to give them.
 
 ```python
+Part = Literal["item"]
+ITEM = "rounded-full px-3 text-xs aria-pressed:bg-stone-900 ..."
+
+
 class Badge(Component):
     value = MorphState("")
 
@@ -35,7 +40,7 @@ class Badge(Component):
         *,
         id: str = "",
         class_name: str = "flex flex-wrap gap-2",
-        class_item: str = "rounded-full px-3 text-xs aria-pressed:bg-stone-900",
+        classes: Mapping[Part, str] | None = None,
         attrs: Mapping[str, object] | None = None,
     ) -> None:
         """``items``: (key, what the chip shows). ``on_change(key)``: a text that it returns is a notice."""
@@ -43,11 +48,15 @@ class Badge(Component):
         self.items = items
         self.value = value
         self.class_name = class_name
+        self.classes = known_parts(classes, Part)
         self.attrs = attrs or {}
         ...
 
     def render(self):
-        ...
+        chips = [
+            button(shown, className=self.classes.get("item", ITEM), ...)
+            ...
+        ]
         return div(*chips, id=self.id, className=self.class_name, role="group", aria_label=self.label, **self.attrs)
 
     @action
@@ -61,7 +70,13 @@ class Badge(Component):
 
 The outer tag always has these three: `id`, `className=self.class_name` and `**self.attrs`.
 
-- **Order:** what it shows, the start value, labels, `on_...`, then `*`, `id`, `class_name`, `class_<part>`, `attrs`.
+**Classes** stand in `render`, at their tag. An app that wants others gives them by the name of the part, such as
+`Badge(classes={"item": "rounded px-2"})`, and they replace the default ones. `Part` has every name, so an editor
+offers them, and `known_parts()` of `ux_components.parts` raises a `TypeError` for any other. A text that does not fit on the
+line of its tag, or that a file needs twice, is a constant above the class, with the name of the part: `ITEM`.
+Components do not share one. Older components still have `class_<part>` inputs: a new one does not.
+
+- **Order:** what it shows, the start value, labels, `on_...`, then `*`, `id`, `class_name`, `classes`, `attrs`.
 - **Names:** `items`, `value`, `title`, `body`, `label` (also for a screen reader), `<what>_label` for a button, `empty`, `trigger`,
   `key` for one of the items. `on_change` for a value, `on_<action>` for a deed.
 - **Defaults** are neutral ("One", "Title") and cannot be changed by a page: a tuple, not a list. What the app gives is used as
@@ -101,7 +116,7 @@ The outer tag always has these three: `id`, `className=self.class_name` and `**s
 - **Ask the app first, then remember.** An action checks what it got, calls `on_...`, and changes the state after that. The app can refuse
   by raising, and a state that was changed before would stay. So `on_change` gets the new value, while the component still has the old one.
 - **Old names** go without a replacement: constants, hooks to override, slots of `render`. The names of the rights (`caps=`) stay. A class from
-  a stylesheet of its own (`kanban-col`) becomes a `class_<part>` with Tailwind text.
+  a stylesheet of its own (`kanban-col`) becomes a part of `classes` with Tailwind text.
 - **No demo:** no kicker, no explaining text, no card around it.
 
 **State.** Two questions:
@@ -140,7 +155,7 @@ The outer tag always has these three: `id`, `className=self.class_name` and `**s
   an `id`, or it loses the focus.
 - If a button is gone after its own press, return `focus(id)` of the one in its place with the update, as `consent.py` does.
 - One choice out of a few that are all in view is `radios()` of `ux_components.radios`, as in `togglegroup.py`: native radio buttons, with their keys
-  from the browser. The look is `has-checked:` and `has-focus-visible:` in `class_item`.
+  from the browser. The look is `has-checked:` and `has-focus-visible:` in the classes of the item.
 - What leads to another page is a link: `items` as (address, text), painted as `<a href=...>`.
   A menu of links is not a state, or it would still be open on the next page: `popover="auto"` on the panel and `popovertarget` on its button.
 - What opens over the page takes ids, closing and motion from `overlay()`, as `dialog.py` does. Other motion stays if it says what

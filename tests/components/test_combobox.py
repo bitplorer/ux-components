@@ -36,7 +36,7 @@ def test_it_filters_and_keeps_the_choice():
     assert box.query == ""
     app.dispatch("combobox.search", q="WOO")
     page = box.__render__()
-    assert page.count('role="option"') == 1 and "Wool" in page
+    assert page.count('role="option"') == 1 and "Wool" in page and 'placeholder="Filter"' in page
     assert "Good" in str(app.dispatch("combobox.choose", key="wool"))
     app.dispatch("combobox.choose", key="wool")
     app.dispatch("combobox.choose", key="clay")

@@ -110,6 +110,7 @@ class Combobox(Component):
                     name="q",
                     id=f"{self.id}-text",
                     value=self.query,
+                    placeholder=self.filter_label,
                     maxlength=200,
                     autocomplete="off",
                     aria_label=self.filter_label,

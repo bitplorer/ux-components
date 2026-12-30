@@ -41,7 +41,7 @@ class Typeahead(Component):
         on_change: Callable[[str], str | None] | None = None,
         *,
         id: str = "",
-        class_name: str = "flex w-full flex-col gap-2 text-stone-900",
+        class_name: str = "flex w-full max-w-xl flex-col gap-2 text-stone-900",
         class_form: str = "flex flex-col gap-2",
         class_label: str = "text-sm font-medium",
         class_input: str = (

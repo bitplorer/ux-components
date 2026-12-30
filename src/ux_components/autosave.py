@@ -39,7 +39,7 @@ class Autosave(Component):
         on_save: Callable[[str], str | None] | None = None,
         *,
         id: str = "",
-        class_name: str = "group w-full text-stone-900",
+        class_name: str = "group w-full max-w-xl text-stone-900",
         class_form: str = (
             "flex flex-col gap-2 [&_[role=alert]]:m-0 [&_[role=alert]]:text-xs [&_[role=alert]]:text-rose-700"
         ),

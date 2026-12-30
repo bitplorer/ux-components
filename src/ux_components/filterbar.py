@@ -46,7 +46,7 @@ class FilterBar(Component):
         empty: Content = "Nothing found",
         *,
         id: str = "",
-        class_name: str = "flex w-full flex-col gap-4 text-stone-900",
+        class_name: str = "flex w-full max-w-xl flex-col gap-4 text-stone-900",
         class_form: str = "flex flex-col gap-2",
         class_label: str = "text-sm font-medium",
         class_input: str = "min-h-11 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm",

@@ -28,8 +28,13 @@ _PASSWORD = "password12"
 class Gate(Login):
     id = "login"
 
-    def authenticate(self, *, email, password, name, signup):
-        return self.Accept(email)
+    def __init__(self):
+        self.seen = []
+        super().__init__(on_login=self._check, on_signup=lambda name, email, password: None)
+
+    def _check(self, email, password):
+        self.seen.append(password)
+        return email
 
 
 def _page(inst) -> str:
@@ -80,7 +85,7 @@ def login_origin(request):
     else:
         raise RuntimeError("login server did not start")
     try:
-        yield {"origin": f"http://127.0.0.1:{port}/", "inst": inst}
+        yield {"origin": f"http://127.0.0.1:{port}/", "seen": inst.seen}
     finally:
         server.should_exit = True
         thread.join(timeout=5)
@@ -95,68 +100,33 @@ def chrome():
         browser.close()
 
 
-def _reset(inst) -> None:
-    """Login fields are per visitor and start fresh with ``new_visitor``. The password is never stored."""
-    inst.signed_in_with = []
-
-
-def _watch_authenticate(inst) -> None:
-    if getattr(inst, "_auth_watched", False):
-        return
-    real = inst.authenticate
-
-    def spy(*, email: str, password: str, name: str, signup: bool):
-        inst.signed_in_with.append(password)
-        return real(email=email, password=password, name=name, signup=signup)
-
-    inst.authenticate = spy
-    inst._auth_watched = True
-
-
-def _sign_in_after(chrome: Chrome, page: dict, steps: list[str]) -> str:
-    inst = page["inst"]
-    _watch_authenticate(inst)
-    _reset(inst)
+def _open(chrome: Chrome, page: dict) -> None:
+    page["seen"].clear()
     chrome.new_visitor()
     chrome.goto(page["origin"])
     chrome.evaluate(
         f"""
-        document.querySelector('#login-email').value = {json.dumps(_EMAIL)};
-        const pw = document.querySelector('#login-password');
+        document.querySelector('#login-field-email').value = {json.dumps(_EMAIL)};
+        const pw = document.querySelector('#login-field-password');
         pw.focus();
         pw.value = {json.dumps(_PASSWORD)};
         """
     )
-    for step in steps:
-        if step == "tabs":  # each one paints the card again, without the typed text
-            for tab in ("signup", "login"):
-                chrome.evaluate(f"document.querySelector('#login-tab-{tab}').click()")
-                wait_for(chrome, f"document.querySelector('#login-tab-{tab}').getAttribute('aria-selected') === 'true'")
-            assert chrome.evaluate("document.querySelector('#login-email').value") == _EMAIL
-        elif step == "sign":
-            # Nothing stores the password, so sign-in has to post the typed one.
-            inst.signed_in_with = []
-            chrome.evaluate(
-                "document.querySelector('[data-channel-action=\"login.submit\"]').click()"
-            )
-        else:
-            raise AssertionError(step)
-    wait_for(
-        chrome,
-        "document.body.innerText.includes(\"You're in\") || document.body.innerText.includes('Enter your password') || document.body.innerText.includes('at least 8')",
-    )
-    return str(chrome.evaluate("document.body.innerText"))
-
-
-def _assert_typed_password(page: dict, text: str) -> None:
-    assert "You're in" in text
-    signed = list(page["inst"].signed_in_with)
-    assert signed == [_PASSWORD]
 
 
 def test_typed_password_survives_a_repaint_then_sign_in(chrome, login_origin):
-    text = _sign_in_after(chrome, login_origin, ["tabs", "sign"])
-    _assert_typed_password(login_origin, text)
+    _open(chrome, login_origin)
+    for other in ("login.signup", "login.login"):  # each paints the card again, without the typed text
+        # Again until it counts: right after an answer Channel takes a click for the rest of a double click.
+        wait_for(
+            chrome,
+            f"document.querySelector('form [type=submit]').dataset.channelAction === '{other}'"
+            " || void document.querySelector('#login-switch').click()",
+        )
+    assert chrome.evaluate("document.querySelector('#login-field-email').value") == _EMAIL
+    chrome.evaluate("document.querySelector('[data-channel-action=\"login.login\"]').click()")
+    wait_for(chrome, "document.body.innerText.includes('You are signed in')")
+    assert login_origin["seen"] == [_PASSWORD]
 
 
 def test_a_refused_sign_in_keeps_the_typed_text_and_the_focus(chrome, login_origin):
@@ -164,8 +134,8 @@ def test_a_refused_sign_in_keeps_the_typed_text_and_the_focus(chrome, login_orig
     chrome.goto(login_origin["origin"])
     chrome.evaluate(
         f"""
-        document.querySelector('#login-email').value = "nope";
-        const pw = document.querySelector('#login-password');
+        document.querySelector('#login-field-email').value = "nope";
+        const pw = document.querySelector('#login-field-password');
         pw.value = {json.dumps(_PASSWORD)};
         document.querySelector('[data-channel-reveal]').click();
         pw.focus();
@@ -175,30 +145,30 @@ def test_a_refused_sign_in_keeps_the_typed_text_and_the_focus(chrome, login_orig
     key = {"key": "Enter", "code": "Enter", "windowsVirtualKeyCode": 13}
     chrome.call("Input.dispatchKeyEvent", {"type": "keyDown", "text": "\r", **key}, chrome.session)
     chrome.call("Input.dispatchKeyEvent", {"type": "keyUp", **key}, chrome.session)
-    wait_for(chrome, "document.getElementById('login.submit-email-refused') !== null")
+    wait_for(chrome, "document.getElementById('login.login-email-refused') !== null")
     seen = chrome.evaluate(
         """({
-            error: document.getElementById("login.submit-email-refused").textContent.trim(),
-            invalid: document.querySelector("#login-email").getAttribute("aria-invalid"),
-            email: document.querySelector("#login-email").value,
-            password: document.querySelector("#login-password").value,
-            type: document.querySelector("#login-password").type,
+            error: document.getElementById("login.login-email-refused").textContent.trim(),
+            invalid: document.querySelector("#login-field-email").getAttribute("aria-invalid"),
+            email: document.querySelector("#login-field-email").value,
+            password: document.querySelector("#login-field-password").value,
+            type: document.querySelector("#login-field-password").type,
             shown: document.querySelector("[data-channel-reveal]").getAttribute("aria-pressed"),
             focus: document.activeElement.id,
         })"""
     )
     assert seen == {
-        "error": "Enter a valid email address.",
+        "error": "Enter an e-mail address like name@example.com.",
         "invalid": "true",
         "email": "nope",
         "password": _PASSWORD,
         "type": "password",
         "shown": "false",
-        "focus": "login-password",
+        "focus": "login-field-password",
     }
 
 
-@pytest.mark.parametrize("path, field", [("", "login-password"), ("password", "passwordfield-password")])
+@pytest.mark.parametrize("path, field", [("", "login-field-password"), ("password", "passwordfield-password")])
 def test_show_and_hide_the_typed_password_in_the_browser_alone(chrome, login_origin, path, field):
     chrome.new_visitor()
     chrome.goto(login_origin["origin"] + path)
