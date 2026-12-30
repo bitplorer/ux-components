@@ -1,155 +1,112 @@
-"""Drop-in dropdown — open flag + selected value.
+"""One choice out of a list that opens at a button.
 
-Host seam: constructor slots or a subclass. ``render(slot=...)`` is for that render only.
-Accepted: ``options`` (same type as the matching class const / attr); ``shell`` (bool; ``False`` renders only the interactive unit, no demo kicker/title/lede card).
-Instance attrs win over class consts.
-Style: edit the ``class_*`` Tailwind strings. No companion CSS.
-
-MorphState: ``open``, ``value``. Caps: none. A11y: trigger ``aria-haspopup=listbox``
-``aria-expanded`` ``aria-controls``; options ``aria-selected``. Escape or a click outside closes it.
+State, for each visitor: ``open``, and ``value``, the key of the choice. Caps: none.
+A11y (APG Listbox): the button says if the list is open. Each option says if it is chosen. Tab goes
+from one option to the next. Escape or a click outside closes the list.
 """
 
-from __future__ import annotations
+from collections.abc import Callable, Mapping, Sequence
 
-from ux_compose.component import Component
-from ux_compose.arrange import arrange_slots, wrap_in_card
-from ux_compose.arrange import build_heading
-from ux_compose import (
-    MorphState,
-    action,
-    bind,
-    notify,
-    update_with,
-    button,
-    div,
-    span,
-)
+from ux_compose import Component, Content, MorphState, action, bind, button, div, notify, span, update_with
 
 
 class Dropdown(Component):
-    """Menu is MorphState(open). Value is a named key.
-
-    ``OPTIONS`` is ``(key, label)``. Override on the copy.
-    """
-
-    id = "dropdown"
-    _SEAMS = {'options': 'OPTIONS'}
-
-    class_card = (
-        "[grid-area:card] self-start relative mx-auto flex w-full max-w-xl flex-col gap-4 rounded-3xl border "
-        "border-stone-200 bg-white p-6 text-stone-900 shadow-sm"
-    )
-    class_kicker = "text-xs font-medium uppercase tracking-widest text-stone-400"
-    class_title = "m-0 font-serif text-2xl font-semibold tracking-tight"
-    class_lede = "m-0 text-sm leading-relaxed text-stone-500"
-    class_wrap = "relative z-20 max-w-72"
-    class_trigger = (
-        "flex min-h-11 w-full cursor-pointer items-center justify-between "
-        "gap-4 rounded-2xl border border-stone-200 bg-stone-50 px-4 "
-        "text-sm text-inherit focus-visible:outline-none "
-        "focus-visible:ring-2 focus-visible:ring-stone-900/15"
-    )
-    class_trigger_open = (
-        "flex min-h-11 w-full cursor-pointer items-center justify-between "
-        "gap-4 rounded-2xl border border-stone-400 bg-white px-4 "
-        "text-sm text-inherit focus-visible:outline-none "
-        "focus-visible:ring-2 focus-visible:ring-stone-900/15"
-    )
-    class_caret = "inline-block text-stone-400 transition-transform"
-    class_menu = (
-        "absolute left-0 right-0 top-[calc(100%+0.35rem)] z-30 flex "
-        "flex-col rounded-2xl border border-stone-200 bg-white p-1.5 shadow-lg"
-    )
-    class_option = (
-        "flex min-h-11 cursor-pointer items-center justify-between rounded-xl "
-        "border-0 bg-transparent px-3.5 text-left text-sm text-inherit hover:bg-stone-100"
-    )
-    class_option_on = (
-        "flex min-h-11 cursor-pointer items-center justify-between rounded-xl "
-        "border-0 bg-stone-100 px-3.5 text-left text-sm text-inherit"
-    )
-    class_check = "text-xs font-medium text-stone-500"
-    class_sr = "sr-only"
-
-    OPTIONS = (
-        ("linen", "Linen"),
-        ("oak", "Oak"),
-        ("wool", "Wool"),
-        ("clay", "Clay"),
-    )
-
     open = MorphState(False)
-    value = MorphState("linen")
+    value = MorphState("")
 
-    def _options(self):
-        return tuple(self.OPTIONS)
+    def __init__(
+        self,
+        items: Sequence[tuple[str, Content]] = (("one", "One"), ("two", "Two")),
+        value: str = "one",
+        label: str = "Choose",
+        on_change: Callable[[str], str | None] | None = None,
+        *,
+        id: str = "",
+        class_name: str = "relative z-20 w-full max-w-72 text-stone-900",
+        class_trigger: str = (
+            "group flex min-h-11 w-full cursor-pointer items-center justify-between gap-4 rounded-2xl "
+            "border border-stone-200 bg-stone-50 px-4 text-sm text-inherit focus-visible:outline-none "
+            "focus-visible:ring-2 focus-visible:ring-stone-900/15 "
+            "aria-expanded:border-stone-400 aria-expanded:bg-white"
+        ),
+        class_caret: str = "inline-block text-stone-400 transition-transform group-aria-expanded:rotate-180",
+        class_menu: str = (
+            "absolute left-0 right-0 top-[calc(100%+0.35rem)] z-30 flex "
+            "flex-col rounded-2xl border border-stone-200 bg-white p-1.5 shadow-lg"
+        ),
+        class_item: str = (
+            "flex min-h-11 cursor-pointer items-center justify-between rounded-xl border-0 bg-transparent "
+            "px-3.5 text-left text-sm text-inherit hover:bg-stone-100 aria-selected:bg-stone-100"
+        ),
+        attrs: Mapping[str, object] | None = None,
+    ) -> None:
+        """``items``: (key, what the option shows). ``value``: the key each visitor starts with, ``""`` for none.
 
-    def _label(self, key: str) -> str:
-        for k, lab in self._options():
-            if k == key:
-                return lab
-        return key
+        ``label`` names the list, and stands on the button while nothing is chosen.
+        ``on_change(key)`` runs before a new choice is kept, with a key of ``items``. It needs no Cap, and refuses with a
+        ``ValidationError``. A text that it returns is shown as a notice.
+        """
+        super().__init__(id=id)
+        self.items = items
+        self.value = value
+        self.label = label
+        self.on_change = on_change
+        self.class_name = class_name
+        self.class_trigger = class_trigger
+        self.class_caret = class_caret
+        self.class_menu = class_menu
+        self.class_item = class_item
+        self.attrs = attrs or {}
 
-    def render(self, *, shell=None, **slots):
-        arrange_slots(self, seams=getattr(self, '_SEAMS', {}), shell=shell, **slots)
-        val = str(self.value or self._options()[0][0])
-        label = self._label(val)
-        is_open = bool(self.open)
-        options = []
-        if is_open:
-            for key, lab in self._options():
-                on = key == val
-                options.append(
-                    button(
-                        span(lab),
-                        span("Selected" if on else "", className=self.class_check if on else self.class_sr),
-                        type="button",
-                        role="option",
-                        aria_selected="true" if on else "false",
-                        className=self.class_option_on if on else self.class_option,
-                        **bind(self.choose, key=key),
-                    )
-                )
-        menu = (
-            div(*options, id=f"{self.id}-list", data_channel_popover=f"{self.id}-trigger", className=self.class_menu, role="listbox")
-            if is_open
-            else span("", className=self.class_sr)
-        )
-        return wrap_in_card(self,
-            div(
-                button(
-                    span(label),
-                    span(
-                        "▾",
-                        className=self.class_caret + (" rotate-180" if is_open else ""),
-                        aria_hidden="true",
-                    ),
-                    type="button",
-                    id=f"{self.id}-trigger",
-                    className=self.class_trigger_open if is_open else self.class_trigger,
-                    aria_expanded="true" if is_open else "false",
-                    aria_haspopup="listbox",
-                    aria_controls=f"{self.id}-list",
-                    **bind(self.toggle),
-                ),
-                menu,
-                className=self.class_wrap,
+    def render(self):
+        trigger_id, menu_id = f"{self.id}-trigger", f"{self.id}-list"
+        options = [
+            button(
+                span(shown),
+                span("✓", aria_hidden="true") if key == self.value else "",
+                type="button",
+                role="option",
+                className=self.class_item,
+                aria_selected="true" if key == self.value else "false",
+                **bind(self.choose, key=key),
+            )
+            for key, shown in self.items
+        ]
+        return div(
+            button(
+                span(dict(self.items).get(self.value, self.label)),
+                span("▾", className=self.class_caret, aria_hidden="true"),
+                type="button",
+                id=trigger_id,
+                className=self.class_trigger,
+                aria_expanded="true" if self.open else "false",
+                aria_haspopup="listbox",
+                aria_controls=menu_id,
+                **bind(self.show, on=not self.open),
             ),
+            div(
+                *options,
+                id=menu_id,
+                className=self.class_menu,
+                role="listbox",
+                aria_label=self.label,
+                data_channel_popover=trigger_id,
+            ) if self.open else "",
             id=self.id,
-            className=self.class_card,
-            data_open="1" if is_open else "0",
-            heading=build_heading("Material", "Choose a finish", "The menu is presence. The value is a name.", owner=self),
+            className=self.class_name,
+            **self.attrs,
         )
 
-    @action(caps=())
-    def toggle(self):
-        self.open = not bool(self.open)
+    @action
+    def show(self, on: bool = True):
+        self.open = on
         return update_with(self)
 
-    @action(caps=())
+    @action
     def choose(self, key: str = ""):
-        keys = {k for k, _ in self._options()}
-        if key in keys:
-            self.value = key
+        if key not in {known for known, _ in self.items}:
+            return update_with(self)
+        said = self.on_change(key) if self.on_change and key != self.value else None
         self.open = False
-        return update_with(self, extra_ops=[notify(self._label(str(self.value)))])
+        self.value = key
+        return update_with(self, extra_ops=[notify(said)] if said else None)

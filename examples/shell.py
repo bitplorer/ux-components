@@ -42,7 +42,7 @@ def demo() -> None:
     print("go", app.dispatch("appshell.go", key="bag"))
     print("crumb", app.dispatch("crumbs.go", key="linen"))
     print("nav", app.dispatch("bottomnav.select", key="search"))
-    print("pop", app.dispatch("popover.toggle"))
+    print("pop", app.dispatch("popover.show"))
     print("over", app.dispatch("overflow.choose", key="duplicate"))
 
 

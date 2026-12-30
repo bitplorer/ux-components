@@ -26,7 +26,7 @@ def test_the_example_is_a_page_that_opens(tmp_path, monkeypatch):
     cookie, page = visit(asgi)
     assert "What's new" in unescape(page)
     assert "Linen and oak land Thursday." not in page
-    assert browser_post(asgi, cookie, "news.toggle").status_code == 200
+    assert browser_post(asgi, cookie, "news.show").status_code == 200
     assert "Linen and oak land Thursday." in visit(asgi, cookie)[1]
 
 

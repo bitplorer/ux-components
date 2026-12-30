@@ -1,153 +1,128 @@
-"""Drop-in sheet — edge panel. Same shape as a dialog, different placement.
+"""A panel at the right edge, over the page.
 
-Host seam: constructor slots or a subclass. ``render(slot=...)`` is for that render only.
-Accepted: ``title``, ``body`` (same type as the RefState attrs); ``shell``
-(bool; ``False`` renders only the interactive unit, no demo kicker/title/lede card).
-Instance attrs win over class consts.
-
-MorphState: ``open``. RefState: ``title``, ``body``, ``which``; only the
-app writes the first two. Caps: none on open/close. A11y: a modal ``<dialog>``, labelledby, Close has autofocus.
-Escape and the backdrop run ``close``, and so does swipe-right on Close /
-Done (OverlayEdge), not on the root.
+``open_sheet`` opens it, for the thing named by ``which``.
+State, for each visitor: ``open``, and ``which``, what ``open_sheet`` got. Caps: none.
+A11y (APG Dialog): a modal ``<dialog>`` named by its title. The focus starts on the closing button.
+Escape, a click on the backdrop and a swipe to the right on that button run ``close``, and the focus
+goes back to the button that opened it, by its ``id``: give a button of your own one.
 """
 
-from __future__ import annotations
+from collections.abc import Callable, Mapping
+from inspect import isroutine
 
-from ux_components.overlay import overlay as overlay_chrome
-
-from ux_compose.component import Component
-from ux_compose.arrange import arrange_slots, wrap_in_card
+from ux_components.overlay import overlay
 from ux_compose import (
+    Component,
+    Content,
     MorphState,
-    RefState,
     action,
     bind,
-    update_with,
     button,
     dialog,
     div,
     h2,
-    p,
-    span,
+    update_with,
 )
 
 
 class Sheet(Component):
-    """Panel from the right. Presence is MorphState. Resting card stays in flow."""
-
-    id = "sheet"
-    _SEAMS = {'title': 'title', 'body': 'body'}
-
-    class_card = (
-        "[grid-area:card] self-start mx-auto flex w-full min-w-0 max-w-xl flex-col gap-4 "
-        "rounded-3xl border border-stone-200 bg-white p-6 text-stone-900 shadow-sm"
-    )
-    class_kicker = "text-xs font-medium uppercase tracking-widest text-stone-400"
-    class_title = "m-0 font-serif text-2xl font-semibold tracking-tight"
-    class_lede = "m-0 text-sm leading-relaxed text-stone-500"
-    class_btn_primary = (
-        "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
-        "border-0 bg-stone-800 px-5 text-sm font-medium text-stone-50 hover:bg-stone-700"
-    )
-    class_btn_ghost = (
-        "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
-        "border border-stone-200 bg-white px-5 text-sm font-medium text-stone-900 "
-        "hover:bg-stone-100"
-    )
-    class_panel = (
-        "fixed inset-y-0 left-auto right-0 z-50 m-0 h-dvh max-h-none w-[min(22rem,calc(100vw-1.25rem))] "
-        "touch-pan-y select-none flex-col gap-3 border-0 border-l border-stone-200 bg-white px-6 py-7 "
-        "text-stone-900 shadow-xl open:flex backdrop:bg-stone-900/40"
-    )
-    class_head = "flex items-start justify-between gap-4"
-
     open = MorphState(False)
-    title = RefState("Filters")
-    body = RefState("Narrow the catalog. Closing morphs the panel away.")
-    which = RefState("filters")
+    which = MorphState("")
 
-    def content(self):
-        """Host seam. A component or tags to stand here instead of ``body``: docs/guides/UI.md of ux-compose."""
-        return None
+    def __init__(
+        self,
+        title: Content | Callable[[str], Content] = "Title",
+        body: Content | Callable[[str], Content] = "Text",
+        trigger: Content = "Open",
+        close_label: Content = "Close",
+        *,
+        id: str = "",
+        class_name: str = "",
+        class_panel: str = (
+            "fixed inset-y-0 left-auto right-0 z-50 m-0 h-dvh max-h-none w-[min(22rem,calc(100vw-1.25rem))] "
+            "touch-pan-y flex-col gap-3 overflow-y-auto border-0 border-l border-stone-200 bg-white px-6 py-7 "
+            "text-stone-900 shadow-xl open:flex backdrop:bg-stone-900/40"
+        ),
+        class_head: str = "flex items-start justify-between gap-4",
+        class_title: str = "m-0 font-serif text-2xl font-semibold tracking-tight",
+        class_body: str = "text-sm leading-relaxed text-stone-600",
+        class_button: str = (
+            "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
+            "border border-stone-200 bg-white px-5 text-sm font-medium text-stone-900 hover:bg-stone-100"
+        ),
+        attrs: Mapping[str, object] | None = None,
+    ) -> None:
+        """``title`` and ``body`` may be a function: it gets ``which`` at each paint, and gives what to show.
+        ``which`` comes from the visitor's request, so check there what this visitor may see, and give a text for
+        one that is gone: the panel needs a paint to be closed.
+
+        ``trigger=""``: no button of its own. The page has one, with ``bind(filters.open_sheet, which=...)``
+        for ``filters = Sheet(id="filters", ...)``, the object that was added to the app.
+        """
+        super().__init__(id=id)
+        self.title = title
+        self.body = body
+        self.trigger = trigger
+        self.close_label = close_label
+        self.class_name = class_name
+        self.class_panel = class_panel
+        self.class_head = class_head
+        self.class_title = class_title
+        self.class_body = class_body
+        self.class_button = class_button
+        self.attrs = attrs or {}
 
     def _chrome(self):
-        return overlay_chrome(self.id, kind="sheet")
+        return overlay(self.id, kind="sheet")
 
-    def render(self, *, shell=None, **slots):
-        arrange_slots(self, seams=getattr(self, '_SEAMS', {}), shell=shell, **slots)
-        is_open = bool(self.open)
-        ch = self._chrome()
-        layer = []
-        if is_open:
-            title_id = f"{self.id}-title"
-            content = self.content()
-            layer = [
-                dialog(
-                    div(
-                        span("Panel", className=self.class_kicker),
-                        button(
-                            "Close",
-                            type="button",
-                            id=ch.dismiss_id,
-                            className=self.class_btn_ghost,
-                            autofocus=True,
-                            data_channel_on=ch.swipe_on_dismiss(),
-                            **bind(self.close),
-                        ),
-                        className=self.class_head,
-                    ),
-                    h2(
-                        str(self.title or "Filters"),
-                        className=self.class_title,
-                        id=title_id,
-                    ),
-                    *([
-                        p(str(self.body or ""), className=self.class_lede + " flex-1"),
-                        button(
-                            "Done",
-                            type="button",
-                            id=f"{self.id}-done",
-                            className=self.class_btn_primary + " mt-auto",
-                            data_channel_on=ch.swipe_on_dismiss(),
-                            **bind(self.close),
-                        ),
-                    ] if content is None else [content]),
-                    className=self.class_panel,
-                    aria_labelledby=title_id,
-                    **ch.modal_attrs(),
-                ),
-            ]
-        return wrap_in_card(self,
-            p(
-                "A sheet is a dialog that arrives from the side. Swipe right on Close to dismiss.",
-                className=self.class_lede,
-            ),
+    def _shown(self, content: Content | Callable[[str], Content]) -> Content:
+        return content(self.which) if isroutine(content) else content
+
+    def render(self):
+        return div(
             button(
-                "Open filters",
-                type="button",
-                id=f"{self.id}-open",
-                className=self.class_btn_primary,
-                **bind(self.open_sheet, which="filters"),
-            ),
-            *layer,
+                self.trigger, type="button", id=f"{self.id}-open", className=self.class_button, **bind(self.open_sheet)
+            ) if self.trigger else "",
+            self._panel() if self.open else "",
             id=self.id,
-            className=self.class_card,
-            data_open="1" if is_open else "0",
+            className=self.class_name,
+            data_open="1" if self.open else "0",
             data_channel_id=self.id,
-            heading=(
-                span("Edge", className=self.class_kicker),
-                h2("Filters", className=self.class_title),
-            ),
+            **self.attrs,
         )
 
-    @action(caps=())
-    def open_sheet(self, which: str = "filters"):
+    def _panel(self):
+        edge, title_id = self._chrome(), f"{self.id}-title"
+        return dialog(
+            div(
+                h2(self._shown(self.title), id=title_id, className=self.class_title),
+                button(
+                    self.close_label,
+                    type="button",
+                    id=edge.dismiss_id,
+                    className=self.class_button,
+                    autofocus=True,
+                    data_channel_on=edge.swipe_on_dismiss(),
+                    **bind(self.close),
+                ),
+                className=self.class_head,
+            ),
+            div(self._shown(self.body), className=self.class_body),
+            className=self.class_panel,
+            aria_labelledby=title_id,
+            **edge.modal_attrs(),
+        )
+
+    @action
+    def open_sheet(self, which: str = ""):
+        if len(which) > 200:
+            return update_with(self)  # cut, it would name another thing
+        self.which = which
         self.open = True
-        self.which = which[:200] or "filters"  # cap per-visitor store
         return update_with(self, self._chrome().open_plan())
 
-    @action(caps=())
+    @action
     def close(self):
         self.open = False
+        self.which = ""
         return update_with(self)
-

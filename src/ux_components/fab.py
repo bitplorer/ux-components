@@ -1,116 +1,99 @@
-"""Drop-in FAB — floating action with an optional speed-dial menu.
+"""A round button in the corner of the window. It opens a few actions.
 
-Host seam: constructor slots or a subclass. ``render(slot=...)`` is for that render only.
-Accepted: ``actions`` (tuple[tuple[str, str], ...] — same type as ``ACTIONS``),
-``shell`` (bool; ``False`` is the FAB/menu only, no demo kicker/title/lede card).
-Subclass may still override ``ACTIONS`` / ``on_run(key)``; instance attrs win.
-Opening is public. Style: edit the ``class_*`` Tailwind strings. No companion CSS.
-
-MorphState: ``open``, ``value``. Caps: none. A11y: trigger ``aria-haspopup=menu``
-``aria-expanded`` ``aria-controls`` the menu id ``{id}-menu``. The menu stays
-in the tree with ``hidden`` when closed (honest APG — not omitted). Menu
-``role=menu`` / ``menuitem``. Escape or a click outside closes it. Not Cta (page ask) and not
-NavMenu (destination list).
+State: ``open``, for each visitor. Caps: none.
+A11y (APG Menu Button): the button is named ``label`` and says if its menu is open. Tab goes from one
+item to the next. Escape or a click outside closes the menu.
 """
 
-from __future__ import annotations
+from collections.abc import Callable, Mapping, Sequence
 
-from ux_compose.component import Component
-from ux_compose.arrange import arrange_slots, wrap_in_card
-from ux_compose.arrange import build_heading
-from ux_compose import (
-    MorphState,
-    action,
-    bind,
-    notify,
-    update_with,
-    button,
-    div,
-)
+from ux_compose import Component, Content, MorphState, action, bind, button, div, notify, update_with
 
 
 class Fab(Component):
-    """A round verb in the corner. The last run key is MorphState."""
-
-    id = "fab"
-    _SEAMS = {"actions": "ACTIONS"}
-
-    class_card = (
-        "[grid-area:card] self-start relative mx-auto flex min-h-64 w-full max-w-xl flex-col "
-        "gap-4 overflow-hidden rounded-3xl border border-stone-200 bg-white p-6 text-stone-900 shadow-sm"
-    )
-    class_kicker = "text-xs font-medium uppercase tracking-widest text-stone-400"
-    class_title = "m-0 font-serif text-2xl font-semibold tracking-tight"
-    class_lede = "m-0 text-sm leading-relaxed text-stone-500"
-    class_fab = (
-        "absolute bottom-5 right-5 z-20 inline-flex h-14 w-14 cursor-pointer items-center "
-        "justify-center rounded-full border-0 bg-stone-900 text-lg text-stone-50 shadow-lg"
-    )
-    class_menu = (
-        "absolute bottom-20 right-5 z-30 flex flex-col gap-1 rounded-2xl border "
-        "border-stone-200 bg-white p-1.5 shadow-lg"
-    )
-    class_item = (
-        "flex min-h-11 cursor-pointer items-center rounded-xl border-0 bg-transparent "
-        "px-3.5 text-left text-sm hover:bg-stone-100"
-    )
-    class_unit = "relative min-h-20 w-full"
-
-    ACTIONS = (("note", "New note"), ("cut", "New cut"), ("invite", "Invite"))
-
     open = MorphState(False)
-    value = MorphState("")
 
-    def on_run(self, key: str) -> str:
-        return key
+    def __init__(
+        self,
+        items: Sequence[tuple[str, Content]] = (("one", "One"), ("two", "Two")),
+        trigger: Content = "+",
+        label: str = "Actions",
+        on_run: Callable[[str], str | None] | None = None,
+        *,
+        id: str = "",
+        class_name: str = "fixed bottom-5 right-5 z-40 text-stone-900",
+        class_trigger: str = (
+            "inline-flex h-14 w-14 cursor-pointer items-center justify-center rounded-full border-0 "
+            "bg-stone-900 text-lg text-stone-50 shadow-lg aria-expanded:rotate-45"
+        ),
+        class_menu: str = (
+            "absolute bottom-[calc(100%+0.5rem)] right-0 z-30 flex w-max flex-col gap-1 rounded-2xl border "
+            "border-stone-200 bg-white p-1.5 shadow-lg"
+        ),
+        class_item: str = (
+            "flex min-h-11 cursor-pointer items-center rounded-xl border-0 bg-transparent "
+            "px-3.5 text-left text-sm hover:bg-stone-100"
+        ),
+        attrs: Mapping[str, object] | None = None,
+    ) -> None:
+        """``items``: (key, what the item shows). ``trigger``: what stands on the round button, such as an icon.
 
-    def render(self, *, shell=None, **slots):
-        arrange_slots(self, seams=getattr(self, '_SEAMS', {}), shell=shell, **slots)
-        is_open = bool(self.open)
-        menu_id = f"{self.id}-menu"
+        ``on_run(key)`` does the work, with a key of ``items``. It needs no Cap, so check there what this
+        visitor may do. A text that it returns is shown as a notice.
+        """
+        super().__init__(id=id)
+        self.items = items
+        self.trigger = trigger
+        self.label = label
+        self.on_run = on_run
+        self.class_name = class_name
+        self.class_trigger = class_trigger
+        self.class_menu = class_menu
+        self.class_item = class_item
+        self.attrs = attrs or {}
+
+    def render(self):
+        trigger_id, menu_id = f"{self.id}-trigger", f"{self.id}-menu"
         rows = [
-            button(lab, type="button", role="menuitem", className=self.class_item, **bind(self.run, key=key))
-            for key, lab in self.ACTIONS
+            button(shown, type="button", role="menuitem", className=self.class_item, **bind(self.run, key=key))
+            for key, shown in self.items
         ]
-        menu_attrs = {
-            "id": menu_id,
-            "data_channel_popover": f"{self.id}-trigger",
-            "className": self.class_menu,
-            "role": "menu",
-            "aria_label": "Create",
-        }
-        if not is_open:
-            menu_attrs["hidden"] = True
-        menu = div(*rows, **menu_attrs)
-        return wrap_in_card(self,
-            menu,
+        return div(
             button(
-                "+" if not is_open else "×",
+                self.trigger,
                 type="button",
-                id=f"{self.id}-trigger",
-                className=self.class_fab,
+                id=trigger_id,
+                className=self.class_trigger,
+                aria_label=self.label,
                 aria_haspopup="menu",
-                aria_expanded="true" if is_open else "false",
+                aria_expanded="true" if self.open else "false",
                 aria_controls=menu_id,
-                aria_label="Create",
-                **bind(self.toggle),
+                **bind(self.show, on=not self.open),
             ),
-            heading=build_heading("Make", "A new thing", "The round button is the verb. Opening is public.", owner=self),
+            div(
+                *rows,
+                id=menu_id,
+                className=self.class_menu,
+                role="menu",
+                aria_label=self.label,
+                data_channel_popover=trigger_id,
+            ) if self.open else "",
             id=self.id,
-            className=self.class_card,
-            data_open="1" if is_open else "0",
-            data_value=str(self.value or ""),
+            className=self.class_name,
+            **self.attrs,
         )
 
-    @action(caps=())
-    def toggle(self):
-        self.open = not bool(self.open)
+    @action
+    def show(self, on: bool = True):
+        self.open = on
         return update_with(self)
 
-    @action(caps=())
+    @action
     def run(self, key: str = ""):
-        keys = {k for k, _ in self.ACTIONS}
-        if key in keys:
-            self.value = key
+        if not self.open or key not in {known for known, _ in self.items}:
+            return update_with(self)  # this page still has it open
+        if self.on_run is None:
+            return notify("Not set up yet, so nothing was done.")
+        said = self.on_run(key)
         self.open = False
-        return update_with(self, extra_ops=[notify(self.on_run(str(self.value)))])
+        return notify(said) if said else None
