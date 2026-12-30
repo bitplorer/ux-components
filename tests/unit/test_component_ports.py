@@ -9,8 +9,9 @@ components/ is canonical and examples/ import every class from it.
 from __future__ import annotations
 
 import ast
-import importlib.util
+import importlib
 import sys
+import types
 from pathlib import Path
 
 import pytest
@@ -69,7 +70,7 @@ def test_example_is_in_kit_catalog(name):
 
 
 @pytest.mark.parametrize("name", PORTS)
-def test_add_copies_runnable_port(name, tmp_path):
+def test_add_copies_runnable_port(name, tmp_path, monkeypatch):
     slug = name.lower()
     assert slug in PORT_ROWS, f"{name} has no component home"
     root = _fake_app(tmp_path)
@@ -77,9 +78,11 @@ def test_add_copies_runnable_port(name, tmp_path):
     text = written["py"].read_text(encoding="utf-8")
     ast.parse(text)
     assert "examples" not in text
-    spec = importlib.util.spec_from_file_location(f"port_{slug}", written["py"])
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
+    # A package, as in an app: the copy imports the helpers next to it (``from .radios import radios``).
+    package = types.ModuleType(f"port_{slug}")
+    package.__path__ = [str(written["py"].parent)]
+    monkeypatch.setitem(sys.modules, package.__name__, package)
+    mod = importlib.import_module(f"port_{slug}.{slug}")
     html = getattr(mod, name)().__render__()
     assert html.strip()
 
