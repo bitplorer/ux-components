@@ -63,7 +63,7 @@ def login_origin(request):
 
     @asgi.get("/password")
     def password():
-        return HTMLResponse(_page(app.behavior.get("password")))
+        return HTMLResponse(_page(app.behavior.get("passwordfield")))
 
     async def _with_channel(scope, receive, send):
         # use_channel sets the live channel on this context. The request
@@ -164,7 +164,7 @@ def test_a_refused_sign_in_keeps_the_typed_text_and_the_focus(chrome, login_orig
     }
 
 
-@pytest.mark.parametrize("path, field", [("", "login-field-password"), ("password", "password-secret")])
+@pytest.mark.parametrize("path, field", [("", "login-field-password"), ("password", "passwordfield-password")])
 def test_show_and_hide_the_typed_password_in_the_browser_alone(chrome, login_origin, path, field):
     chrome.new_visitor()
     chrome.goto(login_origin["origin"] + path)

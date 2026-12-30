@@ -1,4 +1,5 @@
 from tests.component_inputs import check_inputs
+from tests.visitor_flow import boot, browser_post, visit
 from ux_components.shopview import ShopView
 from ux_compose import App
 from ux_compose.wire.caps import ops_to_wire
@@ -42,3 +43,10 @@ def test_an_unknown_key_or_the_open_one_only_paints():
     for key in ("one", "unknown"):
         assert [op["op"] for op in ops_to_wire(app.dispatch("shopview.show", key=key))] == ["morph"]
     assert mine.value == "one"
+
+def test_what_is_open_is_of_one_visitor():
+    _app, asgi, _ = boot(ShopView(body=lambda key: f"About {key}"))
+    ann, _page = visit(asgi)
+    assert browser_post(asgi, ann, "shopview.show", {"key": "two"}).status_code == 200
+    assert "About two" in visit(asgi, ann)[1]  # also after a reload
+    assert "About" not in visit(asgi)[1]

@@ -49,13 +49,20 @@ class Letter(Newsletter):
         super().__init__(on_subscribe=lambda email: None)
 
 
+class Room(Chat):
+    id = "chat"
+
+    def __init__(self):
+        super().__init__(on_send=lambda text: None)
+
+
 _KITS = (
     ("login", Gate, None),
     ("newsletter", Letter, None),
     ("otp", Code, None),
-    ("combobox", Combobox, None),
-    ("command", Command, "command.open_pal"),
-    ("chat", Chat, None),
+    ("combobox", Combobox, "combobox.show"),
+    ("command", Command, "command.show"),
+    ("chat", Room, None),
     ("tagsinput", TagsInput, None),
     ("searchbar", SearchBar, None),
     ("filterbar", FilterBar, None),
@@ -65,16 +72,15 @@ _KITS = (
 )
 # Form fields an action writes into public state. Anything else is not stored.
 _KEEPS = {
-    ("combobox", "type_query"): frozenset({"q"}),
-    ("command", "type_query"): frozenset({"q"}),
-    ("chat", "send"): frozenset({"text"}),
+    ("combobox", "search"): frozenset({"q"}),
+    ("command", "search"): frozenset({"q"}),
     ("tagsinput", "add"): frozenset({"tag"}),
     ("tagsinput", "set_field"): frozenset({"tag"}),
     ("searchbar", "search"): frozenset({"q"}),
     ("filterbar", "search"): frozenset({"q"}),
     ("colorpicker", "choose"): frozenset({"key"}),
     ("spinbutton", "set_value"): frozenset({"value"}),
-    ("typeahead", "query_hits"): frozenset({"q"}),
+    ("typeahead", "search"): frozenset({"q"}),
 }
 _NEVER_KEPT = frozenset({"password", "code"})
 

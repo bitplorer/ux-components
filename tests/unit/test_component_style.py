@@ -119,6 +119,16 @@ def test_it_paints_without_an_input_and_takes_an_id(stem):
 
 
 @each
+def test_a_field_that_keeps_its_text_is_in_a_form_with_an_id(stem):
+    """Without the id Channel only warns, and the text that was typed is gone."""
+    component = _class(stem)()
+    if getattr(component, "open", None) is False:
+        component.open = True
+    for form in re.findall(r"<form\b.*?</form>", component.__render__(), re.S):
+        assert "data-ux-keep-value" not in form or re.match(r'<form[^>]*\sid="', form)
+
+
+@each
 def test_a_wrong_name_and_a_render_input_fail(stem):
     cls = _class(stem)
     with pytest.raises(TypeError, match="unexpected keyword argument 'itmes'"):
@@ -138,9 +148,11 @@ def test_it_has_a_test_of_its_own_that_checks_all_inputs(stem):
 
 # What a visitor types where neither "zz" nor the value of the page gets as far as ``on_...``.
 TYPED = {
+    "checkoutflow": {"name": "Ada", "email": "ada@example.com", "street": "1 High Street", "postcode": "0150", "city": "Oslo", "country": "Norway"},
     "login": {"name": "Ada", "email": "ada@example.com", "password": "analytical 1"},
     "newsletter": {"email": "ada@example.com"},
     "otp": {"code": "123456"},
+    "passwordfield": {"password": "analytical 1"},
     "slider": {"value": 7},
 }
 
@@ -243,7 +255,10 @@ def test_what_the_app_refuses_is_not_kept(stem):
         return app, component, got
 
     closed = getattr(_heard(stem)[1], "open", None) is False
-    for first in [None, *["open"][:closed], *_buttons(_heard(stem)[1], all=True)]:
+    buttons = [*_buttons(_heard(stem)[1], all=True)]
+    filled = [(action, {name: value or TYPED.get(stem, {}).get(name, "zz") for name, value in given.items()})
+              for action, given in buttons if "" in given.values()]
+    for first in [None, *["open"][:closed], *buttons, *filled]:
         sent = [*_buttons(after(first)[1], all=True)]
         typed = [(action, {name: value or "zz" for name, value in given.items()}) for action, given in sent if "" in given.values()]
         typed += [(action, given | {name: value for name, value in TYPED.get(stem, {}).items() if name in given}) for action, given in sent]

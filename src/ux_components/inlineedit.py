@@ -1,65 +1,139 @@
-"""InlineEdit — InlineEdit
+"""A text that turns into a field when the visitor wants to change it.
 
-Ported from the ``systems`` example module (spec §4); this module is canonical and the example imports it.
+State, for each visitor: ``open``, if the field is there, and ``value``, the text. Caps: none.
+A11y: the button says which text it changes. The focus goes from it to the field, and back after Enter.
 """
-from __future__ import annotations
+
+from collections.abc import Callable, Mapping
 
 from ux_compose import (
     Component,
+    Content,
     MorphState,
+    ValidationError,
     action,
-    notify,
-    update_with,
-    div,
-    h2,
-    p,
-    header,
-    post_form,
+    bind,
     button,
-    control,
+    div,
+    input_,
+    label as label_,
+    notify,
+    post_form,
+    span,
+    update_with,
 )
 
-from ux_compose.author import act, field, mark_dirty
 
 class InlineEdit(Component):
-    id = "inline"
-    editing = MorphState(False)
-    text = MorphState("Work shirt", validate=lambda t: str(t)[:200])  # cap per-visitor store
-    dirty = MorphState("idle")
+    open = MorphState(False)
+    value = MorphState("")
+
+    def __init__(
+        self,
+        value: str = "Text",
+        label: str = "Title",
+        edit_label: str = "Edit",
+        submit_label: Content = "Save",
+        cancel_label: Content = "Cancel",
+        maximum: int = 200,
+        on_save: Callable[[str], str | None] | None = None,
+        *,
+        id: str = "",
+        class_name: str = "text-stone-900",
+        class_text: str = "flex items-center gap-3 text-sm",
+        class_form: str = (
+            "flex flex-col gap-2 [&_[role=alert]]:m-0 [&_[role=alert]]:text-xs [&_[role=alert]]:text-rose-700"
+        ),
+        class_label: str = "text-sm font-medium",
+        class_input: str = (
+            "min-h-11 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm "
+            "aria-[invalid=true]:border-rose-300"
+        ),
+        class_edit: str = "min-h-11 cursor-pointer border-0 bg-transparent px-2 text-sm font-medium underline",
+        class_button: str = (
+            "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
+            "border-0 bg-stone-800 px-5 text-sm font-medium text-stone-50"
+        ),
+        attrs: Mapping[str, object] | None = None,
+    ) -> None:
+        """``value``: the text at the start. ``label``: what this text is, for the field and for the button.
+
+        ``on_save(text)`` gets a text of 1 to ``maximum`` characters, and keeps it. It needs no Cap: check that this
+        visitor may change it. It refuses with ``ValidationError("...", fields={"text": "..."})``. A text that it
+        returns is shown as a notice.
+        """
+        super().__init__(id=id)
+        self.value = value
+        self.label = label
+        self.edit_label = edit_label
+        self.submit_label = submit_label
+        self.cancel_label = cancel_label
+        self.maximum = maximum
+        self.on_save = on_save
+        self.class_name = class_name
+        self.class_text = class_text
+        self.class_form = class_form
+        self.class_label = class_label
+        self.class_input = class_input
+        self.class_edit = class_edit
+        self.class_button = class_button
+        self.attrs = attrs or {}
+
+    def _field(self, field: str):
+        return (
+            post_form(
+                label_(self.label, className=self.class_label, html_for=field),
+                input_(
+                    type="text",
+                    name="text",
+                    id=field,
+                    value=self.value,
+                    maxlength=self.maximum,
+                    className=self.class_input,
+                ),
+                button(self.submit_label, type="submit", className=self.class_button, **bind(self.save)),
+                className=self.class_form,
+            ),
+            button(self.cancel_label, type="button", className=self.class_edit, **bind(self.show, on=False)),
+        )
 
     def render(self):
-        if self.editing:
-            body = post_form(
-                field("text", str(self.text or "")),
-                button("Save", type="submit", className="btn-primary", **control("inline.save")),
-                className="stack",
-            )
-        else:
-            body = div(
-                p(str(self.text or ""), className="lede"),
-                act("inline.edit", "Edit", kind="ghost"),
-            )
-        kids = (
-            header(
-                p("Pencil / contenteditable stand-in", className="kicker"),
-                h2("Inline edit", className="widget-title"),
+        field = f"{self.id}-text"  # of the field and of the button: this is how Channel moves the focus
+        return div(
+            *self._field(field) if self.open else (
+                div(
+                    span(self.value),
+                    button(
+                        self.edit_label,
+                        type="button",
+                        id=field,
+                        aria_label=f"{self.edit_label}: {self.label}",
+                        className=self.class_edit,
+                        **bind(self.show, on=True),
+                    ),
+                    className=self.class_text,
+                ),
             ),
-            body,
+            id=self.id,
+            className=self.class_name,
+            **self.attrs,
         )
-        return div(*kids, id=self.id, className="widget")
 
-    @action(caps=())
-    def edit(self):
-        self.editing = True
+    @action
+    def show(self, on: bool = True):
+        self.open = on
         return update_with(self)
 
-    @action(caps=())
+    @action
     def save(self, text: str = ""):
-        if text:
-            self.text = text
-        self.editing = False
-        mark_dirty(self)
-        return update_with(self, extra_ops=[notify("saved")])
-
-
-__all__ = ["InlineEdit"]
+        if not self.open:
+            return update_with(self)
+        text = text.strip()
+        if not 0 < len(text) <= self.maximum:
+            raise ValidationError("Not saved", fields={"text": f"Write 1 to {self.maximum} characters."})
+        if self.on_save is None:
+            raise ValidationError("Not set up yet, so nothing was saved.")
+        said = self.on_save(text)
+        self.value = text
+        self.open = False
+        return notify(said) if said else None

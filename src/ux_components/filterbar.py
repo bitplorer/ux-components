@@ -107,9 +107,11 @@ class FilterBar(Component):
                     value=self.query,
                     placeholder=self.placeholder,
                     maxlength=200,
+                    data_ux_keep_value="1",  # a text that was not sent yet, when a filter is chosen
                     className=self.class_input,
                 ),
                 button(self.submit_label, type="submit", className=self.class_button, **bind(self.search)),
+                id=f"{self.id}-form",  # Channel keeps a text only in a form with a name
                 className=self.class_form,
                 role="search",
             ),

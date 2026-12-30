@@ -1,7 +1,4 @@
-"""Hold must not leave the secret in the page.
-
-Hold never stores the secret and paints ``value=""``: the typed secret is
-gone from the DOM after it.
+"""A saved password must not stay in the page: the paint after it empties the field.
 
 The secret input sits under a real kit root that sets
 ``data-channel-id``: Dialog, and Sheet. The input does not carry
@@ -84,12 +81,12 @@ def _document(body: str) -> str:
 @pytest.fixture(scope="module", params=(False, True), ids=("strict-caps-off", "strict-caps-on"))
 def password_origin(request):
     app = App.boot(f"PasswordTyped{int(request.param)}", strict_caps=request.param)
-    app.add(PasswordField)
+    app.add(PasswordField(on_save=lambda password: None))
     app.add(Dialog)
     app.add(Sheet, Login, Desk, Side)
     asgi = FastAPI()
     app.use_channel(asgi_app=asgi)
-    inst = app.behavior.get("password")
+    inst = app.behavior.get("passwordfield")
     channel = app._channel
     shells = {
         name: str(app.behavior.get(name).render())
@@ -157,7 +154,7 @@ def _secret_input(chrome: Chrome) -> dict:
         chrome.evaluate(
             """
             (() => {
-              const input = document.querySelector('input[name="secret"]');
+              const input = document.querySelector('input[name="password"]');
               const host = input && input.closest("[data-channel-id]");
               return {
                 marked: !!(input && input.hasAttribute("data-ux-keep-value")),
@@ -172,7 +169,6 @@ def _secret_input(chrome: Chrome) -> dict:
 
 @pytest.mark.parametrize("parent", ["dialog", "sheet"])
 def test_hold_leaves_no_plain_text_secret(chrome, password_origin, parent):
-    # Nothing to reset: the secret is never stored; ``has_secret`` starts fresh per visitor.
     chrome.new_visitor()
     chrome.goto(password_origin["origin"] + f"?parent={parent}")
     placed = _secret_input(chrome)
@@ -180,13 +176,13 @@ def test_hold_leaves_no_plain_text_secret(chrome, password_origin, parent):
     assert placed["marked"] is False
     chrome.evaluate(
         f"""
-        const field = document.querySelector('input[name="secret"]');
+        const field = document.querySelector('input[name="password"]');
         field.focus();
         field.value = {json.dumps(_SECRET)};
         """
     )
-    chrome.evaluate('document.querySelector(\'[data-channel-action="password.set"]\').click()')
-    wait_for(chrome, "document.body.innerText.includes('••••••••')")
+    chrome.evaluate('document.querySelector(\'[data-channel-action="passwordfield.save"]\').click()')
+    wait_for(chrome, 'document.querySelector(\'input[name="password"]\').value === ""')
     after_hold = _plain_secret(chrome)
     assert _SECRET not in after_hold
     assert _secret_input(chrome)["marked"] is False

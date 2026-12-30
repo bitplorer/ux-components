@@ -1,137 +1,224 @@
-"""CheckoutFlow — Named steps (who / ship / pay / review). Payload in MorphState. Place is a Cap.
+"""The end of a shop: where the order goes, how it is sent, and the button that places it.
 
-Ported from the ``commerce_more`` example module (spec §4); this module is canonical and the example imports it.
+State, for each visitor: ``address``, ``changing``, if the visitor writes another one, ``way``, the key of the delivery,
+and ``done``. Caps: ``orders.place`` on ``place``.
+A11y: each field has its label and tells the browser what it is for. What is refused is said at the field.
 """
-from __future__ import annotations
+
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import astuple, dataclass
+from inspect import isroutine
 
 from ux_compose import (
     Component,
+    Content,
     MorphState,
     action,
-    notify,
-    update_with,
+    bind,
+    button,
     div,
     h2,
+    input_,
+    label as label_,
+    notify,
     p,
-    header,
     post_form,
-    button,
-    control,
+    update_with,
 )
+from ux_valio import EmailValidator, StringValidator
+from ux_components.radios import radios
 
-from ux_compose.author import act, field, mark_dirty
 
-CATALOG = {
-    "linen": ("Work shirt", 48),
-    "oak": ("Serving board", 72),
-    "wool": ("Throw", 96),
-    "clay": ("Pourer", 38),
-}
+@dataclass(repr=False)  # a log must not show where somebody lives
+class Address:
+    name: str = StringValidator(pattern=r"\s*\S", max_length=200, message="Enter a name.")
+    email: str = EmailValidator()
+    street: str = StringValidator(pattern=r"\s*\S", max_length=200, message="Enter a street and a number.")
+    postcode: str = StringValidator(pattern=r"\s*\S", max_length=20, message="Enter a postal code.")
+    city: str = StringValidator(pattern=r"\s*\S", max_length=100, message="Enter a city.")
+    country: str = StringValidator(pattern=r"\s*\S", max_length=100, message="Enter a country.")
+
+
+# What a browser knows about each field of ``Address``.
+KNOWN_AS = ("name", "email", "address-line1", "postal-code", "address-level2", "country-name")
+
 
 class CheckoutFlow(Component):
-    """Named steps (who / ship / pay / review). Payload in MorphState. Place is a Cap.
+    address = MorphState(())
+    changing = MorphState(False)
+    way = MorphState("")
+    done = MorphState(False)
 
-    Same shape as the wizard — specialized so a storefront can copy it whole.
-    """
+    def __init__(
+        self,
+        items: Sequence[tuple[str, Content]] = (("post", "By post"), ("shop", "I collect it")),
+        summary: Content | Callable[[], Content] = "",
+        title: Content = "Where should it go?",
+        name_label: Content = "Name",
+        email_label: Content = "Email",
+        street_label: Content = "Street and number",
+        postcode_label: Content = "Postal code",
+        city_label: Content = "City",
+        country_label: Content = "Country",
+        next_label: Content = "Continue",
+        review_title: Content = "Your order",
+        change_label: Content = "Change the address",
+        items_label: str = "Delivery",
+        submit_label: Content = "Place the order",
+        finished: Content = "Thank you for your order",
+        on_place: Callable[[Address, str], str | None] | None = None,
+        *,
+        id: str = "",
+        class_name: str = "flex w-full flex-col gap-4 text-stone-900",
+        class_title: str = "m-0 font-serif text-2xl font-semibold tracking-tight",
+        class_form: str = (
+            "flex flex-col gap-4 [&_[role=alert]]:m-0 [&_[role=alert]]:text-xs [&_[role=alert]]:text-rose-700"
+        ),
+        class_field: str = "flex flex-col gap-1.5",
+        class_label: str = "text-sm font-medium",
+        class_input: str = (
+            "min-h-11 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm "
+            "aria-[invalid=true]:border-rose-300"
+        ),
+        class_address: str = "rounded-2xl bg-stone-50 px-5 py-4 text-sm leading-relaxed [&>p]:m-0",
+        class_items: str = "flex flex-wrap gap-2",
+        class_item: str = (
+            "inline-flex min-h-11 cursor-pointer items-center rounded-full border border-stone-200 bg-stone-50 px-4 "
+            "text-sm font-medium has-checked:bg-stone-900 has-checked:text-stone-50 has-focus-visible:outline-2 "
+            "has-focus-visible:outline-offset-2 has-focus-visible:outline-stone-900"
+        ),
+        class_change: str = "min-h-11 cursor-pointer self-start border-0 bg-transparent px-0 text-sm underline",
+        class_button: str = (
+            "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
+            "border-0 bg-stone-800 px-5 text-sm font-medium text-stone-50"
+        ),
+        attrs: Mapping[str, object] | None = None,
+    ) -> None:
+        """``items``: (key, what is shown), the ways to send it. The first one counts until the visitor chooses.
+        ``summary``: what is ordered and what it costs, or a function that gives it at each paint, for this visitor.
 
-    id = "checkout"
-    step = MorphState("who")
-    name = MorphState("", validate=lambda n: str(n)[:200])  # cap per-visitor store
-    ship = MorphState("house")
-    pay = MorphState("cap")
-    dirty = MorphState("idle")
-    STEPS = ("who", "ship", "pay", "review")
+        ``on_place(address, key)`` makes the order, once. ``address`` has the checked fields of ``Address``, ``key``
+        is the way to send it. It needs the Cap ``orders.place``, and takes the price from the data of the app. Nothing
+        is paid here: start that in ``on_place``. It refuses with a ``ValidationError``. A text that it returns is
+        shown as a notice.
+        """
+        super().__init__(id=id)
+        self.items = items
+        self.summary = summary
+        self.title = title
+        self.name_label = name_label
+        self.email_label = email_label
+        self.street_label = street_label
+        self.postcode_label = postcode_label
+        self.city_label = city_label
+        self.country_label = country_label
+        self.next_label = next_label
+        self.review_title = review_title
+        self.change_label = change_label
+        self.items_label = items_label
+        self.submit_label = submit_label
+        self.finished = finished
+        self.on_place = on_place
+        self.class_name = class_name
+        self.class_title = class_title
+        self.class_form = class_form
+        self.class_field = class_field
+        self.class_label = class_label
+        self.class_input = class_input
+        self.class_address = class_address
+        self.class_items = class_items
+        self.class_item = class_item
+        self.class_change = class_change
+        self.class_button = class_button
+        self.attrs = attrs or {}
+
+    def _way(self) -> str:
+        keys = [key for key, _ in self.items]
+        return self.way if self.way in keys else keys[0]
+
+    def _field(self, name: str, known_as: str, value: str):
+        id = f"{self.id}-field-{name}"
+        return div(
+            label_(getattr(self, f"{name}_label"), className=self.class_label, html_for=id),
+            input_(
+                type="email" if name == "email" else "text",
+                name=name,
+                id=id,
+                value=value,
+                autocomplete=known_as,
+                className=self.class_input,
+            ),
+            className=self.class_field,
+        )
+
+    def _write(self):
+        names = Address.__dataclass_fields__
+        return (
+            h2(self.title, className=self.class_title),
+            post_form(
+                *map(self._field, names, KNOWN_AS, self.address or [""] * len(names)),
+                button(self.next_label, type="submit", className=self.class_button, **bind(self.save)),
+                className=self.class_form,
+            ),
+        )
+
+    def _review(self):
+        way = self._way()
+        return (
+            h2(self.review_title, className=self.class_title),
+            div(self.summary() if isroutine(self.summary) else self.summary),
+            div(*map(p, self.address), className=self.class_address),
+            button(self.change_label, type="button", className=self.class_change, **bind(self.change)),
+            div(
+                radios(
+                    self.id,
+                    self.choose,
+                    [(key, shown, None) for key, shown in self.items],
+                    way,
+                    self.class_item,
+                    self.items_label,
+                ),
+                className=self.class_items,
+                role="radiogroup",
+                aria_label=self.items_label,
+            ),
+            button(self.submit_label, type="button", className=self.class_button, **bind(self.place, key=way)),
+        )
 
     def render(self):
-        step = str(self.step or "who")
-        body = []
-        if step == "who":
-            body = [
-                p("Who is this for?", className="lede"),
-                post_form(
-                    field("name", str(self.name or ""), placeholder="Name"),
-                    button("Continue", type="submit", className="btn-primary", **control("checkout.next")),
-                    className="stack",
-                ),
-
-            ]
-        elif step == "ship":
-            body = [
-                p(f"Hello {self.name or 'friend'}. Where should it sit?", className="lede"),
-                div(
-                    act("checkout.set_ship", "The house", kind="primary" if self.ship == "house" else "ghost", key="house"),
-                    act("checkout.set_ship", "The studio", kind="primary" if self.ship == "studio" else "ghost", key="studio"),
-                    className="seg",
-                ),
-                act("checkout.next", "Continue", kind="primary"),
-                act("checkout.back", "Back", kind="text"),
-            ]
-        elif step == "pay":
-            body = [
-                p("Payment is a named method. The charge itself is the Cap on Place.", className="lede"),
-                div(
-                    act("checkout.set_pay", "Minted Cap", kind="primary" if self.pay == "cap" else "ghost", key="cap"),
-                    act("checkout.set_pay", "On account", kind="primary" if self.pay == "account" else "ghost", key="account"),
-                    className="seg",
-                ),
-                act("checkout.next", "Review", kind="primary"),
-                act("checkout.back", "Back", kind="text"),
-            ]
+        if self.done:
+            inside = [p(self.finished, role="status")]
         else:
-            body = [
-                p(
-                    f"{self.name or 'Friend'} · ship {self.ship} · pay {self.pay}. "
-                    "Placing spends orders.place.",
-                    className="lede",
-                ),
-                act("checkout.place", "Place order (Cap)", kind="primary"),
-                act("checkout.back", "Back", kind="text"),
-            ]
-        kids = (
-            header(
-                p(f"Step {step} · names not ints", className="kicker"),
-                h2("Checkout", className="widget-title"),
-            ),
-            p(" · ".join(self.STEPS), className="muted"),
-            *body,
-        )
-        return div(*kids, id=self.id, className="widget", data_step=step)
+            inside = self._write() if self.changing or not self.address else self._review()
+        return div(*inside, id=self.id, className=self.class_name, **self.attrs)
 
-    @action(caps=())
-    def next(self, name: str = ""):
-        if name:
-            self.name = name
-        order = list(self.STEPS)
-        i = order.index(self.step) if self.step in order else 0
-        if self.step == "who" and not str(self.name or "").strip():
-            return update_with(self, extra_ops=[notify("name required")])
-        self.step = order[min(i + 1, len(order) - 1)]
-        mark_dirty(self)
+    @action
+    def save(self, form: Address):
+        if not self.done:
+            self.address = astuple(form)
+            self.changing = False
         return update_with(self)
 
-    @action(caps=())
-    def back(self):
-        order = list(self.STEPS)
-        i = order.index(self.step) if self.step in order else 0
-        self.step = order[max(0, i - 1)]
+    @action
+    def change(self):
+        self.changing = True
         return update_with(self)
 
-    @action(caps=())
-    def set_ship(self, key: str = "house"):
-        self.ship = key if key in {"house", "studio"} else "house"
-        return update_with(self)
-
-    @action(caps=())
-    def set_pay(self, key: str = "cap"):
-        self.pay = key if key in {"cap", "account"} else "cap"
+    @action
+    def choose(self, key: str = ""):
+        if key in {known for known, _ in self.items}:
+            self.way = key
         return update_with(self)
 
     @action(caps=("orders.place",))
-    def place(self):
-        self.step = "who"
-        self.name = ""
-        mark_dirty(self)
-        return update_with(self, extra_ops=[notify("placed")])
-
-
-__all__ = ["CheckoutFlow"]
+    def place(self, key: str = ""):
+        if self.done:
+            return update_with(self)
+        if not self.address or self.changing or key != self._way():  # not what the page of this button showed
+            return update_with(self, extra_ops=[notify("This has changed, look again.")])
+        if self.on_place is None:
+            return notify("Not set up yet, so nothing was ordered.")
+        said = self.on_place(Address(*self.address), key)
+        self.done = True
+        self.address = ()  # the app has it now
+        return notify(said) if said else None

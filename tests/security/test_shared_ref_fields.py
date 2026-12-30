@@ -5,27 +5,18 @@ that a shared write by A is on B's page while A's own input is not.
 """
 from __future__ import annotations
 
-import pytest
-from ux_behavior import AuthorityError
-
-from tests.security.test_visitor_isolation import _CLIENT_A, _CLIENT_B, _as, _boot, _get, _html, _post
+from tests.security.test_visitor_isolation import _CLIENT_A, _CLIENT_B, _boot, _get, _html, _post
 from tests.visitor_flow import page_controls
 from ux_components.activityfeed import ActivityFeed
-from ux_components.chat import Chat
-from ux_components.comments import Comments
 from ux_components.kpistrip import KpiStrip
 from ux_components.login import Login
-from ux_compose.visitor import current_subject
 
 SHARED = {
     KpiStrip: ("bag", "held", "placed"),
     ActivityFeed: ("items",),
-    Comments: ("lines", "_seq"),
-    Chat: ("lines",),
 }
 PER_VISITOR = {
     Login: ("joining",),
-    Chat: ("draft",),
 }
 
 
@@ -41,28 +32,6 @@ def test_world_state_fields_are_shared():
 def test_a_visitors_own_fields_are_not_shared():
     wrong = [f"{cls.__name__}.{name}" for cls, names in PER_VISITOR.items() for name in names if _field(cls, name).shared]
     assert wrong == []
-
-
-def test_chat_room_is_shared_and_the_draft_is_not():
-    """A's sent line is on B's page. A's unsent draft is not on B's repaint."""
-    _app, asgi, inst = _boot(Chat, None)
-    send = next(c for c in page_controls(_get(asgi, _CLIENT_A).text) if c["action"] == "chat.send")
-    sent = _post(asgi, send, {"text": "zzshared-hello"}, _CLIENT_A)
-    assert sent.status_code == 200, sent.text
-    b_page = _get(asgi, _CLIENT_B).text
-    assert "Guest: zzshared-hello" in b_page  # neutral author, never "You"
-    assert "You:" not in b_page
-    assert "Guest: zzshared-hello" in inst.lines  # app-wide, readable with no visitor
-    assert "zzshared-hello" not in repr(vars(inst))  # in the store, so every worker has it
-
-    draft = next(c for c in page_controls(_get(asgi, _CLIENT_A).text) if c["action"] == "chat.set_field")
-    typed = _post(asgi, draft, {"text": "zzdraft-a"}, _CLIENT_A)
-    assert typed.status_code == 200, typed.text
-    b_draft = next(c for c in page_controls(_get(asgi, _CLIENT_B).text) if c["action"] == "chat.set_field")
-    b_typed = _post(asgi, b_draft, {"text": "zzdraft-b"}, _CLIENT_B)
-    assert b_typed.status_code == 200, b_typed.text
-    assert "zzdraft-a" not in b_typed.text
-    assert "zzdraft-a" not in repr(vars(inst))
 
 
 def _click(asgi, client, action, form=None, **sealed):
@@ -87,113 +56,10 @@ def test_activity_feed_end_is_the_same_for_every_reader():
     assert inst.has_more is False and inst.cursor == "end"
 
 
-def test_comments_moderation_is_off_unless_the_host_allows_it():
-    """By default no page paints "Hide last" and moderate refuses; the shared thread keeps its rows."""
-    _app, asgi, inst = _boot(Comments, None)
-    assert "comments.moderate" not in _get(asgi, _CLIENT_A).text
-
-    class Moderated(Comments):
-        id = "comments"
-        allow = True
-
-        def can_moderate(self):
-            return type(self).allow
-
-    _app, asgi, inst = _boot(Moderated, None)
-    before = tuple(inst.lines)
-    ctrl = next(c for c in page_controls(_get(asgi, _CLIENT_B).text) if c["action"] == "comments.moderate")
-    Moderated.allow = False  # the Cap was painted, but this visitor is no moderator
-    refused = _post(asgi, ctrl, {}, _CLIENT_B)
-    assert refused.status_code == 200, refused.text
-    assert "Only a moderator" in refused.text
-    assert tuple(inst.lines) == before
-    Moderated.allow = True
-    _click(asgi, _CLIENT_B, "comments.moderate")
-    assert tuple(inst.lines) == before[:-1]
-
-
 def test_shared_rows_are_clipped_and_bounded():
     """One visitor cannot grow every page: text is clipped and only the last rows stay."""
-    _app, asgi, chat = _boot(Chat, None)
-    _click(asgi, _CLIENT_A, "chat.send", {"text": "x" * 5000})
-    assert max(len(line) for line in chat.lines) <= len("Guest: ") + Chat.MAX_TEXT
-    for i in range(Chat.MAX_ROWS + 5):
-        chat.lines = [*chat.lines, f"row {i}"]  # shared: writable with no visitor
-    _click(asgi, _CLIENT_A, "chat.send", {"text": "zzlast"})
-    assert len(chat.lines) == Chat.MAX_ROWS
-    assert chat.lines[-1] == "Guest: zzlast"
-
-    _app, asgi, comments = _boot(Comments, None)
-    _click(asgi, _CLIENT_A, "comments.post", {"text": "y" * 5000})
-    assert comments.lines[-1]["who"] == "Guest"
-    assert len(comments.lines[-1]["text"]) == Comments.MAX_TEXT
-    comments.lines = tuple({"id": f"z{i}", "who": "Guest", "text": "t"} for i in range(Comments.MAX_ROWS))
-    _click(asgi, _CLIENT_A, "comments.post", {"text": "zzlast"})
-    assert len(comments.lines) == Comments.MAX_ROWS
-    assert comments.lines[-1]["text"] == "zzlast"
-
     _app, asgi, log = _boot(ActivityFeed, None)
     log.items = tuple(f"a{i}" for i in range(ActivityFeed.MAX_ROWS))
     _click(asgi, _CLIENT_A, "actfeed.more")
     assert len(log.items) == ActivityFeed.MAX_ROWS
     assert log.items[-1] in ActivityFeed.REST
-
-
-def test_a_comment_reply_is_clipped_with_its_prefix():
-    """The ``↳ `` reply prefix counts toward ``MAX_TEXT``."""
-    _app, asgi, comments = _boot(Comments, None)
-    _click(asgi, _CLIENT_A, "comments.reply", key="c1")
-    _click(asgi, _CLIENT_A, "comments.post", {"text": "r" * 5000})
-    assert comments.lines[-1]["text"].startswith("↳ ")
-    assert len(comments.lines[-1]["text"]) == Comments.MAX_TEXT
-
-
-def test_can_moderate_documents_the_page_get():
-    """The hook's docstring tells a host what it can read on the page GET, and to fail closed."""
-    doc = " ".join((Comments.can_moderate.__doc__ or "").split())
-    for needed in ("page GET", "current_user()", "not signed in", "False"):
-        assert needed in doc, needed
-
-
-def test_can_moderate_can_decide_from_the_visitor_on_page_get_and_action():
-    """``current_subject()`` is bound on the page GET and in ``moderate``, so a host check sees the same visitor.
-
-    The test compares an anonymous visitor id only to prove the binding; a host compares a logged-in identity.
-    """
-
-    class ByVisitor(Comments):
-        id = "comments"
-        moderator = None
-        SEEN = []
-
-        def can_moderate(self):
-            sub = current_subject()
-            self.SEEN.append(sub)
-            return sub is not None and sub == type(self).moderator
-
-    _app, asgi, inst = _boot(ByVisitor, None)
-    assert "comments.moderate" not in _get(asgi, _CLIENT_A).text  # fail-closed
-    ByVisitor.moderator = ByVisitor.SEEN[-1]
-    assert ByVisitor.moderator is not None
-    assert "comments.moderate" in _get(asgi, _CLIENT_A).text
-    assert "comments.moderate" not in _get(asgi, _CLIENT_B).text
-    before = tuple(inst.lines)
-    _click(asgi, _CLIENT_A, "comments.moderate")
-    assert tuple(inst.lines) == before[:-1]
-
-
-def test_a_visitor_cannot_post_the_house_reply_into_the_shared_room():
-    """``peer_done`` writes the shared room, so it needs ``chat.peer``: a visitor cannot run it."""
-    app, asgi, chat = _boot(Chat, None)
-    before = tuple(chat.lines)
-    with _as(app, _CLIENT_A), pytest.raises(AuthorityError):
-        app.dispatch("chat.peer_done")  # as the visitor, no Cap: public on main, refused with chat.peer
-    assert tuple(chat.lines) == before
-    page = _get(asgi, _CLIENT_A).text
-    assert "chat.peer_done" not in page
-    send = next(c for c in page_controls(page) if c["action"] == "chat.send")
-    before = tuple(chat.lines)
-    for cap in ("", send["cap"]):
-        r = _post(asgi, {"action": "chat.peer_done", "sealed": {}, "cap": cap}, {}, _CLIENT_A)
-        assert r.status_code == 401, r.text
-    assert tuple(chat.lines) == before

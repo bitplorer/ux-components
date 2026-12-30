@@ -8,7 +8,6 @@ from starlette.testclient import TestClient
 
 from tests import visitor_flow
 from tests.visitor_flow import ORIGIN, Forms
-from ux_components.coupon import Coupon
 from ux_components.login import Login
 from ux_components.newsletter import Newsletter
 from ux_components.otp import Otp
@@ -23,7 +22,6 @@ KITS = [
     (OtpGate, "otpgate.verify", {"code": "91827"}, {"code": "Checking codes is not set up yet."}, "91827"),
     (Newsletter, "newsletter.subscribe", {"email": "zz-typed"}, {"email": "Enter an e-mail address like name@example.com."}, None),
     (SignupForm, "signup.submit", {"email": "zz-typed"}, {"email": "Enter a valid email"}, None),
-    (Coupon, "coupon.check", {"code": "zz-typed"}, {"code": "Unknown code"}, None),
 ]
 
 

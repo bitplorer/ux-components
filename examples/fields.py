@@ -1,16 +1,16 @@
 """Form fields — the remaining 99% of inputs.
 
-Signup / wizard / typeahead live in ``forms.py``. This file is every other
+Signup / a form in steps / typeahead live in ``forms.py``. This file is every other
 control a product actually ships:
 
     radio / checkbox set     names in MorphState (per visitor)
-    combobox                 query MorphState + value MorphState
+    combobox                 open, query and value MorphState
     date                     named window MorphState; ISO string MorphState
     file drop                filenames MorphState (per visitor)
     slider                   value MorphState (per visitor)
     OTP                      posted digits, never stored; verify is a Cap
-    password reveal          in the browser alone; secret never stored
-    autosave                 unsaved MorphState; draft MorphState
+    password reveal          in the browser alone; password never stored
+    autosave                 the text of the app, saved after a pause
     limited note             length derived from MorphState text
 
 Channel's session plane refuses a ``Quantity``. Money and stock live in a
@@ -48,18 +48,18 @@ def demo() -> None:
         FileDrop,
         SliderField,
         OtpGate,
-        PasswordField,
-        Autosave,
-        LimitedNote,
+        PasswordField(on_save=lambda password: None),
+        Autosave(on_save=lambda text: None),
+        LimitedNote(on_save=lambda text: None),
     )
     print("finish", app.dispatch("choices.set_finish", key="wax"))
-    print("combo", app.dispatch("combobox.pick", key="Wool throw"))
+    print("combo", app.dispatch("combobox.choose", key="two"))
     print("date", app.dispatch("datefield.set_window", key="week"))
     print("file", app.dispatch("filedrop.add", name="linen.jpg"))
     print("slider", app.dispatch("slider.set", n="75"))
-    print("pass", app.dispatch("password.set", secret="held"))
-    print("auto", app.dispatch("autosave.type", text="draft"))
-    print("note", app.dispatch("limited.type", text="hello"))
+    print("pass", app.dispatch("passwordfield.save", password="held for the app"))
+    print("auto", app.dispatch("autosave.save", text="draft"))
+    print("note", app.dispatch("limitednote.save", text="hello"))
     strict = App.boot("Fields", strict_caps=True)
     strict.add(OtpGate)
     try:
