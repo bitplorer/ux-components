@@ -59,7 +59,7 @@ class ThemeSwitch(Component):
 
     def render(self):
         choices = [
-            (key, div(span(title, className=self.class_title), span(hint, className=self.class_hint), className="grid gap-1"), None)
+            (key, span(span(title, className=self.class_title), span(hint, className=self.class_hint), className="grid gap-1"), None)
             for key, title, hint in self.items
         ]
         return div(

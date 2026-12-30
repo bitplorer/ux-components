@@ -220,7 +220,7 @@ class Forms(HTMLParser):
         attrs = dict(attrs)
         if tag == "form":
             self.forms.append({"to": attrs.get("action"), "method": attrs.get("method"), "fields": {}})
-        elif tag == "input" and self.forms and attrs.get("name"):
+        elif tag == "input" and self.forms and attrs.get("name") and (attrs.get("type") != "radio" or "checked" in attrs):
             self.forms[-1]["fields"][attrs["name"]] = attrs.get("value", "")
 
     def of(self, name: str, **args) -> dict:
