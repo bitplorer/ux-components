@@ -1,6 +1,6 @@
 import pytest
 
-from tests.component_inputs import check_inputs
+from tests.component_inputs import check_inputs, page_of
 from tests.visitor_flow import boot, browser_post, visit
 from ux_components.otp import Otp
 from ux_compose import App, ValidationError
@@ -11,8 +11,17 @@ def _done(app, component):
 
 
 def test_inputs():
-    check_inputs(Otp, length=None, done=None, again_label=None, class_done=None)
-    check_inputs(Otp, _done, length=None, label=None, submit_label=None, class_form=None, class_label=None, class_input=None)
+    check_inputs(
+        Otp,
+        length=None,
+        done=None,
+        again_label=None,
+        class_done=None,
+        resend_label=lambda x: {"resend_label": x, "on_resend": str},
+        class_resend=lambda x: {"classes": {"resend": x}, "on_resend": str},
+    )
+    form = dict.fromkeys(("label", "submit_label", "resend_label", "class_form", "class_label", "class_input", "class_resend"))
+    check_inputs(Otp, _done, length=None, **form)
 
 
 def _otp(**inputs):
@@ -59,6 +68,20 @@ def test_the_app_refuses_in_its_own_words():
 
     app, _ = _otp(on_verify=on_verify)
     assert _refused(app, "123456") == "This code is too old."
+
+
+def test_a_new_code_is_sent_by_the_app_and_only_while_one_is_asked_for():
+    assert "otp.resend" not in page_of(Otp)
+    sent = []
+    app, otp = _otp(on_verify=lambda code: True, on_resend=lambda: sent.append("sent"))
+    assert "new code is on its way" in str(app.dispatch("otp.resend"))
+    app.dispatch("otp.verify", code="123456")
+    app.dispatch("otp.resend")
+    assert sent == ["sent"]
+    app, otp = _otp(on_resend=lambda: "Look at your phone")
+    assert "Look at your phone" in str(app.dispatch("otp.resend"))
+    app, otp = _otp()
+    assert "on its way" not in str(app.dispatch("otp.resend"))
 
 
 def test_another_code_can_be_entered_afterwards():
