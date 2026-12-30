@@ -16,8 +16,6 @@ from ux_components.comments import Comments
 from ux_components.kanban import Kanban
 from ux_components.kpistrip import KpiStrip
 from ux_components.login import Login
-from ux_components.notifycenter import NotifyCenter
-from ux_components.presence import Presence
 from ux_components.shelf import Shelf
 from ux_components.stockbadge import StockBadge
 from ux_compose.visitor import current_subject
@@ -25,7 +23,6 @@ from ux_compose.visitor import current_subject
 SHARED = {
     StockBadge: ("qty",),
     KpiStrip: ("bag", "held", "placed"),
-    Presence: ("peers",),
     ActivityFeed: ("items",),
     Comments: ("lines", "_seq"),
     Chat: ("lines",),
@@ -35,7 +32,6 @@ SHARED = {
 PER_VISITOR = {
     Login: ("email", "name"),
     Chat: ("draft",),
-    NotifyCenter: ("seen", "items"),  # one user's notifications
 }
 
 

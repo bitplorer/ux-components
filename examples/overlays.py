@@ -26,7 +26,7 @@ def demo() -> None:
     app.add(Toasts, Confirm, Lightbox, Palette, Banner)
     print("toast", app.dispatch("toasts.push", message="hi"))
     print("ask", app.dispatch("confirm.ask", id="oak-02"))
-    print("light", app.dispatch("lightbox.open_box"))
+    print("light", app.dispatch("lightbox.show", key="one"))
     strict = App.boot("Overlays", strict_caps=True)
     strict.add(Confirm)
     try:

@@ -56,18 +56,12 @@ stockbadge
 undosnack
 wishlist
 
-# Batch 7: rest
-consent
+# Open questions of batch 7: copyclip copies nothing, pages is what Feed and Pagination do, and motionbox and planes
+# only explain how ux-compose works
 copyclip
-lightbox
 motionbox
-notifycenter
 pages
 planes
-presence
-pullrefresh
-settings
-shortcuts
 
 # Batch 8: forms
 colorpicker

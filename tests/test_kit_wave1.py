@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from ux_compose import App, HAS_DOM
-from ux_components import ActionSheet, ContextMenu, PullRefresh, Typeahead
+from ux_components import ActionSheet, ContextMenu, Typeahead
 
 
 def _boot(*classes, **kwargs):
@@ -131,19 +131,3 @@ def test_typeahead_live_morphs_hits_not_field():
     assert "typeahead-hits" in blob
     assert "No pieces match" in blob
     assert 'name="q"' not in blob
-
-
-def test_pullrefresh_grows_then_catches():
-    app = _boot(PullRefresh, strict_caps=False)
-    html = _html(app, "pullrefresh")
-    assert "swipe.vertical" in html
-    assert "swipe.down" in html
-    inst = app.behavior.get("pullrefresh")
-    n0 = len(inst._rows())
-    app.dispatch("pullrefresh.refresh")
-    assert len(inst._rows()) == n0 + 1
-    for _ in range(8):
-        app.dispatch("pullrefresh.refresh")
-    assert str(inst.phase) == "caught"
-    html = _html(app, "pullrefresh")
-    assert "Caught up" in html

@@ -39,7 +39,6 @@ from ux_components.limitednote import LimitedNote
 from ux_components.login import Login
 from ux_components.multiselect import MultiSelect
 from ux_components.newsletter import Newsletter
-from ux_components.notifycenter import NotifyCenter
 from ux_components.optimisticlist import OptimisticList
 from ux_components.palette import Palette
 from ux_components.questionnaire import Questionnaire
@@ -48,7 +47,6 @@ from ux_components.search import Search
 from ux_components.searchbar import SearchBar
 from ux_components.shelf import Shelf
 from ux_components.shopview import ShopView
-from ux_components.shortcuts import Shortcuts
 from ux_components.slider import Slider
 from ux_components.signupform import SignupForm
 from ux_components.sliderfield import SliderField
@@ -136,7 +134,6 @@ CASES = [
      ("<span>sketch.png", _gone("<span>moodboard.pdf"))),
     (UndoSnack, [("undo.remove", {"sku": "oak"}, {})], "Removed oak."),
     (UndoSnack, [("undo.remove", {"sku": "oak"}, {}), ("undo.restore", {}, {})], _seq("undo-linen", "undo-wool", "undo-oak")),
-    (NotifyCenter, [("inbox.mark_read", {}, {})], 'data-unread="0"'),
     (SpinButton, [("spinbutton.inc", {}, {}), ("spinbutton.inc", {}, {})], 'aria-valuenow="4"'),
     (Slider, [("slider.set_value", {}, {"value": "73"})], 'aria-valuenow="73"'),
     (SliderField, [("slider.set", {"n": "75"}, {})], ">75%<"),
@@ -294,7 +291,7 @@ def test_an_over_long_email_is_refused_not_cut_down(component, stage, action, ex
 
 
 @pytest.mark.parametrize(
-    "component,action", [(Palette, "palette.type"), (Shelf, "shelf.set_query"), (Shortcuts, "shortcuts.type")]
+    "component,action", [(Palette, "palette.type"), (Shelf, "shelf.set_query")]
 )
 def test_a_sealed_query_is_capped_when_dispatched(component, action):
     """No input: ``q`` is sealed in the control's args, so only server code can pass a long one."""

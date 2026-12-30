@@ -47,15 +47,14 @@ def demo() -> None:
     print("cal", app.dispatch("calendar.choose", day="2026-08-21"))
     print("prog", app.dispatch("progress.bump"))
     print("copy", app.dispatch("copyclip.copy"))
-    print("set", app.dispatch("settings.set_density", key="compact"))
+    print("set", app.dispatch("settings.choose", setting="size", key="large"))
     print("off", app.dispatch("offline.flip"))
-    print("pre", app.dispatch("presence.set", key="away"))
+    print("pre", app.dispatch("presence.choose", key="away"))
     print("kpi", app.dispatch("kpi.tick_up"))
-    print("keys", app.dispatch("shortcuts.open_keys"))
     strict = App.boot("Ops", strict_caps=True)
     strict.add(Settings)
     try:
-        strict.dispatch("settings.wipe")
+        strict.dispatch("settings.reset")
         print("UNEXPECTED wipe")
     except Exception as exc:
         print("Cap Law wipe:", type(exc).__name__)

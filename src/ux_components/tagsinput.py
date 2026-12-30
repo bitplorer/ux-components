@@ -62,8 +62,8 @@ class TagsInput(Component):
     ) -> None:
         """``items``: the names each visitor starts with. ``max_items``: adding stops there.
 
-        ``on_change(items)`` gets the whole list after an add or a remove, which need no Cap. A text
-        that it returns is shown as a notice.
+        ``on_change(items)`` gets the new list and runs before an add or a remove is kept. These need no Cap. It
+        refuses with a ``ValidationError``. A text that it returns is shown as a notice.
         """
         super().__init__(id=id)
         self.items = items
