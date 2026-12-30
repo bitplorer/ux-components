@@ -85,9 +85,9 @@ class Toast(Component):
         )
 
     @action
-    def push(self, message: str = "", kind: str = "success"):
+    def push(self, message: str = "", kind: Literal["success", "info", "error"] = "success"):
         """Each press counts."""
-        if not message or kind not in ("success", "info", "error"):
+        if not message:
             return update_with(self)
         items = [*self.items, [str(self.count), message[:200], kind]]
         self.items = items[max(0, len(items) - self.max_items):]

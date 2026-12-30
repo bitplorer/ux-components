@@ -70,7 +70,9 @@ class FileUpload(Component):
         ``accept`` is only a help for the visitor, such as ``image/*``.
 
         ``items``: (key, name of the file), or a function that gives them at each paint, for this visitor. A third text
-        is the address of the file: its name is a link then, and the route there checks who may read it.
+        is the address of the file: its name is a link then, and the route there checks who may read it. A file of a
+        visitor can be a page with a script. So the route sends it as a download (``Content-Disposition: attachment``
+        and ``X-Content-Type-Options: nosniff``), or it comes from another domain.
         ``max_items``: with so many files the page shows ``full`` and not the field. Several can be sent at once, and
         from an old page too, so the route counts them itself.
 
@@ -113,8 +115,9 @@ class FileUpload(Component):
             )
             for key, name, *to in self._files()
         ]
+        left = None if self.max_items is None else self.max_items - len(files)
         return div(
-            p(self.full) if self.max_items is not None and len(files) >= self.max_items else self._form(),
+            p(self.full) if left is not None and left < 1 else self._form(several=self.multiple and left != 1),
             ul(*files, className=self.classes.get("items", "m-0 flex list-none flex-col gap-1 p-0"))
             if files else p(self.empty),
             id=self.id,
@@ -122,7 +125,7 @@ class FileUpload(Component):
             **self.attrs,
         )
 
-    def _form(self):
+    def _form(self, several: bool):
         field, hint = f"{self.id}-file", f"{self.id}-hint"
         return form(
             label_(self.label, className=self.classes.get("label", "text-sm font-medium"), html_for=field),
@@ -132,7 +135,7 @@ class FileUpload(Component):
                 id=field,
                 className=self.classes.get("input", INPUT),
                 required=True,
-                multiple=self.multiple,
+                multiple=several,
                 **({"accept": self.accept} if self.accept else {}),
                 **({"aria_describedby": hint} if self.hint else {}),
             ),
