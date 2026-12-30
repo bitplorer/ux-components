@@ -82,6 +82,9 @@ The outer tag always has these three: `id`, `className=self.class_name` and `**s
   If there is nothing to do (it is so already, the key is unknown), `return update_with(self)` and call no `on_...`: this paints the old page again.
   `None` paints only if a state changed. Where each press is meant to count, as "+1" in Counter or "add another", the second press is
   a second wish: the action says so with the docstring "Each press counts." If that is not what the visitor means, it needs the value.
+  If the app holds what a deed changes (`on_move`), the component sees that it is done only in the data of the app. The docstring then
+  says "The app keeps it.", and a test of its own shows that the second press calls nothing. An action that adds something with
+  each call may not say so.
 - **A deed carries what its button showed.** The visitor may have gone on in another tab, and the state is the same for both:
   `bind(self.confirm, id=self.target)`. The action does it only if this is still open and still the same. If it is closed, `return update_with(self)`
   paints the old page again. If it is another one, `return update_with(self, extra_ops=[notify("This has changed, look again.")])`.
