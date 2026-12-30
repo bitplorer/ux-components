@@ -121,26 +121,6 @@ def test_presence_a_render_document_trees():
         assert "ux_channel" not in html
 
 
-def test_toolbar_apg_and_run():
-    Toolbar = _cls("toolbar")
-    app = _boot(Toolbar, strict_caps=False)
-    html = _html(app, "toolbar")
-    assert 'role="toolbar"' in html
-    assert "aria-label" in html
-    assert 'role="separator"' in html
-    assert 'role="group"' in html
-    assert "toolbar.run" in html
-    assert "New" in html
-
-    app.dispatch("toolbar.run", key="undo")
-    inst = app.behavior.get("toolbar")
-    assert str(inst.value) == "undo"
-    html = _html(app, "toolbar")
-    assert 'data-value="undo"' in html
-    assert "aria-pressed" not in html
-    assert 'aria-current="true"' in html
-
-
 def test_spinbutton_refstate_not_morph_quantity():
     SpinButton = _cls("spinbutton")
     app = _boot(SpinButton, strict_caps=False)
@@ -196,11 +176,6 @@ def test_filterbar_labeled_query_and_named_filter():
 
 def test_a11y_smoke_presence_a():
     app = _boot(*[_cls(s) for s in CHROME_A], strict_caps=False)
-    toolbar = _html(app, "toolbar")
-    assert 'role="toolbar"' in toolbar
-    assert 'role="separator"' in toolbar
-    assert "aria-pressed" not in toolbar
-
     spin = _html(app, "spinbutton")
     assert 'role="spinbutton"' in spin
     assert 'id="spinbutton-value"' in spin

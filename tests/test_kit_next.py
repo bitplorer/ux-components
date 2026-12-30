@@ -11,9 +11,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from ux_compose import App, HAS_DOM, ValidationError
 from ux_components import (
-    Carousel,
     Otp,
-    Sidebar,
 )
 
 
@@ -28,49 +26,6 @@ def _html(app, cid: str) -> str:
     if HAS_DOM:
         return inst.__render__(pretty=False)
     return str(inst.render())
-
-
-def test_sidebar_select_and_fold():
-    app = _boot(Sidebar, strict_caps=False)
-    html = _html(app, "sidebar")
-    assert "A quiet desk" in html
-    app.dispatch("sidebar.select", key="catalog")
-    html = _html(app, "sidebar")
-    assert "Winter list" in html
-    assert 'data-active="catalog"' in html
-    app.dispatch("sidebar.toggle")
-    inst = app.behavior.get("sidebar")
-    assert bool(inst.collapsed)
-    html = _html(app, "sidebar")
-    assert 'data-collapsed="1"' in html
-    assert "Open" in html
-
-
-def test_carousel_wraps():
-    app = _boot(Carousel, strict_caps=False)
-    app.dispatch("carousel.next")
-    inst = app.behavior.get("carousel")
-    assert str(inst.slide) == "oak"
-    html = _html(app, "carousel")
-    assert "Oak serving board" in html
-    assert "Previous slide" in html
-    assert "Next slide" in html
-    if HAS_DOM:
-        assert 'data-channel-id="carousel"' in html
-        assert 'id="carousel-next"' in html
-        assert 'id="carousel-dot-oak"' in html
-        assert 'id="carousel-thumb"' in html
-        assert "translate3d(1.5rem" in html
-        assert "transition-transform" in html
-        assert "aria-roledescription" in html
-        assert "h-72" in Carousel.class_stage
-        assert "min-h-" not in Carousel.class_stage
-        assert "absolute" in Carousel.class_dots_row
-        assert "inset-x-0" in html
-    app.dispatch("carousel.goto", key="clay")
-    app.dispatch("carousel.next")
-    inst = app.behavior.get("carousel")
-    assert str(inst.slide) == "linen"
 
 
 class Code(Otp):

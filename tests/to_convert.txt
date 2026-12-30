@@ -3,18 +3,6 @@
 # Batch 2: floating
 
 # Batch 4: layout
-appshell
-bottomnav
-carousel
-descriptionlist
-fieldset
-masterdetail
-navbar
-resizable
-scrollarea
-separator
-sidebar
-toolbar
 
 # Batch 6: shop and lists
 comparetray

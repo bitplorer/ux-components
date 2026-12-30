@@ -1,16 +1,10 @@
 """The frame — app frame, breadcrumbs, bottom nav, popover, overflow.
 
-99% of product *frames* are the same two MorphState keys:
-
-    current / open / collapsed   qualitative MorphState
-    last-clicked payload         RefState + dirty (if a magnitude or list)
+BottomNav is links to pages, without a state. AppShell shows one of its regions and keeps which one.
 
 A shell is **not** a second Document. One HTML shell, many units. Opening a
 route is public. Spending money / deleting / changing identity is a Cap on
 the *destination* Component, never on the nav.
-
-Stable ids (``#shell-table``, ``#crumb-linen``) survive morph so Motion can
-later address the surviving region with zero rewrite.
 
 Run:
   PYTHONPATH=src:. python examples/shell.py
@@ -39,9 +33,8 @@ ROUTES = (
 def demo() -> None:
     app = App.boot("Shell")
     app.add(AppShell, Breadcrumbs, BottomNav, Popover, OverflowMenu)
-    print("go", app.dispatch("appshell.go", key="bag"))
+    print("go", app.dispatch("appshell.go", key="two"))
     print("crumb", app.dispatch("crumbs.go", key="linen"))
-    print("nav", app.dispatch("bottomnav.select", key="search"))
     print("pop", app.dispatch("popover.show"))
     print("over", app.dispatch("overflow.choose", key="duplicate"))
 

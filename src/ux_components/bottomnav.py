@@ -1,105 +1,44 @@
-"""Drop-in bottom nav — mobile landmark, named sections.
+"""Links to the main pages, in a bar at the lower edge of a phone.
 
-Host seam: constructor slots or a subclass. ``render(slot=...)`` is for that render only.
-Accepted: ``items`` (same type as the matching class const / attr); ``shell`` (bool; ``False`` renders only the interactive unit, no demo kicker/title/lede card).
-Instance attrs win over class consts.
-Style: edit the ``class_*`` Tailwind strings. No companion CSS.
-
-MorphState: ``active``. Caps: none. A11y: ``nav`` ``aria-label``,
-``aria-current=page`` on the active item.
+State: none. Caps: none.
+A11y: a navigation named ``label``, and the link to this page is marked.
 """
 
-from __future__ import annotations
+from collections.abc import Mapping, Sequence
 
-from ux_compose.component import Component
-from ux_compose.arrange import arrange_slots, wrap_in_card
-from ux_compose import (
-    MorphState,
-    action,
-    bind,
-    notify,
-    update_with,
-    button,
-    div,
-    h2,
-    nav,
-    p,
-    span,
-)
+from ux_compose import Component, Content, a, nav
 
 
 class BottomNav(Component):
-    """Phone bar. One named section. Caps stay off."""
+    def __init__(
+        self,
+        items: Sequence[tuple[str, Content]] = (("#one", "One"), ("#two", "Two"), ("#three", "Three")),
+        value: str = "",
+        label: str = "Main pages",
+        *,
+        id: str = "",
+        class_name: str = (
+            "fixed inset-x-0 bottom-0 z-20 grid auto-cols-fr grid-flow-col border-t border-stone-200 bg-stone-50 "
+            "pb-[env(safe-area-inset-bottom)]"
+        ),
+        class_item: str = (
+            "flex min-h-14 min-w-0 flex-col items-center justify-center text-xs text-stone-600 no-underline "
+            "aria-[current=page]:font-semibold aria-[current=page]:text-stone-900"
+        ),
+        attrs: Mapping[str, object] | None = None,
+    ) -> None:
+        """``items``: (address, what the link shows). ``value``: the address of the page it stands on."""
+        super().__init__(id=id)
+        self.items = items
+        self.value = value
+        self.label = label
+        self.class_name = class_name
+        self.class_item = class_item
+        self.attrs = attrs or {}
 
-    id = "bottomnav"
-    _SEAMS = {'items': 'ITEMS'}
-
-    class_card = (
-        "[grid-area:card] self-start relative mx-auto flex w-full max-w-xl flex-col "
-        "overflow-hidden rounded-3xl border border-stone-200 bg-white text-stone-900 shadow-sm"
-    )
-    class_pane = "flex min-h-40 flex-col justify-end gap-1 px-6 py-6"
-    class_kicker = "text-xs font-medium uppercase tracking-widest text-stone-400"
-    class_title = "m-0 font-serif text-2xl font-semibold tracking-tight"
-    class_lede = "m-0 text-sm leading-relaxed text-stone-500"
-    class_bar = "grid grid-cols-3 border-t border-stone-200 bg-stone-50"
-    class_item = (
-        "flex min-h-14 cursor-pointer flex-col items-center justify-center border-0 "
-        "bg-transparent text-xs text-stone-500"
-    )
-    class_item_on = (
-        "flex min-h-14 cursor-pointer flex-col items-center justify-center border-0 "
-        "bg-transparent text-xs font-semibold text-stone-900"
-    )
-
-    ITEMS = (
-        ("desk", "Desk", "A quiet desk"),
-        ("catalog", "Catalog", "Winter list"),
-        ("you", "You", "Session"),
-    )
-
-    active = MorphState("desk")
-
-    def _current(self):
-        items = tuple(self.ITEMS)
-        cur = str(self.active or items[0][0])
-        for row in items:
-            if row[0] == cur:
-                return row
-        return items[0]
-
-    def render(self, *, shell=None, **slots):
-        arrange_slots(self, seams=getattr(self, '_SEAMS', {}), shell=shell, **slots)
-        key, label, title = self._current()
-        links = []
-        for k, lab, _t in self.ITEMS:
-            on = k == key
-            links.append(
-                button(
-                    lab,
-                    type="button",
-                    className=self.class_item_on if on else self.class_item,
-                    **({"aria_current": "page"} if on else {}),
-                    **bind(self.select, key=k),
-                )
-            )
-        return wrap_in_card(self,
-            div(
-                span(label, className=self.class_kicker),
-                h2(title, className=self.class_title),
-                className=self.class_pane,
-            ),
-            nav(*links, className=self.class_bar, aria_label="Sections"),
-            heading=(
-                p("The bar is a landmark. Opening a section is public.", className=self.class_lede),
-            ),
-            id=self.id,
-            className=self.class_card,
-            data_active=key,
-        )
-
-    @action(caps=())
-    def select(self, key: str = ""):
-        keys = {row[0] for row in self.ITEMS}
-        self.active = key if key in keys else "desk"
-        return update_with(self, extra_ops=[notify(str(self.active))])
+    def render(self):
+        links = [
+            a(shown, href=href, className=self.class_item, aria_current="page" if href == self.value else None)
+            for href, shown in self.items
+        ]
+        return nav(*links, id=self.id, className=self.class_name, aria_label=self.label, **self.attrs)

@@ -74,21 +74,6 @@ def test_p2_d_document_trees():
         assert "ux_channel" not in html
 
 
-def test_resizable_named_split():
-    app = _boot(_cls("resizable"), strict_caps=False)
-    html = _html(app, "resizable")
-    assert 'role="separator"' in html or "aria-label" in html
-    assert 'role="radiogroup"' in html
-    assert 'role="radio"' in html
-    assert 'aria-checked="true"' in html
-    assert 'aria-checked="false"' in html
-    app.dispatch("resizable.split", key="wide")
-    assert str(app.behavior.get("resizable").value) == "wide"
-    html = _html(app, "resizable")
-    assert 'data-value="wide"' in html
-    assert 'aria-checked="true"' in html
-
-
 def test_colorpicker_radios():
     app = _boot(_cls("colorpicker"), strict_caps=False)
     html = _html(app, "colorpicker")
@@ -107,15 +92,6 @@ def test_attachment_list_refstate():
     assert "sketch.png" in tuple(inst.files or ())
     app.dispatch("attachment.remove", name="sketch.png")
     assert "sketch.png" not in tuple(inst.files or ())
-
-
-def test_scrollarea_labelled():
-    app = _boot(_cls("scrollarea"), strict_caps=False)
-    html = _html(app, "scrollarea")
-    assert 'tabindex="0"' in html
-    assert "aria-label" in html
-    app.dispatch("scrollarea.jump", key="end")
-    assert str(app.behavior.get("scrollarea").which) == "end"
 
 
 def test_a11y_and_caps_p2_d():

@@ -203,12 +203,6 @@ def test_a11y_smoke_roles_and_labels():
     assert 'id="login-p-signup"' in login
     assert 'role="tabpanel"' in login
 
-    navbar = _html(app, "navbar")
-    assert 'aria-label="Primary"' in navbar
-    closed_desk = navbar.count('href="/desk"')
-    app.dispatch("navbar.toggle")
-    navbar = _html(app, "navbar")
-    assert navbar.count('href="/desk"') == closed_desk + 1
     form = _html(app, "formlayout")
     assert 'for="formlayout-email"' in form or 'id="formlayout-email"' in form
     alert = _html(app, "alert")
