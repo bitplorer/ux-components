@@ -50,6 +50,7 @@ class FileUpload(Component):
     class_row = "flex min-h-11 items-center justify-between rounded-xl bg-stone-50 px-3 text-sm"
     class_x = "min-h-11 cursor-pointer rounded-full border-0 bg-transparent px-3 text-sm"
 
+    MAX_FILES = 20
     files = MorphState(("moodboard.pdf",))
     dirty = MorphState("idle")
 
@@ -89,8 +90,9 @@ class FileUpload(Component):
     def add(self, name: str = "sketch.png", file: str = ""):
         # The browser posts the file input under its own name (file): its fake path, not the bytes. Not stored.
         del file
+        name = name[:200]  # cap per-visitor store
         cur = tuple(self.files or ())
-        if name and name not in cur:
+        if name and name not in cur and len(cur) < self.MAX_FILES:
             self.files = cur + (name,)
         self._mark()
         return update_with(self, extra_ops=[notify(self.on_add(name))])

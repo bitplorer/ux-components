@@ -52,6 +52,7 @@ class Attachment(Component):
     )
     class_sr = "sr-only"
 
+    MAX_FILES = 20
     files = MorphState(("board.pdf",))
     dirty = MorphState("idle")
 
@@ -85,9 +86,9 @@ class Attachment(Component):
 
     @action(caps=())
     def add(self, name: str = ""):
-        name = (name or "sketch.png").strip()
+        name = (name or "sketch.png").strip()[:200]  # cap per-visitor store
         cur = tuple(self.files or ())
-        if name and name not in cur:
+        if name and name not in cur and len(cur) < self.MAX_FILES:
             self.files = cur + (name,)
         self._mark()
         return update_with(self, extra_ops=[notify(self.on_add(name))])

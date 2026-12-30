@@ -31,7 +31,7 @@ class Confirm(Component):
 
     id = "confirm"
     open = MorphState(False)
-    target = RefState("")
+    target = RefState("", validate=lambda v: str(v)[:200])  # cap per-visitor store
 
     def render(self):
         kids = [

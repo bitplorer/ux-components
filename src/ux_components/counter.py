@@ -28,7 +28,7 @@ class Counter(Component):
 
     id = "counter"
     n = MorphState(0)
-    last = MorphState("")
+    last = MorphState("", validate=lambda v: str(v)[:200])  # cap per-visitor store
     dirty = MorphState("idle")
 
     def render(self):

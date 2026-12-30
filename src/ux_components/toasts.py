@@ -52,8 +52,8 @@ class Toasts(Component):
     @action(caps=())
     def push(self, message: str = "Saved"):
         self._seq = int(self._seq or 0) + 1
-        row = {"id": str(self._seq), "message": message}
-        self.items = tuple(self.items or ()) + (row,)
+        row = {"id": str(self._seq), "message": message[:200]}
+        self.items = (tuple(self.items or ()) + (row,))[-20:]  # cap per-visitor store
         mark_dirty(self)
         return update_with(
             self,
