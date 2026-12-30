@@ -24,7 +24,6 @@ from ux_compose import (
     update_with,
 )
 
-
 Part = Literal["form", "head", "input", "submit"]
 
 
