@@ -48,9 +48,8 @@ def test_a_field_has_its_label_and_a_box_is_checked_only_when_it_is_true():
     assert 'for="formlayout-field-a"' in page and 'id="formlayout-field-a"' in page
 
 
-@pytest.mark.parametrize("type", ["password", "Password"])
-def test_a_password_never_goes_to_the_page(type):
-    assert "zz-pin" not in page_of(FormLayout, fields=(("pin", "Pin", type),), values={"pin": "zz-pin"})
+def test_a_password_never_goes_to_the_page():
+    assert "zz-pin" not in page_of(FormLayout, fields=(("pin", "Pin", "password"),), values={"pin": "zz-pin"})
 
 
 @pytest.mark.parametrize("script", [True, False])

@@ -56,7 +56,6 @@ class FormLayout(Component):
         is painted in it. Without an action the button is disabled.
 
         ``values``: what the fields hold at first, by name. For a ``checkbox`` it says if the box is checked.
-        For the values of one visitor make the FormLayout in your ``render``: one made earlier shows the same to all.
         """
         super().__init__(id=id)
         self.fields = fields
@@ -74,7 +73,7 @@ class FormLayout(Component):
         self.attrs = attrs or {}
 
     def _field(self, name: str, label: Content, type: str):
-        id, value, type = f"{self.id}-field-{name}", self.values.get(name), type.lower()  # as HTML reads it
+        id, value = f"{self.id}-field-{name}", self.values.get(name)
         shown = "" if value is None else str(value)
         said = label_(label, className=self.class_label, html_for=id)
         if type == "checkbox":
