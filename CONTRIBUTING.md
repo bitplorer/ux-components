@@ -150,7 +150,10 @@ Components do not share one. Older components still have `class_<part>` inputs: 
 
 - `@action` without brackets if no right is needed, and `**bind(self.choose, key=key)`.
 - The text of an icon button is in `aria-label`.
-- Nothing here moves the focus with the arrow keys, so no `tabindex="-1"` on an option or a tab: Tab reaches each.
+- A menu, a menubar, a listbox, a tablist and a toolbar get `data_channel_keys=True` on the tag with the `role`: ux-channel then moves the focus with
+  the arrow keys. Write no `tabindex`: without the script Tab has to reach each. An item whose `bind` sends something else after a press needs
+  an `id`, or it loses the focus.
+- If a button is gone after its own press, return `focus(id)` of the one in its place with the update, as `consent.py` does.
 - One choice out of a few that are all in view is `radios()` of `ux_components.radios`, as in `togglegroup.py`: native radio buttons, with their keys
   from the browser. The look is `has-checked:` and `has-focus-visible:` in the classes of the item.
 - What leads to another page is a link: `items` as (address, text), painted as `<a href=...>`.

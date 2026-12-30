@@ -14,7 +14,7 @@ def test_inputs():
 def test_one_menu_is_open_and_its_button_names_it():
     page = page_of(Menubar, lambda app, bar: (_open(app, bar), app.dispatch("menubar.open_menu", key="two")))
     assert page.count('role="menu"') == 1 and page.count('aria-expanded="true"') == 1
-    assert 'aria-labelledby="menubar-two"' in page and "Third" in page and "First" not in page
+    assert 'aria-labelledby="menubar-item-two"' in page and "Third" in page and "First" not in page
 
 
 def test_the_button_of_an_open_menu_closes_only_that_one():

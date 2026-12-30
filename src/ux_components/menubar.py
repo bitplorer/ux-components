@@ -1,7 +1,7 @@
 """A row of menus, as at the top of a desktop program.
 
 State: ``open``, the key of the open menu or ``""``, for each visitor. Caps: none.
-A11y (APG Menubar): each button says if its menu is open. Tab goes from one item to the next. Escape
+A11y (APG Menubar): each button says if its menu is open. The arrow keys go from item to item. Escape
 or a click outside closes the menu. For links to pages take Navbar.
 """
 
@@ -60,12 +60,13 @@ class Menubar(Component):
             id=self.id,
             className=self.class_name,
             role="menubar",
+            data_channel_keys=True,
             aria_label=self.label,
             **self.attrs,
         )
 
     def _menu(self, key: str, shown: Content, items: Sequence[tuple[str, Content]]):
-        trigger_id, menu_id, is_open = f"{self.id}-{key}", f"{self.id}-m-{key}", key == self.open
+        trigger_id, menu_id, is_open = f"{self.id}-item-{key}", f"{self.id}-menu-{key}", key == self.open
         rows = [
             button(
                 text,
@@ -93,6 +94,7 @@ class Menubar(Component):
                 id=menu_id,
                 className=self.class_menu,
                 role="menu",
+                data_channel_keys=True,
                 aria_labelledby=trigger_id,
                 data_channel_popover=trigger_id,
             ) if is_open else "",

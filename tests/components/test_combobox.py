@@ -36,7 +36,7 @@ def test_it_filters_and_keeps_the_choice():
     assert box.query == ""
     app.dispatch("combobox.search", q="WOO")
     page = box.__render__()
-    assert page.count('role="option"') == 1 and "Wool" in page
+    assert page.count('role="option"') == 1 and "Wool" in page and 'placeholder="Filter"' in page
     assert "Good" in str(app.dispatch("combobox.choose", key="wool"))
     app.dispatch("combobox.choose", key="wool")
     app.dispatch("combobox.choose", key="clay")
@@ -48,7 +48,7 @@ def test_it_filters_and_keeps_the_choice():
 
 def test_the_panel_names_the_button_that_closes_it():
     app, box = _app()
-    app.dispatch("combobox.show")
+    assert app.dispatch("combobox.show")[-1].payload["target"] == "combobox-text"  # the field gets the focus
     page = box.__render__()
     button = re.search(r'<button[^>]*id="combobox-trigger"[^>]*>', page)[0]
     assert 'aria-expanded="true"' in button and 'aria-controls="combobox-panel"' in button

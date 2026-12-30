@@ -31,7 +31,7 @@ def radios(
                 input_(
                     type="radio",
                     name="key",
-                    id=f"{id}-{key}",
+                    id=f"{id}-item-{key}",
                     value=key,
                     checked=key == value,
                     aria_label=name,

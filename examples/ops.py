@@ -46,7 +46,6 @@ def demo() -> None:
     )
     print("cal", app.dispatch("calendar.choose", day="2026-08-21"))
     print("prog", app.dispatch("progress.bump"))
-    print("copy", app.dispatch("copyclip.copy"))
     print("set", app.dispatch("settings.choose", setting="size", key="large"))
     print("off", app.dispatch("offline.flip"))
     print("pre", app.dispatch("presence.choose", key="away"))

@@ -2,7 +2,7 @@
 
 State, for each visitor: ``open``, and ``value``, the keys of the choices. Caps: none.
 A11y (APG Listbox): the button is named by its label and by the choices, and says whether the list is open.
-Escape and a click outside close it. Tab reaches each choice.
+Escape and a click outside close it. The arrow keys go from choice to choice.
 """
 
 from collections.abc import Callable, Mapping, Sequence
@@ -75,6 +75,7 @@ class MultiSelect(Component):
             span(text),
             span("✓" if on else "", aria_hidden="true"),
             type="button",
+            id=f"{self.id}-item-{key}",  # what the button sends changes with each press, so Channel finds it by its id
             role="option",
             aria_selected="true" if on else "false",
             className=self.class_item,
@@ -92,6 +93,7 @@ class MultiSelect(Component):
             div(
                 *(self._choice(key, text) for key, text in self.items),
                 role="listbox",
+                data_channel_keys=True,
                 aria_multiselectable="true",
                 aria_labelledby=f"{self.id}-label",
             ),
