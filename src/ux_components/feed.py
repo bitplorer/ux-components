@@ -26,7 +26,6 @@ from ux_compose import (
 )
 
 type Items = Sequence[tuple[Content, Content]]
-
 Part = Literal["list", "item", "title", "body", "button"]
 LIST = "m-0 flex w-full list-none flex-col gap-2 p-0"
 BUTTON = (
