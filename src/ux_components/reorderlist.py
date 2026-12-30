@@ -37,8 +37,8 @@ class ReorderList(Component):
         """``items``: (key, what is shown) in the order to start with, or a function that gives them at each paint,
         for the visitor who asks. One that is new after a move stands at the end.
 
-        ``on_change(keys)`` runs after a move and gets all keys in the new order. It needs no Cap: every visitor can
-        run it. The order is the visitor's own. If the app keeps it for others too, check there who may change it.
+        ``on_change(keys)`` runs before a move is kept, and gets all keys in the new order. It needs no Cap, so every
+        visitor can run it, and refuses with a ``ValidationError``. The order is the visitor's own. If the app keeps it for others too, check there who may change it.
         A text that it returns is shown as a notice.
         """
         super().__init__(id=id)
@@ -98,6 +98,6 @@ class ReorderList(Component):
         moved.insert(moved.index(before) if before else len(moved), key)
         if moved == keys:
             return update_with(self)
-        self.order = tuple(moved)
         said = self.on_change(tuple(moved)) if self.on_change else None
+        self.order = tuple(moved)
         return notify(said) if said else None

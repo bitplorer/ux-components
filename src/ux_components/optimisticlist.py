@@ -10,7 +10,6 @@ from ux_compose import (
     Component,
     Content,
     MorphState,
-    ValidationError,
     action,
     bind,
     button,
@@ -131,10 +130,7 @@ class OptimisticList(Component):
             return old
         if self.on_confirm is None:
             return notify("Not set up yet, so nothing was done.")
-        try:
-            said = self.on_confirm(tuple(self.pending))
-        except ValidationError as refused:
-            return update_with(self, extra_ops=[notify(str(refused))])
+        said = self.on_confirm(tuple(self.pending))
         self.saved = (*self.saved, *self.pending)
         self.pending = ()
         return notify(said) if said else None

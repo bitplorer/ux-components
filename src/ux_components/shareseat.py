@@ -47,8 +47,8 @@ class ShareSeat(Component):
         """``body``: the thing that moves. ``items``: (key, name) of the places.
 
         ``value``: the key of the place where it starts for each visitor, ``""`` for the first.
-        ``on_change(key)`` runs after a move, and gets the new place. It needs no Cap: every visitor can run it.
-        A text that it returns is shown as a notice.
+        ``on_change(key)`` runs before a move is kept, and gets the new place. It needs no Cap, so every visitor can run
+        it, and refuses with a ``ValidationError``. A text that it returns is shown as a notice.
         """
         super().__init__(id=id)
         self.body = body
@@ -90,8 +90,8 @@ class ShareSeat(Component):
         old = self._at()
         if key not in keys or keys.index(key) == old:
             return update_with(self)
-        self.value = key
         said = self.on_change(key) if self.on_change else None
+        self.value = key
         leave, arrive = f"#{self.id}-place-{old}", f"#{self.id}-place-{keys.index(key)}"
         plan = scene("move").share(self.id, leave=leave, arrive=arrive, recipe=rise.enter(ms=120))
         return update_with(self, plan, extra_ops=[notify(said)] if said else None)

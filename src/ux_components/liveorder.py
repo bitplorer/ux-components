@@ -137,7 +137,7 @@ class LiveOrder(Component):
             return update_with(self, extra_ops=[notify("Not set up yet, so nothing was done.")])
         try:
             said = self.on_place()
-        except ValidationError as refused:
+        except ValidationError as refused:  # paint: the button that was pressed works once
             return update_with(self, extra_ops=[notify(str(refused))])
         self.status = "placed"
         return notify(said) if said else None

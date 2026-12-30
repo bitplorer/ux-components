@@ -1,3 +1,5 @@
+import pytest
+
 from tests.component_inputs import check_inputs
 from tests.visitor_flow import boot, browser_post, visit
 from ux_components.optimisticlist import OptimisticList
@@ -58,7 +60,8 @@ def test_a_refused_line_stays_as_it_is():
 
     app, mine = _list(on_confirm=on_confirm)
     app.dispatch("optimisticlist.add", key="one")
-    assert "Sold out" in str(app.dispatch("optimisticlist.confirm", shown="['one']"))
+    with pytest.raises(ValidationError, match="Sold out"):
+        app.dispatch("optimisticlist.confirm", shown="['one']")
     assert tuple(mine.pending) == ("one",) and tuple(mine.saved) == ()
 
 

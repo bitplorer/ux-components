@@ -1,3 +1,5 @@
+import pytest
+
 from tests.component_inputs import check_inputs
 from tests.visitor_flow import boot, browser_intent, browser_post, post, visit
 from ux_components.undosnack import UndoSnack
@@ -58,15 +60,13 @@ def test_the_second_press_calls_nothing():
 
 
 def test_undo_takes_back_only_what_its_page_showed():
-    given, items, got = _shop()
+    given, _items, got = _shop()
     app = App.boot("undosnack", strict_caps=False)
     app.add(UndoSnack(**given))
     app.dispatch("undosnack.remove", key="one")
     app.dispatch("undosnack.remove", key="two")
     got.clear()
     assert "This has changed" in str(app.dispatch("undosnack.undo", key="one"))
-    items["two"] = "Two"  # it is there again, from somewhere else
-    app.dispatch("undosnack.undo", key="two")
     assert got == []
 
 
@@ -78,7 +78,8 @@ def test_if_the_app_refuses_nothing_changes():
     mine = UndoSnack(on_remove=refuse, on_undo=refuse)
     app.add(mine)
     before = mine.__render__()
-    assert "Not yours" in str(app.dispatch("undosnack.remove", key="one"))
+    with pytest.raises(ValidationError, match="Not yours"):
+        app.dispatch("undosnack.remove", key="one")
     assert mine.__render__() == before and mine.gone == ""
 
 

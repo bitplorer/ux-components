@@ -37,8 +37,8 @@ class Wishlist(Component):
         """``items``: (key, what is shown), or a function that gives them at each paint, for the visitor who asks.
 
         ``value``: the keys that are saved for each visitor at the start. ``empty`` is shown without items.
-        ``on_change(key, on)`` runs after an item is saved or taken out. It needs no Cap: every visitor can run it.
-        The key is one of ``items``. A text that it returns is shown as a notice.
+        ``on_change(key, on)`` runs before an item is saved or taken out. It needs no Cap, so every visitor can run it,
+        and refuses with a ``ValidationError``. The key is one of ``items``. A text that it returns is shown as a notice.
         """
         super().__init__(id=id)
         self.items = items
@@ -89,6 +89,6 @@ class Wishlist(Component):
         if key not in known or on == (key in saved):
             return update_with(self)
         saved ^= {key}
-        self.value = tuple(k for k in known if k in saved)
         said = self.on_change(key, on) if self.on_change else None
+        self.value = tuple(k for k in known if k in saved)
         return notify(said) if said else None

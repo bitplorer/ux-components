@@ -48,8 +48,8 @@ class CompareTray(Component):
         The list shows the names, and the tray shows the chosen ones with their details.
 
         ``value``: the keys each visitor starts with. ``max``: how many fit in the tray.
-        ``on_change(keys)`` runs after a change. It needs no Cap: every visitor can run it. The keys are of ``items``.
-        A text that it returns is shown as a notice.
+        ``on_change(keys)`` runs before the choice is kept. It needs no Cap, so every visitor can run it, and refuses with
+        a ``ValidationError``. The keys are of ``items``. A text that it returns is shown as a notice.
         """
         super().__init__(id=id)
         self.items = items
@@ -120,8 +120,8 @@ class CompareTray(Component):
         )
 
     def _set(self, keys: tuple[str, ...]):
-        self.value = keys
         said = self.on_change(keys) if self.on_change else None
+        self.value = keys
         return notify(said) if said else None
 
     @action

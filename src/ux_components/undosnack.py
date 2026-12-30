@@ -10,7 +10,6 @@ from ux_compose import (
     Component,
     Content,
     MorphState,
-    ValidationError,
     action,
     bind,
     button,
@@ -62,8 +61,9 @@ class UndoSnack(Component):
 
         ``on_remove(key)`` removes the item, and ``on_undo(key)`` brings it back, so keep it until then.
         They need no Cap: every visitor can run them, so check there who may. ``on_remove`` gets a key of ``items``,
-        and ``on_undo`` the one that this visitor removed last. To refuse, they raise ``ValidationError("Not yours")``:
-        this is shown, and nothing changes. A text that they return is shown as a notice.
+        and ``on_undo`` the one that this visitor removed last, which can be there again from somewhere else.
+        To refuse, they raise ``ValidationError("Not yours")``: this is shown, and nothing changes.
+        A text that they return is shown as a notice.
         """
         super().__init__(id=id)
         self.items = items
@@ -84,10 +84,6 @@ class UndoSnack(Component):
 
     def _items(self) -> dict[str, str]:
         return dict(self.items() if callable(self.items) else self.items)
-
-    def _gone(self, items: dict[str, str]) -> str:
-        """Nothing to take back if the item is in the list again."""
-        return "" if self.gone in items else self.gone
 
     def _row(self, key: str, name: str):
         item_id, button_id = f"{self.id}-item-{key}", f"{self.id}-remove-{key}"
@@ -112,11 +108,10 @@ class UndoSnack(Component):
         )
 
     def render(self):
-        items = self._items()
-        rows = [self._row(key, name) for key, name in items.items()]
+        rows = [self._row(key, name) for key, name in self._items().items()]
         return div(
             ul(*rows, role="list", aria_label=self.label, className=self.class_list) if rows else self.empty,
-            div(self._snack() if self._gone(items) else "", role="status"),
+            div(self._snack() if self.gone else "", role="status"),
             id=self.id,
             className=self.class_name,
             **self.attrs,
@@ -126,10 +121,7 @@ class UndoSnack(Component):
         """The app first. If it refuses, everything stays."""
         if work is None:
             return notify("Not set up yet, so nothing was done.")
-        try:
-            said = work(key)
-        except ValidationError as refused:
-            return update_with(self, extra_ops=[notify(str(refused))])
+        said = work(key)
         self.gone = gone
         self.gone_name = name
         return update_with(self, extra_ops=[notify(said)] if said else None)
@@ -142,9 +134,8 @@ class UndoSnack(Component):
 
     @action
     def undo(self, key: str = ""):
-        gone = self._gone(self._items())
-        if not gone:
+        if not self.gone:
             return update_with(self)
-        if key != gone:  # the page of this button showed another one
+        if key != self.gone:  # the page of this button showed another one
             return update_with(self, extra_ops=[notify("This has changed, look again.")])
         return self._run(self.on_undo, key, "", "")
