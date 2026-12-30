@@ -18,6 +18,8 @@ from ux_compose import (
     div,
     label as label_,
     notify,
+    scene,
+    slide,
     span,
     update_with,
 )
@@ -47,17 +49,14 @@ class Switch(Component):
         disabled = self._disabled()
         return div(
             div(
-                label_(
-                    label,
-                    html_for=button_id,
-                    className="cursor-pointer text-sm font-medium",
-                ),
-                div(hint, id=hint_id, className="text-sm text-stone-600") if hint else "",
+                label_(label, html_for=button_id, className="cursor-pointer text-sm font-medium"),
+                div(hint, id=hint_id, className="text-sm text-muted") if hint else "",
             ),
             button(
                 span(
                     "",
-                    className="block h-6 w-6 rounded-full bg-white shadow group-aria-checked:ml-auto",
+                    id=f"{self.id}-knob",
+                    className="block h-6 w-6 rounded-full bg-surface shadow group-aria-checked:ml-auto",
                 ),
                 type="button",
                 id=button_id,
@@ -67,13 +66,12 @@ class Switch(Component):
                 aria_disabled="true" if disabled else None,
                 className=(
                     "group relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full border-0 "
-                    "bg-stone-500 p-0.5 aria-checked:bg-stone-800 aria-disabled:cursor-default "
-                    "aria-disabled:opacity-50"
+                    "bg-edge p-0.5 aria-checked:bg-accent aria-disabled:cursor-default aria-disabled:opacity-50"
                 ),
                 **({} if disabled else bind(self.turn, on=not self.value)),
             ),
             id=self.id,
-            className=class_name or "flex items-center justify-between gap-4 text-stone-900",
+            className=class_name or "flex items-center justify-between gap-4 text-ink",
             **(attrs or {}),
         )
 
@@ -86,4 +84,6 @@ class Switch(Component):
             return update_with(self)
         said = self.on_change(on) if self.on_change else None
         self.value = on
-        return notify(said) if said else None
+        from_there = slide.enter(x=-20 if on else 20, opacity=1, ms=180)
+        plan = scene(f"{self.id}-turn").reduced("skip").enter(f"#{self.id}-knob", from_there)
+        return update_with(self, plan, extra_ops=[notify(said)] if said else [])

@@ -6,10 +6,10 @@ State, for each visitor: ``items``, the messages with their ids and kinds. ``cou
 A11y: a live region, so a screen reader says a new message. It does not take the focus.
 """
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Mapping
 from typing import Literal
 
-from ux_compose import Component, MorphState, action, bind, button, li, span, ul, update_with
+from ux_compose import Component, Content, MorphState, action, bind, button, li, rise, scene, span, ul, update_with
 
 
 class Toast(Component):
@@ -18,46 +18,44 @@ class Toast(Component):
 
     def render(
         self,
-        start: Sequence[str] = (),
         label: str = "Messages",
-        dismiss_label: str = "Dismiss",
+        dismiss_label: Content = "Dismiss",
         max_items: int = 4,
         class_name: str = "",
         attrs: Mapping[str, object] | None = None,
     ):
-        """``start``: the messages each visitor starts with. ``max_items``: a new one pushes the oldest out.
+        """``max_items``: a new one pushes the oldest out.
 
         A button of the page adds one with ``bind(messages.push, message="Saved")`` for
         ``messages = Toast(id="messages")``, the object that was added to the app. ``kind="info"`` or ``"error"``
         gives it another colour than ``"success"``. A colour is not read out, so the text has to say it too.
         """
-        item = "flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm shadow-sm"
-        colours = {
-            "success": "border-emerald-100 bg-emerald-50 text-emerald-800",
-            "info": "border-sky-200 bg-sky-50 text-sky-900",
-            "error": "border-rose-200 bg-rose-50 text-rose-900",
-        }
+        colours = {"success": "bg-success", "info": "bg-info", "error": "bg-danger"}
         return ul(
             *[
                 li(
-                    span(message),
+                    span("", className=f"h-2.5 w-2.5 shrink-0 rounded-full {colours[kind]}", aria_hidden="true"),
+                    span(message, className="min-w-0 flex-1 break-words"),
                     button(
                         dismiss_label,
                         type="button",
                         className=(
-                            "min-h-11 min-w-11 cursor-pointer rounded-full border-0 bg-transparent text-sm "
-                            "font-medium text-inherit hover:bg-black/5"
+                            "min-h-11 min-w-11 cursor-pointer rounded-xl border-0 bg-transparent px-3 text-sm font-medium "
+                            "text-muted transition-colors duration-quick hover:bg-soft hover:text-ink"
                         ),
                         **bind(self.dismiss, id=number),
                     ),
                     id=f"{self.id}-{number}",
-                    className=f"{item} {colours[kind]}",
+                    className=(
+                        "flex items-center gap-3 rounded-2xl border border-line bg-surface py-1.5 pl-4 pr-1.5 text-sm "
+                        "text-ink shadow-lg"
+                    ),
                 )
                 for number, message, kind in self._rows()
             ],
             id=self.id,
             className=class_name
-            or "fixed bottom-6 right-6 z-50 m-0 flex w-[min(22rem,calc(100vw-2rem))] list-none flex-col gap-2 p-0",
+            or "fixed bottom-6 right-6 z-50 m-0 flex w-[min(22rem,calc(100vw-3rem))] list-none flex-col gap-2 p-0",
             aria_label=label,
             aria_live="polite",
             aria_relevant="additions",
@@ -74,9 +72,11 @@ class Toast(Component):
         """Each press counts."""
         if not message:
             return update_with(self)
-        items = [*self._rows(), [str(self.count), message[:200], kind]]
-        self.items = items[max(0, len(items) - self.max_items) :]
+        new = str(self.count)
+        items = [*self.items, [new, message[:200], kind]]
+        self.items = items[max(0, len(items) - self.max_items):]
         self.count += 1
+        return update_with(self, scene(f"{self.id}-new").reduced("skip").enter(f"#{self.id}-{new}", rise.enter(ms=180)))
 
     @action
     def dismiss(self, id: str = ""):

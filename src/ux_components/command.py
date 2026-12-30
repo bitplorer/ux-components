@@ -64,7 +64,7 @@ class Command(Component):
                 id=f"{self.id}-open",
                 className=(
                     "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border-0 "
-                    "bg-stone-800 px-5 text-sm font-medium text-stone-50"
+                    "bg-accent px-5 text-sm font-medium text-on-accent"
                 ),
                 **bind(self.show),
             ),
@@ -85,13 +85,13 @@ class Command(Component):
     def _command(self, first: bool, key: str, text: str, hint: str = ""):
         return button(
             span(text),
-            span(hint, className="text-xs text-stone-500") if hint else "",
+            span(hint, className="text-xs text-muted") if hint else "",
             type="button",
             role="option",
             aria_selected="true" if first else "false",
             className=(
                 "flex min-h-11 w-full cursor-pointer items-center justify-between gap-4 rounded-xl border-0 "
-                "bg-transparent px-3 text-left text-sm text-inherit hover:bg-stone-100 aria-selected:bg-stone-100"
+                "bg-transparent px-3 text-left text-sm text-inherit hover:bg-soft aria-selected:bg-soft"
             ),
             **bind(self.run, key=key),
         )
@@ -116,8 +116,8 @@ class Command(Component):
                     aria_label=self.filter_label,
                     aria_controls=f"{self.id}-list",
                     className=(
-                        "min-h-11 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm "
-                        "aria-[invalid=true]:border-rose-300"
+                        "min-h-11 w-full rounded-2xl border border-edge bg-surface px-4 text-sm "
+                        "aria-[invalid=true]:border-danger"
                     ),
                     data_channel_on="input delay:300",
                     **bind(self.search),
@@ -149,8 +149,8 @@ class Command(Component):
             ),
             className=(
                 "fixed inset-x-0 bottom-auto top-[16%] z-50 mx-auto my-0 w-[min(32rem,calc(100vw-2rem))] flex-col "
-                "gap-3 rounded-3xl border-0 bg-white px-5 py-5 text-stone-900 shadow-xl open:flex "
-                "backdrop:bg-stone-900/40"
+                "gap-3 rounded-3xl border-0 bg-surface px-5 py-5 text-ink shadow-xl open:flex "
+                "backdrop:bg-black/50"
             ),
             aria_labelledby=title_id,
             **edge.modal_attrs(),
@@ -158,10 +158,11 @@ class Command(Component):
 
     @action
     def show(self):
-        if not self.open:
-            self.query = ""
+        if self.open:
+            return update_with(self)
+        self.query = ""
         self.open = True
-        return update_with(self)
+        return update_with(self, overlay(self.id, kind="dialog").open_plan())
 
     @action
     def close(self):
