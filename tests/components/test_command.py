@@ -1,3 +1,5 @@
+import re
+
 from tests.component_inputs import check_inputs
 from ux_components.command import Command
 from ux_compose import App
@@ -13,7 +15,7 @@ def _nothing(app, component):
 
 
 def test_inputs():
-    check_inputs(Command, _open, items=lambda x: {"items": (("one", x),)}, empty=None, class_hint=lambda x: {"items": (("one", "One", "Hint"),), "class_hint": x})
+    check_inputs(Command, _open, items=lambda x: {"items": (("one", x),)}, empty=None, class_hint=lambda x: {"items": (("one", "One", "Hint"),), "classes": {"hint": x}})
     check_inputs(Command, _nothing, items=None, class_items=None, class_item=None, class_hint=None)
 
 
@@ -43,6 +45,17 @@ def test_a_command_runs_once_while_the_panel_is_open():
     assert "Good" in str(app.dispatch("command.run", key="one"))
     app.dispatch("command.run", key="one")
     assert got == ["one"] and "<dialog" not in command.__render__()
+
+
+def test_a_visitor_runs_only_what_is_there_for_him_now():
+    got, mine = [], [("one", "One"), ("two", "Two")]
+    app, command = _app(items=lambda: mine, on_run=got.append)
+    app.dispatch("command.show")
+    page = command.__render__()
+    assert page.count('role="menuitem"') == 2 and re.search(r'<div[^>]*data-channel-keys[^>]*role="menu"', page)
+    mine.pop()
+    app.dispatch("command.run", key="two")  # a page from before
+    assert got == [] and "Two" not in command.__render__()
 
 
 def test_without_the_app_it_says_that_nothing_was_done():
