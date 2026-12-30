@@ -30,7 +30,7 @@ def _asked(**inputs):
 def test_each_question_is_a_group_of_its_own():
     page = page_of(Questionnaire)
     assert page.count("<fieldset") == page.count("<legend") == page.count("<form") == 2
-    assert 'id="questionnaire-first-a"' in page and 'id="questionnaire-second-a"' in page
+    assert 'id="questionnaire-first-item-a"' in page and 'id="questionnaire-second-item-a"' in page
 
 
 def test_a_visitor_answers_and_sends_once(tmp_path, monkeypatch):

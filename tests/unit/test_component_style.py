@@ -14,6 +14,9 @@ import ux_components
 from tests.component_inputs import TODO, check_inputs, page_of
 from tests.visitor_flow import page_controls
 from ux_behavior.action import ActionMethod
+from ux_components.fieldset import Fieldset
+from ux_components.menubar import Menubar
+from ux_components.settings import Settings
 from ux_compose import App, Component, Content, MorphState, RefState, ValidationError, div, raw
 
 ROOT = Path(ux_components.__file__).parent
@@ -117,6 +120,23 @@ def test_it_paints_without_an_input_and_takes_an_id(stem):
     for page, id in ((page_of(cls), cls.id), (page_of(cls, id="second_one"), "second_one")):
         assert re.match(rf'<\w+ [^>]*\bid="{id}"', page) and "data-ux-placeholder" not in page
         assert len(re.findall(rf'\sid="{id}"', page)) == 1
+
+
+ONE = (("one", "One"),)
+
+
+@pytest.mark.parametrize("component", [
+    Fieldset(items=(("label", "Label"),)),
+    Settings(items=(("size", "Size", (("label", "Label"),)),)),
+    Menubar(items=(("file", "File", ONE), ("m-file", "More", ONE))),
+], ids=lambda component: component.id)
+def test_a_key_does_not_take_the_id_of_another_part(component):
+    app = App.boot("ids", strict_caps=False)
+    app.add(component)
+    if isinstance(component, Menubar):
+        component.open = "file"
+    ids = re.findall(r'\sid="([^"]+)"', component.__render__())
+    assert len(ids) == len(set(ids)), ids
 
 
 @each

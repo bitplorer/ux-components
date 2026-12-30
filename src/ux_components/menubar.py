@@ -66,7 +66,7 @@ class Menubar(Component):
         )
 
     def _menu(self, key: str, shown: Content, items: Sequence[tuple[str, Content]]):
-        trigger_id, menu_id, is_open = f"{self.id}-{key}", f"{self.id}-m-{key}", key == self.open
+        trigger_id, menu_id, is_open = f"{self.id}-item-{key}", f"{self.id}-menu-{key}", key == self.open
         rows = [
             button(
                 text,
