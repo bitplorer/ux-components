@@ -72,14 +72,15 @@ class ActionSheet(Component):
 
     def _panel(self):
         edge, title_id = self._chrome(), f"{self.id}-title"
+        wide_button = (
+            "inline-flex min-h-11 w-full shrink-0 cursor-pointer items-center justify-center rounded-2xl "
+            "border border-stone-200 bg-white px-5 py-3 text-sm font-medium text-stone-900 hover:bg-stone-100"
+        )
         rows = [
             button(
                 shown,
                 type="button",
-                className=(
-                    "inline-flex min-h-11 w-full shrink-0 cursor-pointer items-center justify-center rounded-2xl "
-                    "border border-stone-200 bg-white px-5 py-3 text-sm font-medium text-stone-900 hover:bg-stone-100"
-                ),
+                className=wide_button,
                 autofocus=number == 0,
                 **bind(self.pick, key=key),
             )
@@ -115,10 +116,7 @@ class ActionSheet(Component):
                 self.close_label,
                 type="button",
                 id=f"{self.id}-cancel",
-                className=(
-                    "inline-flex min-h-11 w-full shrink-0 cursor-pointer items-center justify-center rounded-2xl "
-                    "border border-stone-200 bg-white px-5 py-3 text-sm font-medium text-stone-900 hover:bg-stone-100"
-                ),
+                className=wide_button,
                 data_channel_on=edge.swipe_on_dismiss(),
                 **bind(self.close),
             ),

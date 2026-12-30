@@ -17,12 +17,13 @@ class Separator(Component):
         attrs: Mapping[str, object] | None = None,
     ):
         """``label=""``: only the line."""
+        line = "m-0 min-w-0 flex-1 border-0 border-t border-stone-200"
         rest = [
             span(label, className="text-xs font-medium uppercase tracking-widest text-stone-500"),
-            hr(className="m-0 min-w-0 flex-1 border-0 border-t border-stone-200", aria_hidden="true"),
+            hr(className=line, aria_hidden="true"),
         ]
         return div(
-            hr(className="m-0 min-w-0 flex-1 border-0 border-t border-stone-200"),
+            hr(className=line),
             *(rest if label else []),
             id=self.id,
             className=class_name or "flex items-center gap-3",
