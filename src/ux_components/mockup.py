@@ -57,9 +57,10 @@ class Mockup(Component):
                 body() if isroutine(body) else body,
                 role="group",
                 aria_label=name,
-                className=f"{
-                    ('mx-auto max-w-full overflow-auto rounded-3xl border-8 border-stone-900 bg-white p-4 text-sm')
-                } {width}",
+                className=(
+                    "mx-auto max-w-full overflow-auto rounded-3xl border-8 border-stone-900 bg-white p-4 text-sm "
+                    f"{width}"
+                ),
             ),
             id=self.id,
             className=class_name or "flex w-full flex-col gap-4 text-stone-900",
