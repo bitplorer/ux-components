@@ -62,7 +62,7 @@ class ThemeSwitch(Component):
             for key, title, hint in self.items
         ]
         return div(
-            radios(self.choose, choices, self.value, self.class_item, self.submit_label),
+            radios(self.id, self.choose, choices, self.value, self.class_item, self.submit_label),
             id=self.id,
             className=self.class_name,
             role="radiogroup",

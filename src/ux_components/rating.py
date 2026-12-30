@@ -56,7 +56,7 @@ class Rating(Component):
         full = keys.index(self.value) if self.value in keys else -1
         stars = [(key, "★" if at <= full else "☆", name) for at, (key, name) in enumerate(self.items)]
         return div(
-            radios(self.choose, stars, self.value, self.class_item, self.submit_label),
+            radios(self.id, self.choose, stars, self.value, self.class_item, self.submit_label),
             id=self.id,
             className=self.class_name,
             role="radiogroup",
