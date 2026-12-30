@@ -81,6 +81,16 @@ def test_it_uses_none_of_the_old_forms(stem):
 
 
 @each
+def test_a_list_of_tabs_or_menu_items_has_its_keys(stem):
+    tags = [{word.arg: word.value for word in node.keywords} for node in ast.walk(_tree(stem)) if isinstance(node, ast.Call)]
+    lists = [tag for tag in tags if isinstance(tag.get("role"), ast.Constant)
+             and tag["role"].value in {"menu", "menubar", "listbox", "tablist", "toolbar"}]
+    assert all("data_channel_keys" in tag for tag in lists)
+    items = {tag["role"].value for tag in tags if isinstance(tag.get("role"), ast.Constant)}
+    assert lists or not items & {"menuitem", "option", "tab"}, "an item stands in no list"
+
+
+@each
 def test_its_inputs_are_in_the_constructor(stem):
     cls = _class(stem)
     inputs = inspect.signature(cls).parameters

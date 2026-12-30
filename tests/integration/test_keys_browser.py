@@ -1,4 +1,4 @@
-"""In a real browser: the arrow keys in MultiSelect, and where the focus goes in Consent."""
+"""In a real browser: the arrow keys in MultiSelect, where the focus goes in Consent, and what CopyClip says."""
 
 import threading
 
@@ -9,6 +9,7 @@ from fastapi.responses import HTMLResponse
 from tests.chrome import Chrome, free_port, wait_for
 from tests.visitor_flow import boot
 from ux_components.consent import Consent
+from ux_components.copyclip import CopyClip
 from ux_components.multiselect import MultiSelect
 from ux_compose.wire.caps import register_live_channel
 
@@ -77,3 +78,19 @@ def test_the_focus_goes_to_the_button_in_place_of_the_pressed_one(open_page):
         chrome.evaluate(f"document.querySelector('#consent-{pressed}').focus()")
         _enter(chrome)
         wait_for(chrome, f"{FOCUS} === 'consent-{then}'")
+
+
+@pytest.mark.parametrize(("setting", "says", "not_said"), [("granted", "Copied.", "Not copied."), ("denied", "Not copied.", "Copied.")])
+def test_copied_is_said_only_when_it_is_true(open_page, setting, says, not_said):
+    chrome = open_page(CopyClip("mine"))
+    chrome.call("Browser.setPermission", {"permission": {"name": "clipboard-write"}, "setting": setting})
+    chrome.evaluate("""
+        window.copied = null;
+        const write = navigator.clipboard.writeText.bind(navigator.clipboard);
+        navigator.clipboard.writeText = (text) => write(text).then(() => { window.copied = text; });
+        document.querySelector("#copyclip button").focus();
+    """)
+    _enter(chrome)
+    wait_for(chrome, f"document.body.innerText.includes({says!r})")
+    assert not_said not in chrome.evaluate("document.body.innerText")
+    assert chrome.evaluate("window.copied") == ("mine" if setting == "granted" else None)
