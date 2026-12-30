@@ -44,11 +44,11 @@ def _fake_app(tmp_path: Path) -> Path:
     return tmp_path
 
 
-def test_inventory_is_70_examples_16_clashes():  # GUARD
-    assert len(EXAMPLE_CLASSES) == 70
+def test_inventory_is_69_examples_16_clashes():  # GUARD
+    assert len(EXAMPLE_CLASSES) == 69
     assert not [c for c in all_components() if c.__module__.startswith("examples.")]
     assert len(CLASHES) == 16
-    assert len(PORTS) == 54
+    assert len(PORTS) == 53
 
 
 def test_kit_modules_never_import_examples():  # GUARD
@@ -92,4 +92,4 @@ def test_add_list_shows_ports(capsys):
 
     main(["add", "--list"])
     out = capsys.readouterr().out
-    assert "more components" in out and "wizard" in out and "counter" in out
+    assert "more components" in out and "wishlist" in out and "counter" in out

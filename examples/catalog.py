@@ -11,7 +11,7 @@ from examples.foundation import Counter, Toggle, Planes
 from examples.presence import Tabs, Accordion, Dropdown, Sheet
 from examples.shell import AppShell, Breadcrumbs, BottomNav, Popover, OverflowMenu
 from examples.overlays import Toasts, Confirm, Lightbox, Palette, Banner
-from examples.forms import SignupForm, Wizard, Search
+from examples.forms import SignupForm, Search
 from examples.fields import (
     ChoiceGroup,
     Combobox,
@@ -310,17 +310,6 @@ PATTERNS: list[dict[str, Any]] = [
         file="examples/forms.py",
     ),
     _p(
-        "wizard",
-        "Forms",
-        "Wizard",
-        "Named steps, not ints",
-        "Multi-step flow. Step is a name so Channel session accepts it.",
-        ("Cap Law", "Progressive Superpower"),
-        "Payload (name, piece) in RefState until the last verb. place is orders.place.",
-        Wizard,
-        file="examples/forms.py",
-    ),
-    _p(
         "search",
         "Forms",
         "Search / typeahead",
@@ -606,7 +595,7 @@ PATTERNS: list[dict[str, Any]] = [
         "Commerce",
         "Stepper",
         "Named step · finish Cap",
-        "Wizard steps. The current step is a name, never MorphState(int).",
+        "A few steps in order. The current step is a name, never MorphState(int).",
         ("Cap Law",),
         "next/prev/goto are public. finish spends stepper.finish.",
         Stepper,
@@ -651,11 +640,10 @@ PATTERNS: list[dict[str, Any]] = [
         "checkout",
         "Commerce",
         "Checkout",
-        "Named steps · place Cap",
-        "who / ship / pay / review. Payload silent until Place.",
+        "Address, delivery, order",
+        "Where an order goes, how it is sent, and the button that places it.",
         ("Cap Law", "Progressive Superpower"),
-        "Same shape as the wizard, specialized for a storefront. place is "
-        "orders.place.",
+        "The address is checked by a ux-valio form. place needs orders.place, and on_place makes the order.",
         CheckoutFlow,
         file="examples/commerce_more.py",
     ),

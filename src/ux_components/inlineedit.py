@@ -40,7 +40,7 @@ class InlineEdit(Component):
         on_save: Callable[[str], str | None] | None = None,
         *,
         id: str = "",
-        class_name: str = "text-stone-900",
+        class_name: str = "w-full max-w-xl text-stone-900",
         class_text: str = "flex items-center gap-3 text-sm",
         class_form: str = (
             "flex flex-col gap-2 [&_[role=alert]]:m-0 [&_[role=alert]]:text-xs [&_[role=alert]]:text-rose-700"
@@ -139,12 +139,12 @@ class InlineEdit(Component):
     def save(self, text: str = "", was: str = ""):
         if not self.open:
             return update_with(self)
-        text = text.strip()
-        if not 0 < len(text) <= self.maximum:
-            raise ValidationError("Not saved", fields={"text": f"Write 1 to {self.maximum} characters."})
         now = self._value()
         if was != now:  # somebody else changed it while the field was open
             raise ValidationError("Not saved", fields={"text": f"This has changed. It is now: {now}"})
+        text = text.strip()
+        if not 0 < len(text) <= self.maximum:
+            raise ValidationError("Not saved", fields={"text": f"Write 1 to {self.maximum} characters."})
         if self.on_save is None:
             raise ValidationError("Not set up yet, so nothing was saved.")
         said = self.on_save(text)

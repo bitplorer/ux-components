@@ -1,113 +1,112 @@
-"""Drop-in newsletter — labeled email field, Cap on subscribe.
+"""A form that takes an e-mail address for a list.
 
-Host seam: constructor slots or a subclass. ``render(slot=...)`` is for that render only.
-Accepted: (none — ``shell`` only); ``shell`` (bool; ``False`` renders only the interactive unit, no demo kicker/title/lede card).
-Instance attrs win over class consts.
-Style: edit the ``class_*`` Tailwind strings. No companion CSS.
-
-MorphState (per visitor): ``email``, ``done``, ``dirty``. Caps: ``list.subscribe``.
-Errors: ``subscribe`` raises ``ValidationError``; ``post_form`` paints them.
-A11y: label ``for`` ↔ input id.
+State: ``joined``, if this visitor has joined. Caps: ``list.subscribe`` on ``subscribe``.
+A11y: the field has its ``label``. A refused address is said at the field, and a screen reader says ``done``.
 """
 
-from __future__ import annotations
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
 
-from ux_compose.component import Component
-from ux_compose.arrange import arrange_slots, wrap_in_card
-from ux_compose.arrange import build_heading
 from ux_compose import (
+    Component,
+    Content,
     MorphState,
     ValidationError,
     action,
     bind,
-    notify,
-    update_with,
     button,
-    post_form,
+    div,
     input_,
-    label,
+    label as label_,
+    notify,
+    p,
+    post_form,
+    update_with,
 )
+from ux_valio import EmailValidator
+
+
+@dataclass
+class Subscribing:
+    email: str = EmailValidator()
 
 
 class Newsletter(Component):
-    """Join the winter list. Each visitor has their own email. Subscribe is a Cap."""
+    joined = MorphState(False)
 
-    id = "newsletter"
-    _SEAMS = {}
+    def __init__(
+        self,
+        label: Content = "Email",
+        placeholder: str = "",
+        submit_label: Content = "Join",
+        done: Content = "You are on the list",
+        on_subscribe: Callable[[str], str | None] | None = None,
+        *,
+        id: str = "",
+        class_name: str = "w-full max-w-xl text-stone-900",
+        class_form: str = (
+            "flex flex-col gap-2 [&_[role=alert]]:m-0 [&_[role=alert]]:text-xs [&_[role=alert]]:text-rose-700"
+        ),
+        class_label: str = "text-sm font-medium",
+        class_input: str = (
+            "min-h-11 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm "
+            "aria-[invalid=true]:border-rose-300"
+        ),
+        class_button: str = (
+            "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
+            "border-0 bg-stone-800 px-5 text-sm font-medium text-stone-50"
+        ),
+        attrs: Mapping[str, object] | None = None,
+    ) -> None:
+        """``done``: what is shown after that. ``on_subscribe(email)`` gets the address in small letters, at most 254
+        characters, and puts it on the list. It needs the Cap ``list.subscribe``, and refuses with
+        ``ValidationError("...", fields={"email": "..."})``. A text that it returns is shown as a notice.
 
-    class_card = (
-        "[grid-area:card] self-start relative mx-auto flex w-full max-w-xl flex-col gap-4 "
-        "rounded-3xl border border-stone-200 bg-white p-6 text-stone-900 shadow-sm"
-    )
-    class_kicker = "text-xs font-medium uppercase tracking-widest text-stone-400"
-    class_title = "m-0 font-serif text-2xl font-semibold tracking-tight"
-    class_lede = "m-0 text-sm leading-relaxed text-stone-500"
-    class_label = "text-sm font-medium"
-    class_form = (
-        "flex flex-col gap-2 [&_[role=alert]]:m-0 [&_[role=alert]]:text-xs "
-        "[&_[role=alert]]:text-rose-600"
-    )
-    class_input = (
-        "w-full min-h-11 rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm outline-none "
-        "aria-[invalid=true]:border-rose-300"
-    )
-    class_btn = (
-        "min-h-11 w-full cursor-pointer rounded-full border-0 bg-stone-800 px-5 "
-        "text-sm font-semibold text-stone-50 hover:bg-stone-700"
-    )
+        Anybody can type the address of somebody else: send a link to it before you use it. The app limits
+        how often: a new visitor can ask again.
+        """
+        super().__init__(id=id)
+        self.label = label
+        self.placeholder = placeholder
+        self.submit_label = submit_label
+        self.done = done
+        self.on_subscribe = on_subscribe
+        self.class_name = class_name
+        self.class_form = class_form
+        self.class_label = class_label
+        self.class_input = class_input
+        self.class_button = class_button
+        self.attrs = attrs or {}
 
-    email = MorphState("", validate=lambda e: str(e)[:255])  # raw, unstripped: length 255 iff cut (RFC 5321 max is 254); submit refuses it
-    done = MorphState(False)
-    dirty = MorphState("idle")
-
-    def on_join(self, email: str) -> str:
-        return f"Joined as {email}"
-
-    def render(self, *, shell=None, **slots):
-        arrange_slots(self, seams=getattr(self, '_SEAMS', {}), shell=shell, **slots)
-        if bool(self.done):
-            return wrap_in_card(self,
-                id=self.id,
-                className=self.class_card,
-                data_done="1",
-                heading=build_heading("In", "You're on the list", "A letter when the linen lands.", owner=self),
-            )
-        fid = f"{self.id}-email"
-        return wrap_in_card(self,
+    def render(self):
+        field = f"{self.id}-email"
+        inside = (
+            p(self.done, role="status")
+            if self.joined else
             post_form(
-                label("Email", className=self.class_label, html_for=fid),
+                label_(self.label, className=self.class_label, html_for=field),
                 input_(
                     type="email",
                     name="email",
-                    id=fid,
-                    value=str(self.email or ""),
-                    placeholder="you@atelier.test",
+                    id=field,
+                    placeholder=self.placeholder,
                     autocomplete="email",
+                    data_ux_keep_value="1",
                     className=self.class_input,
-                    **bind(self.set_field, field="email"),
                 ),
-                button("Join", type="submit", className=self.class_btn, **bind(self.subscribe)),
+                button(self.submit_label, type="submit", className=self.class_button, **bind(self.subscribe)),
+                id=f"{self.id}-form",  # Channel keeps a text only in a form with an id
                 className=self.class_form,
-            ),
-            id=self.id,
-            className=self.class_card,
-            data_done="0",
-            heading=build_heading("Letter", "Winter list", "No spam, ever.", owner=self),
+            )
         )
-
-    @action(caps=())
-    def set_field(self, field: str = "", value: str = "", email: str = ""):
-        # The browser posts the input under its own name (email).
-        self.email = str(value or email or "")
-        self.dirty = "b" if self.dirty == "a" else "a"
-        return update_with(self)
+        return div(inside, id=self.id, className=self.class_name, **self.attrs)
 
     @action(caps=("list.subscribe",))
-    def subscribe(self, email: str = ""):
-        if email:
-            self.email = email
-        addr = str(self.email or "").strip()
-        if len(str(self.email or "")) > 254 or "@" not in addr or "." not in addr.split("@")[-1]:
-            raise ValidationError("Check the email", fields={"email": "Enter a valid email address."})
-        self.done = True
-        return update_with(self, extra_ops=[notify(self.on_join(addr))])
+    def subscribe(self, form: Subscribing):
+        if self.joined:
+            return update_with(self)
+        if self.on_subscribe is None:
+            raise ValidationError("Not set up yet, so nothing was done.")
+        said = self.on_subscribe(form.email)
+        self.joined = True
+        return notify(said) if said else None

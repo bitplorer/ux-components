@@ -1,6 +1,6 @@
 """Form fields — the remaining 99% of inputs.
 
-Signup / wizard / typeahead live in ``forms.py``. This file is every other
+Signup / a form in steps / typeahead live in ``forms.py``. This file is every other
 control a product actually ships:
 
     radio / checkbox set     names in MorphState (per visitor)

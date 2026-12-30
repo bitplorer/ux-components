@@ -39,7 +39,7 @@ class Command(Component):
         trigger: Content = "Commands",
         title: Content = "Commands",
         filter_label: str = "Filter",
-        placeholder: str = "",
+        placeholder: str = "Filter",
         submit_label: Content = "Filter",
         close_label: Content = "Close",
         empty: Content = "Nothing found",

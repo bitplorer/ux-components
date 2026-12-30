@@ -1,8 +1,6 @@
 """The kit Login signs the visitor in and out for the whole app."""
 from __future__ import annotations
 
-import logging
-
 import pytest
 
 from ux_compose import ValidationError
@@ -16,17 +14,15 @@ GOOD = {"email": "ada@example.test", "password": "correct horse 1"}
 class Gate(Login):
     id = "login"
 
-    def authenticate(self, *, email, password, name, signup):
-        if password != GOOD["password"]:
-            return self.Reject("Wrong address or password.")
-        return self.Accept(7)
+    def __init__(self):
+        super().__init__(on_login=lambda email, password: 7 if password == GOOD["password"] else None)
 
 
 def test_login_signs_in_and_out_for_the_whole_app():
     _app, asgi, _inst = boot(Gate)
     cookie, page = visit(asgi)
     assert "Sign out" not in page
-    r = browser_post(asgi, cookie, "login.submit", typed=GOOD)
+    r = browser_post(asgi, cookie, "login.login", typed=GOOD)
     assert r.json()["ops"] == [{"op": "reload"}]
     signed_in = next_cookie(cookie, r)
     assert signed_in != cookie
@@ -42,9 +38,9 @@ def test_login_signs_in_and_out_for_the_whole_app():
 def test_a_wrong_password_does_not_sign_in():
     _app, asgi, _inst = boot(Gate)
     cookie, _ = visit(asgi)
-    r = browser_post(asgi, cookie, "login.submit", typed={**GOOD, "password": "wrong horse 1"})
+    r = browser_post(asgi, cookie, "login.login", typed={**GOOD, "password": "wrong horse 1"})
     assert "set-cookie" not in r.headers
-    assert "Wrong address or password." in r.text
+    assert "That did not work." in r.text
 
 
 @pytest.mark.parametrize("card, code", [(OtpGate, "2468")])
@@ -86,22 +82,13 @@ def test_on_verify_gets_only_the_digits_0_to_9(card, code):
     assert r.status_code == 422 and "Enter all" in r.text and asked == []
 
 
-def test_nobody_signs_in_until_authenticate_is_written(caplog):
-    _app, asgi, _inst = boot(Login)
-    cookie, _ = visit(asgi)
-    with caplog.at_level(logging.WARNING, "ux_compose"):
-        r = browser_post(asgi, cookie, "login.submit", typed=GOOD)
-    assert "set-cookie" not in r.headers and "not set up yet" in r.text
-    assert "authenticate() is not written" in caplog.text
-
-
 def test_login_works_without_the_script():
     client = without_script(Gate)
     page = client.get("/?from=mail").text
-    wrong = send_form(client, page, "login.submit", **{**GOOD, "password": "wrong horse 1"})
-    assert wrong.status_code == 422 and "Wrong address or password." in wrong.text
+    wrong = send_form(client, page, "login.login", **{**GOOD, "password": "wrong horse 1"})
+    assert wrong.status_code == 422 and "That did not work." in wrong.text
     assert "set-cookie" not in wrong.headers and "wrong horse 1" not in wrong.text
-    right = send_form(client, wrong.text, "login.submit", **GOOD)
+    right = send_form(client, wrong.text, "login.login", **GOOD)
     assert (right.status_code, right.headers["location"]) == (303, "/?from=mail")
     page = client.get("/").text
     assert "Sign out" in page

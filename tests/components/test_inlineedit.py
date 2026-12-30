@@ -78,7 +78,8 @@ def test_a_text_that_changed_while_the_field_was_open_is_not_replaced_unseen():
     ada, _ = visit(asgi)
     old = browser_post(asgi, ada, "inlineedit.show").json()["ops"][0]["html"]
     kept["text"] = "zz-newer"
-    refused = post(asgi, ada, browser_intent(old, "inlineedit.save", typed={"text": "zz-mine"}))
-    assert refused.status_code == 422 and "It is now: zz-newer" in refused.text and kept["text"] == "zz-newer"
+    for mine in ("x" * 201, "zz-mine"):  # it hears of the change first, also when its own text is too long
+        refused = post(asgi, ada, browser_intent(old, "inlineedit.save", typed={"text": mine}))
+        assert refused.status_code == 422 and "It is now: zz-newer" in refused.text and kept["text"] == "zz-newer"
     assert browser_post(asgi, ada, "inlineedit.save", typed={"text": "zz-mine"}).status_code == 200  # now it was seen
     assert kept["text"] == "zz-mine"

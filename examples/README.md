@@ -36,7 +36,7 @@ Channel's session plane stores plain numbers and refuses a `Quantity`.
 | Foundation | `foundation.py` | Counter, toggle, Morph vs Ref, return algebra, Cap reset |
 | Presence | `presence.py` `modal.py` `shell.py` | Tabs, accordion, dropdown, sheet, modal, app frame, breadcrumbs, bottom nav, popover, overflow |
 | Overlays | `overlays.py` | Toasts, confirm, lightbox, command palette, banner |
-| Forms | `forms.py` `fields.py` | Validation, wizard, typeahead, radio/checkbox, combobox, date, files, slider, OTP (Cap), password, autosave, limited note |
+| Forms | `forms.py` `fields.py` | Validation, a form in steps, typeahead, radio/checkbox, combobox, date, files, slider, OTP (Cap), password, autosave, limited note |
 | Collections | `lists.py` `table_board.py` `feeds.py` | Filter+sort+stagger, optimistic, pagination, undo, table bulk, kanban, carousel, comments (Cap moderate), timeline, empty/error/retry, reorder, activity |
 | Navigation | `navigation.py` | Region swap, master/detail |
 | Commerce | `systems.py` `commerce_more.py` | Stepper (finish Cap), rating, wishlist, coupon (Cap), checkout (Cap), stock band, compare |

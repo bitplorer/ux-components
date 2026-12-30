@@ -13,15 +13,6 @@ motionbox
 pages
 planes
 
-# Batch 8: forms
-formlayout
-login
-newsletter
-
-# Batch 9: forms
-checkoutflow
-wizard
-
 # Doubles of another component. The owner decides, no batch touches them
 activityfeed
 alertdialog
