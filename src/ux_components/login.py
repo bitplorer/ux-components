@@ -41,7 +41,7 @@ class Entering:
 
 @dataclass(repr=False)  # a log must not show the password
 class Joining:
-    name: str = StringValidator(pattern=r"\s*\S.*\S", max_length=200, message="Enter your name, 2 to 200 characters.")
+    name: str = StringValidator(pattern=r"\s*\S", max_length=200, message="Enter your name, at most 200 characters.")
     email: str = EmailValidator()
     password: str = StringValidator(
         min_length=8, max_length=256, pattern=r"\D*\d", message="Use 8 or more characters, with at least one number."
