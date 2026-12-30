@@ -221,7 +221,7 @@ def test_a_comment_stays_in_the_field_until_it_is_sent(chrome, site):
 def test_autosave_saves_after_a_pause_and_leaves_the_field_alone(chrome, site):
     _open(chrome, site, Autosave, None)
     _type(chrome, "text")
-    wait_for(chrome, "document.querySelector('[role=status]').textContent === 'Saved'")
+    wait_for(chrome, "document.querySelector('[role=status]').textContent.trim() === 'Saved'")
     assert chrome.evaluate("[document.activeElement.name, document.activeElement.value]") == ["text", _TYPED]
 
 

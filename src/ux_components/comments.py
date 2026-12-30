@@ -135,6 +135,7 @@ class Comments(Component):
                     name="text",
                     id=field,
                     maxlength=self.maximum,
+                    data_ux_keep_value="1",  # a text that was not sent yet, when another button is pressed
                     className=self.class_input,
                 ),
                 button(

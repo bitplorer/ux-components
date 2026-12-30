@@ -118,6 +118,16 @@ def test_it_paints_without_an_input_and_takes_an_id(stem):
 
 
 @each
+def test_a_field_that_keeps_its_text_is_in_a_form_with_an_id(stem):
+    """Without the id Channel only warns, and the text that was typed is gone."""
+    component = _class(stem)()
+    if getattr(component, "open", None) is False:
+        component.open = True
+    for form in re.findall(r"<form\b.*?</form>", component.__render__(), re.S):
+        assert "data-ux-keep-value" not in form or re.match(r'<form[^>]*\sid="', form)
+
+
+@each
 def test_a_wrong_name_and_a_render_input_fail(stem):
     cls = _class(stem)
     with pytest.raises(TypeError, match="unexpected keyword argument 'itmes'"):
