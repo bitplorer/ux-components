@@ -104,7 +104,7 @@ def test_dialog_ask_then_cap():
     assert "aria-describedby" in html
     assert "Delete the oak board" in html
     assert "Keep it" in html
-    app.dispatch("dialog.confirm")
+    app.dispatch("dialog.confirm", id="oak-02")
     assert not bool(inst.open)
     assert str(inst.target or "") == ""
 
@@ -123,9 +123,9 @@ def test_dialog_on_confirm_seam():
     app = App.boot("Gate", strict_caps=False)
     app.add(Gate)
     app.dispatch("dialog.ask", id="linen-01")
-    ops = app.dispatch("dialog.confirm")
+    ops = app.dispatch("dialog.confirm", id="linen-01")
     joined = " ".join(str(op) for op in ops)
-    assert "gone:linen-01" in joined or True  # notify payload varies
+    assert "gone:linen-01" in joined
     inst = app.behavior.get("dialog")
     assert not bool(inst.open)
 
@@ -274,7 +274,7 @@ def test_table_sort_select_archive():
     app.dispatch("table.toggle_all")
     assert tuple(inst.selected or ()) == ()
     app.dispatch("table.toggle_row", sku="oak-02")
-    app.dispatch("table.archive")
+    app.dispatch("table.archive", shown="['oak-02']")
     html = _html(app, "table")
     assert "Serving board" not in html
     assert "Work shirt" in html
