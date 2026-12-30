@@ -91,6 +91,7 @@ class SpinButton(Component):
                         min=self.minimum,
                         max=self.maximum,
                         className=self.class_input,
+                        data_channel_on="change",  # before a press on + or -, which counts from this number
                         **bind(self.set_value),
                     ),
                     button(
