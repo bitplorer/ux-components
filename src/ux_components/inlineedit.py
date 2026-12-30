@@ -1,6 +1,7 @@
 """A text that turns into a field when the visitor wants to change it.
 
-State, for each visitor: ``open``, if the field is there, and ``value``, the text. Caps: none.
+State, for each visitor: ``open``, if the field is there, and ``value``, the text if the app gave no
+function for it. Caps: none.
 A11y: the button says which text it changes. The focus goes from it to the field, and back after Enter.
 """
 
@@ -30,7 +31,7 @@ class InlineEdit(Component):
 
     def __init__(
         self,
-        value: str = "Text",
+        value: str | Callable[[], str] = "Text",
         label: str = "Title",
         edit_label: str = "Edit",
         submit_label: Content = "Save",
@@ -56,14 +57,16 @@ class InlineEdit(Component):
         ),
         attrs: Mapping[str, object] | None = None,
     ) -> None:
-        """``value``: the text at the start. ``label``: what this text is, for the field and for the button.
+        """``value``: the text at the start, or a function that gives the text the app keeps. A fixed one is back in the
+        next visit. ``label``: what this text is, for the field and for the button.
 
         ``on_save(text)`` gets a text of 1 to ``maximum`` characters, and keeps it. It needs no Cap: check that this
         visitor may change it. It refuses with ``ValidationError("...", fields={"text": "..."})``. A text that it
         returns is shown as a notice.
         """
         super().__init__(id=id)
-        self.value = value
+        self.current = value
+        self.value = None if callable(value) else value  # None: ask the app at each paint
         self.label = label
         self.edit_label = edit_label
         self.submit_label = submit_label
@@ -87,7 +90,7 @@ class InlineEdit(Component):
                     type="text",
                     name="text",
                     id=field,
-                    value=self.value,
+                    value=self._value(),
                     maxlength=self.maximum,
                     className=self.class_input,
                 ),
@@ -97,12 +100,15 @@ class InlineEdit(Component):
             button(self.cancel_label, type="button", className=self.class_edit, **bind(self.show, on=False)),
         )
 
+    def _value(self) -> str:
+        return self.current() if self.value is None else self.value
+
     def render(self):
         field = f"{self.id}-text"  # of the field and of the button: this is how Channel moves the focus
         return div(
             *self._field(field) if self.open else (
                 div(
-                    span(self.value),
+                    span(self._value()),
                     button(
                         self.edit_label,
                         type="button",
@@ -134,6 +140,6 @@ class InlineEdit(Component):
         if self.on_save is None:
             raise ValidationError("Not set up yet, so nothing was saved.")
         said = self.on_save(text)
-        self.value = text
+        self.value = None if callable(self.current) else text
         self.open = False
         return notify(said) if said else None

@@ -32,7 +32,7 @@ class LimitedNote(Component):
 
     def __init__(
         self,
-        value: str = "",
+        value: str | Callable[[], str] = "",
         label: Content = "Note",
         left_label: str = "Characters left",
         over_label: str = "Characters too many",
@@ -58,13 +58,15 @@ class LimitedNote(Component):
         ),
         attrs: Mapping[str, object] | None = None,
     ) -> None:
-        """``value``: the text each visitor starts with. ``saved_label``: shown until the text changes again.
+        """``value``: the text at the start, or a function that gives the text the app keeps for ``current_user()``. A
+        fixed one is back in the next visit. ``saved_label``: shown until the text changes again.
 
         ``on_save(text)`` gets a text of at most ``maximum`` characters, and keeps it. It needs no Cap, and refuses
         with ``ValidationError("...", fields={"text": "..."})``. A text that it returns is shown as a notice.
         """
         super().__init__(id=id)
-        self.value = value
+        self.current = value
+        self.value = None if callable(value) else value  # None: ask the app at each paint
         self.label = label
         self.left_label = left_label
         self.over_label = over_label
@@ -80,14 +82,18 @@ class LimitedNote(Component):
         self.class_button = class_button
         self.attrs = attrs or {}
 
+    def _value(self) -> str:
+        return self.current() if self.value is None else self.value
+
     def render(self):
         field, count = f"{self.id}-text", f"{self.id}-count"
-        left = self.maximum - len(self.value)
+        value = self._value()
+        left = self.maximum - len(value)
         return div(
             post_form(
                 label_(self.label, className=self.class_label, html_for=field),
                 textarea(
-                    self.value,
+                    value,
                     name="text",
                     id=field,
                     className=self.class_input,
@@ -112,20 +118,20 @@ class LimitedNote(Component):
 
     @action
     def count(self, text: str = ""):
-        if text != self.value:
+        if text != self._value():
             self.saved = False
         self.value = text[: self.maximum + MORE]
         return update_with(self)
 
     @action
     def save(self, text: str = ""):
-        if self.saved and text == self.value:
+        if self.saved and text == self._value():
             return update_with(self)
         if len(text) > self.maximum:
             raise ValidationError("Not saved", fields={"text": f"Write at most {self.maximum} characters."})
         if self.on_save is None:
             raise ValidationError("Not set up yet, so nothing was saved.")
         said = self.on_save(text)
-        self.value = text
+        self.value = None if callable(self.current) else text
         self.saved = True
         return notify(said) if said else None
