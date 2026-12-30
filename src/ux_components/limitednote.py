@@ -60,6 +60,7 @@ class LimitedNote(Component):
     ) -> None:
         """``value``: the text at the start, or a function that gives the text the app keeps for ``current_user()``. A
         fixed one is back in the next visit. ``saved_label``: shown until the text changes again.
+        Of a text that is too long, the field keeps at most 1000 characters over ``maximum``.
 
         ``on_save(text)`` gets a text of at most ``maximum`` characters, and keeps it. It needs no Cap, and refuses
         with ``ValidationError("...", fields={"text": "..."})``. A text that it returns is shown as a notice.
@@ -84,6 +85,11 @@ class LimitedNote(Component):
 
     def _value(self) -> str:
         return self.current() if self.value is None else self.value
+
+    def _type(self, text: str) -> None:
+        if text != self._value():
+            self.saved = False
+        self.value = text[: self.maximum + MORE]
 
     def render(self):
         field, count = f"{self.id}-text", f"{self.id}-count"
@@ -118,9 +124,7 @@ class LimitedNote(Component):
 
     @action
     def count(self, text: str = ""):
-        if text != self._value():
-            self.saved = False
-        self.value = text[: self.maximum + MORE]
+        self._type(text)
         return update_with(self)
 
     @action
@@ -128,10 +132,12 @@ class LimitedNote(Component):
         if self.saved and text == self._value():
             return update_with(self)
         if len(text) > self.maximum:
+            self._type(text)  # it may not be counted yet
             raise ValidationError("Not saved", fields={"text": f"Write at most {self.maximum} characters."})
         if self.on_save is None:
             raise ValidationError("Not set up yet, so nothing was saved.")
         said = self.on_save(text)
         self.value = None if callable(self.current) else text
         self.saved = True
-        return notify(said) if said else None
+        # Always a paint: an error of the text before may still be there.
+        return update_with(self, extra_ops=[notify(said)] if said else [])

@@ -39,7 +39,7 @@ def test_a_code_counts_only_when_the_app_takes_it():
     coupon = app.behavior.get("coupon")
     assert _refused(app, "coupon.apply", code="ELEVEN").fields == {"code": "We do not know this code."}
     for wrong in (" ", "x" * 65):
-        assert _refused(app, "coupon.apply", code=wrong).fields == {"code": "Enter a code."}
+        assert _refused(app, "coupon.apply", code=wrong).fields == {"code": "Enter a code of at most 64 characters."}
     assert coupon.code == ""
     assert "10 % off" in str(app.dispatch("coupon.apply", code=" TEN "))
     page = coupon.__render__()

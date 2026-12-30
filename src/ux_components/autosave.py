@@ -116,4 +116,5 @@ class Autosave(Component):
         said = self.on_save(text)
         self.value = None if callable(self.current) else text
         self.saved = True
-        return notify(said) if said else None
+        # Always a paint: an error of the text before may still be there.
+        return update_with(self, extra_ops=[notify(said)] if said else [])

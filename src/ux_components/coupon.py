@@ -121,7 +121,7 @@ class Coupon(Component):
             return update_with(self)
         code = code.strip()
         if not 0 < len(code) <= LONGEST:
-            raise ValidationError("Not applied", fields={"code": "Enter a code."})
+            raise ValidationError("Not applied", fields={"code": f"Enter a code of at most {LONGEST} characters."})
         if self.on_apply is None:
             raise ValidationError("Not set up yet, so nothing was done.")
         said = self.on_apply(code)
