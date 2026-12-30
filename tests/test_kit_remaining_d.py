@@ -98,33 +98,6 @@ def test_colorpicker_radios():
     assert str(app.behavior.get("colorpicker").value) == "oak"
 
 
-def test_fab_menu():
-    app = _boot(_cls("fab"), strict_caps=False)
-    html = _html(app, "fab")
-    assert "aria-haspopup" in html
-    assert 'aria-expanded="false"' in html
-    assert 'aria-controls="fab-menu"' in html
-    # Closed: menu id stays in the tree (menubar-before-#61 dangling-id hole).
-    assert 'id="fab-menu"' in html
-    assert 'role="menu"' in html
-    assert 'hidden="hidden"' in html
-    app.dispatch("fab.toggle")
-    html = _html(app, "fab")
-    assert 'aria-expanded="true"' in html
-    assert 'id="fab-menu"' in html
-    assert 'role="menu"' in html
-    assert "New note" in html
-    assert 'hidden="hidden"' not in html
-    app.dispatch("fab.run", key="note")
-    inst = app.behavior.get("fab")
-    assert str(inst.value) == "note"
-    assert not bool(inst.open)
-    html = _html(app, "fab")
-    assert 'id="fab-menu"' in html
-    assert 'aria-expanded="false"' in html
-    assert 'hidden="hidden"' in html
-
-
 def test_attachment_list_refstate():
     app = _boot(_cls("attachment"), strict_caps=False)
     html = _html(app, "attachment")
@@ -147,11 +120,6 @@ def test_scrollarea_labelled():
 
 def test_a11y_and_caps_p2_d():
     app = _boot(*[_cls(s) for s in P2_D], strict_caps=False)
-    fab = _html(app, "fab")
-    assert 'aria-controls="fab-menu"' in fab
-    assert 'id="fab-menu"' in fab
-    assert 'role="menu"' in fab
-    assert 'hidden="hidden"' in fab
     resize = _html(app, "resizable")
     assert 'role="radiogroup"' in resize
     assert 'role="radio"' in resize

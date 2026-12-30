@@ -1,4 +1,4 @@
-"""A component inside a Dialog, Sheet, Popover, HoverCard or Card: ``content()``."""
+"""A component inside a Dialog, Sheet, Popover, HoverCard or Card."""
 from __future__ import annotations
 
 import json
@@ -59,18 +59,18 @@ class Name(Component):
 PANELS = {
     Dialog: ("ask", {"ask", "cancel"}),
     Sheet: ("open_sheet", {"open_sheet", "close"}),
-    Popover: ("toggle", {"toggle"}),
+    Popover: ("show", {"show"}),
     HoverCard: ("toggle", {"toggle"}),
     Card: (None, set()),
 }
 each_panel = pytest.mark.parametrize("panel", PANELS, ids=lambda panel: panel.__name__)
-by_method = pytest.mark.parametrize("panel", set(PANELS) - {Dialog}, ids=lambda panel: panel.__name__)
+by_method = pytest.mark.parametrize("panel", [Card, HoverCard], ids=lambda panel: panel.__name__)
 
 
 def _with(panel, content):
-    if panel is Dialog:
-        return type("Mine", (panel,), {"id": "mine"})(body=content(None), confirm_label="")
-    return type("Mine", (panel,), {"id": "mine", "content": content})
+    if panel in (Card, HoverCard):
+        return type("Mine", (panel,), {"id": "mine", "content": content})
+    return panel(id="mine", body=content(None), **({"confirm_label": ""} if panel is Dialog else {}))
 
 
 def _opened(asgi, panel):

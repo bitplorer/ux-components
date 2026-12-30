@@ -4,13 +4,12 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from ux_compose import App, HAS_DOM
-from ux_components import ActionSheet, ContextMenu, Typeahead
+from ux_components import Typeahead
 
 
 def _boot(*classes, **kwargs):
@@ -24,58 +23,6 @@ def _html(app, cid: str) -> str:
     if HAS_DOM:
         return inst.__render__(pretty=False)
     return str(inst.render())
-
-
-def test_actionsheet_open_pick_close():
-    app = _boot(ActionSheet, strict_caps=False)
-    html = _html(app, "actionsheet")
-    assert "Open actions" in html
-    assert "Share this piece" not in html
-    app.dispatch("actionsheet.open_sheet")
-    html = _html(app, "actionsheet")
-    assert "Share this piece" in html
-    assert "Dismiss" in html
-    assert "swipe.vertical" in html
-    assert "swipe.down" in html
-    assert 'id="actionsheet-panel"' in html
-    assert 'id="actionsheet-dismiss"' in html
-    assert "autofocus" in html
-    assert "relative" not in ActionSheet.class_card
-    app.dispatch("actionsheet.pick", key="share")
-    inst = app.behavior.get("actionsheet")
-    assert str(inst.picked) == "share"
-    assert not bool(inst.open)
-    html = _html(app, "actionsheet")
-    assert "Last pick" in html
-
-
-def test_actionsheet_archive_is_cap():
-    app = _boot(ActionSheet, strict_caps=True)
-    with pytest.raises(Exception):
-        app.dispatch("actionsheet.archive", key="archive")
-    app = _boot(ActionSheet, strict_caps=False)
-    app.dispatch("actionsheet.archive", key="archive")
-    inst = app.behavior.get("actionsheet")
-    assert str(inst.picked) == "archive"
-
-
-def test_contextmenu_longpress_attr_on_trigger_only():
-    app = _boot(ContextMenu, strict_caps=False)
-    html = _html(app, "contextmenu")
-    assert "click longpress" in html
-    app.dispatch("contextmenu.open_menu")
-    html = _html(app, "contextmenu")
-    assert "Rename" in html
-    assert "list-none" in html
-    # host must not broadcast longpress to items
-    assert html.count("click longpress") == 1
-    assert "data-channel-popover=" in html
-    assert 'aria-controls="contextmenu-menu"' in html
-    assert 'id="contextmenu-menu"' in html
-    app.dispatch("contextmenu.run", key="rename")
-    inst = app.behavior.get("contextmenu")
-    assert str(inst.ran) == "rename"
-    assert not bool(inst.open)
 
 
 def _morph_html(ops) -> str:

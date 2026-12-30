@@ -1,122 +1,69 @@
-"""Drop-in nav menu — disclosure of named destinations.
+"""A menu of links to pages, behind a button.
 
-Host seam: constructor slots or a subclass. ``render(slot=...)`` is for that render only.
-Accepted: ``items`` (same type as the matching class const / attr); ``shell`` (bool; ``False`` renders only the interactive unit, no demo kicker/title/lede card).
-Instance attrs win over class consts.
-Style: edit the ``class_*`` Tailwind strings. No companion CSS.
-
-MorphState: ``open``, ``value``. Caps: none. A11y (APG Menu): trigger
-``aria-haspopup=menu`` ``aria-expanded``; panel ``role=menu`` / ``menuitem``.
-Escape or a click outside closes it.
+State: none. Caps: none.
+A11y (APG Disclosure Navigation): the button says if the links are shown, and the link to this page is marked.
+It is the browser's own popover: Escape or a click outside closes it, and the next page starts with it closed.
 """
 
-from __future__ import annotations
+from collections.abc import Mapping, Sequence
 
-from ux_compose.component import Component
-from ux_compose.arrange import arrange_slots, wrap_in_card
-from ux_compose.arrange import build_heading
-from ux_compose import (
-    MorphState,
-    action,
-    bind,
-    notify,
-    update_with,
-    button,
-    div,
-    span,
-)
+from ux_compose import Component, Content, a, button, li, nav, span, ul
 
 
 class NavMenu(Component):
-    """Desktop menu. Value is a named key. Menu is presence."""
+    def __init__(
+        self,
+        items: Sequence[tuple[str, Content]] = (("#one", "One"), ("#two", "Two")),
+        value: str = "",
+        trigger: Content = "Menu",
+        label: str = "Pages",
+        *,
+        id: str = "",
+        class_name: str = "w-full max-w-72 text-stone-900",
+        class_trigger: str = (
+            "flex min-h-11 w-full cursor-pointer items-center justify-between gap-4 "
+            "rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm"
+        ),
+        class_menu: str = (
+            "m-auto w-[anchor-size(width)] list-none flex-col [position-anchor:auto] [position-area:bottom_center] "
+            "supports-[position-area:bottom]:m-0 supports-[position-area:bottom]:mt-1.5 "
+            "rounded-2xl border border-stone-200 bg-white p-1.5 text-stone-900 shadow-lg open:flex"
+        ),
+        class_item: str = (
+            "flex min-h-11 items-center rounded-xl px-3.5 text-sm text-inherit no-underline "
+            "hover:bg-stone-100 aria-[current=page]:font-semibold"
+        ),
+        attrs: Mapping[str, object] | None = None,
+    ) -> None:
+        """``items``: (address, what the link shows). ``value``: the address of the page it stands on."""
+        super().__init__(id=id)
+        self.items = items
+        self.value = value
+        self.trigger = trigger
+        self.label = label
+        self.class_name = class_name
+        self.class_trigger = class_trigger
+        self.class_menu = class_menu
+        self.class_item = class_item
+        self.attrs = attrs or {}
 
-    id = "navmenu"
-    _SEAMS = {'items': 'ITEMS'}
-
-    class_card = (
-        "[grid-area:card] self-start relative mx-auto flex w-full max-w-xl flex-col gap-4 "
-        "rounded-3xl border border-stone-200 bg-white p-6 text-stone-900 shadow-sm"
-    )
-    class_kicker = "text-xs font-medium uppercase tracking-widest text-stone-400"
-    class_title = "m-0 font-serif text-2xl font-semibold tracking-tight"
-    class_lede = "m-0 text-sm leading-relaxed text-stone-500"
-    class_wrap = "relative z-20 max-w-72"
-    class_trigger = (
-        "flex min-h-11 w-full cursor-pointer items-center justify-between gap-4 "
-        "rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm"
-    )
-    class_menu = (
-        "absolute left-0 right-0 top-[calc(100%+0.35rem)] z-30 flex flex-col "
-        "rounded-2xl border border-stone-200 bg-white p-1.5 shadow-lg"
-    )
-    class_item = (
-        "flex min-h-11 cursor-pointer items-center rounded-xl border-0 "
-        "bg-transparent px-3.5 text-left text-sm hover:bg-stone-100"
-    )
-    class_sr = "sr-only"
-
-    ITEMS = (
-        ("desk", "Desk"),
-        ("catalog", "Catalog"),
-        ("billing", "Billing"),
-    )
-
-    open = MorphState(False)
-    value = MorphState("desk")
-
-    def _items(self):
-        return tuple(self.ITEMS)
-
-    def render(self, *, shell=None, **slots):
-        arrange_slots(self, seams=getattr(self, '_SEAMS', {}), shell=shell, **slots)
-        val = str(self.value or self._items()[0][0])
-        is_open = bool(self.open)
-        shown = next((lab for k, lab in self._items() if k == val), val)
-        rows = [
+    def render(self):
+        menu_id = f"{self.id}-menu"
+        links = [
+            li(a(shown, href=href, className=self.class_item, aria_current="page" if href == self.value else None))
+            for href, shown in self.items
+        ]
+        return nav(
             button(
-                lab,
+                span(self.trigger),
+                span("▾", aria_hidden="true"),
                 type="button",
-                role="menuitem",
-                className=self.class_item,
-                **bind(self.choose, key=key),
-            )
-            for key, lab in self._items()
-        ] if is_open else []
-        menu = (
-            div(*rows, id=f"{self.id}-menu", data_channel_popover=f"{self.id}-trigger", className=self.class_menu, role="menu")
-            if is_open else span("", className=self.class_sr)
-        )
-        return wrap_in_card(self,
-            div(
-                button(
-                    shown,
-                    type="button",
-                    id=f"{self.id}-trigger",
-                    className=self.class_trigger,
-                    aria_haspopup="menu",
-                    aria_expanded="true" if is_open else "false",
-                    aria_controls=f"{self.id}-menu",
-                    **bind(self.toggle),
-                ),
-                menu,
-                className=self.class_wrap,
+                className=self.class_trigger,
+                popovertarget=menu_id,
             ),
+            ul(*links, id=menu_id, className=self.class_menu, popover="auto"),
             id=self.id,
-            className=self.class_card,
-            data_open="1" if is_open else "0",
-            data_value=val,
-            heading=build_heading("Jump", "Go somewhere", "A named destination. Opening the menu is public.", owner=self),
+            className=self.class_name,
+            aria_label=self.label,
+            **self.attrs,
         )
-
-    @action(caps=())
-    def toggle(self):
-        self.open = not bool(self.open)
-        return update_with(self)
-
-    @action(caps=())
-    def choose(self, key: str = ""):
-        keys = {k for k, _ in self._items()}
-        if key in keys:
-            self.value = key
-        self.open = False
-        return update_with(self, extra_ops=[notify(str(self.value))])

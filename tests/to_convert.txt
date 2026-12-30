@@ -1,18 +1,6 @@
 # Components in the old style. A batch deletes its names here. Nobody adds one.
 
 # Batch 2: floating
-actionsheet
-contextmenu
-dropdown
-fab
-hovercard
-menubar
-navmenu
-popover
-sheet
-toast
-tooltip
-usermenu
 
 # Batch 3: page sections
 alert
@@ -102,6 +90,7 @@ datatable
 datefield
 emptyretry
 filedrop
+hovercard
 kpistrip
 offlinebanner
 otpgate

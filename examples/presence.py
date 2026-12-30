@@ -31,7 +31,7 @@ def demo() -> None:
     app.add(Tabs, Accordion, Dropdown, Sheet)
     print("tabs", app.dispatch("tabs.select", key="two"))
     print("acc", app.dispatch("accordion.show", key="two"))
-    print("drop", app.dispatch("dropdown.choose", key="oak"))
+    print("drop", app.dispatch("dropdown.choose", key="two"))
     print("sheet", app.dispatch("sheet.open_sheet"))
 
 

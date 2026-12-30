@@ -1,143 +1,95 @@
-"""Drop-in user menu — identity presence, Cap on sign-out.
+"""Who is signed in, with links and a button to sign out.
 
-Host seam: constructor slots or a subclass. ``render(slot=...)`` is for that render only.
-Accepted: ``name``, ``email`` (str — same as the RefState attrs), ``items``
-(tuple of ``(key, label)`` menu rows); ``shell`` (bool; ``False`` renders only
-the interactive unit, no demo kicker/title/lede card).
-Instance attrs win over class consts.
-Style: edit the ``class_*`` Tailwind strings. No companion CSS.
-
-MorphState: ``open``. RefState: ``name``, ``email``. Caps: ``auth.logout``
-on ``sign_out``. A11y: ``aria-haspopup=menu``, ``role=menu`` / ``menuitem``.
-Escape or a click outside closes it.
+State: none. Caps: ``auth.logout`` on ``sign_out``.
+A11y (APG Disclosure): the button says if the panel is open. Tab goes from one entry to the next.
+It is the browser's own popover: Escape or a click outside closes it, and the next page starts with it closed.
 """
 
-from __future__ import annotations
+from collections.abc import Callable, Mapping, Sequence
 
-from ux_compose.component import Component
-from ux_compose.arrange import arrange_slots, wrap_in_card
-from ux_compose import (
-    MorphState,
-    RefState,
-    action,
-    bind,
-    notify,
-    update_with,
-    button,
-    div,
-    h2,
-    p,
-    span,
-)
+from ux_compose import Component, Content, a, action, bind, button, div, sign_out, span
 
 
 class UserMenu(Component):
-    """Avatar trigger + named actions. Sign-out spends identity."""
+    def __init__(
+        self,
+        name: str | Callable[[], str] = "Name",
+        email: str | Callable[[], str] = "",
+        items: Sequence[tuple[str, Content]] = (("#one", "One"), ("#two", "Two")),
+        sign_out_label: Content = "Sign out",
+        on_sign_out: Callable[[], None] | None = None,
+        *,
+        id: str = "",
+        class_name: str = "w-full max-w-72 text-stone-900",
+        class_trigger: str = (
+            "flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-2xl "
+            "border border-stone-200 bg-stone-50 px-3 py-1.5 text-left text-sm"
+        ),
+        class_mark: str = (
+            "flex h-8 w-8 items-center justify-center rounded-full bg-stone-800 text-xs font-semibold text-stone-50"
+        ),
+        class_email: str = "block text-xs text-stone-500",
+        class_menu: str = (
+            "m-auto w-[anchor-size(width)] flex-col [position-anchor:auto] [position-area:bottom_center] "
+            "supports-[position-area:bottom]:m-0 supports-[position-area:bottom]:mt-1.5 "
+            "rounded-2xl border border-stone-200 bg-white p-1.5 text-stone-900 shadow-lg open:flex"
+        ),
+        class_item: str = (
+            "flex min-h-11 items-center rounded-xl px-3.5 text-sm text-inherit no-underline hover:bg-stone-100"
+        ),
+        class_sign_out: str = (
+            "flex min-h-11 cursor-pointer items-center rounded-xl border-0 "
+            "bg-transparent px-3.5 text-left text-sm text-rose-700 hover:bg-rose-50"
+        ),
+        attrs: Mapping[str, object] | None = None,
+    ) -> None:
+        """``name`` and ``email``: a function for the visitor of this request, such as one that asks ``current_user()``.
 
-    id = "usermenu"
-    _SEAMS = {"name": "name", "email": "email", "items": "ITEMS"}
+        ``items``: (address, what the link shows). The button signs out of the whole app with ``sign_out()``.
+        ``on_sign_out()`` runs before that. With an AuthenticationMiddleware of your own ``sign_out()`` fails:
+        sign out there, and do not use this component. It needs the Cap ``auth.logout``.
+        """
+        super().__init__(id=id)
+        self.name = name
+        self.email = email
+        self.items = items
+        self.sign_out_label = sign_out_label
+        self.on_sign_out = on_sign_out
+        self.class_name = class_name
+        self.class_trigger = class_trigger
+        self.class_mark = class_mark
+        self.class_email = class_email
+        self.class_menu = class_menu
+        self.class_item = class_item
+        self.class_sign_out = class_sign_out
+        self.attrs = attrs or {}
 
-    class_card = (
-        "[grid-area:card] self-start relative mx-auto flex w-full max-w-xl flex-col gap-4 "
-        "rounded-3xl border border-stone-200 bg-white p-6 text-stone-900 shadow-sm"
-    )
-    class_kicker = "text-xs font-medium uppercase tracking-widest text-stone-400"
-    class_title = "m-0 font-serif text-2xl font-semibold tracking-tight"
-    class_lede = "m-0 text-sm leading-relaxed text-stone-500"
-    class_wrap = "relative z-20 max-w-72"
-    class_trigger = (
-        "flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-2xl "
-        "border border-stone-200 bg-stone-50 px-3 text-left text-sm"
-    )
-    class_mark = (
-        "flex h-8 w-8 items-center justify-center rounded-full bg-stone-800 "
-        "text-xs font-semibold text-stone-50"
-    )
-    class_menu = (
-        "absolute left-0 right-0 top-[calc(100%+0.35rem)] z-30 flex flex-col "
-        "rounded-2xl border border-stone-200 bg-white p-1.5 shadow-lg"
-    )
-    class_item = (
-        "flex min-h-11 cursor-pointer items-center rounded-xl border-0 "
-        "bg-transparent px-3.5 text-left text-sm hover:bg-stone-100"
-    )
-    class_danger = (
-        "flex min-h-11 cursor-pointer items-center rounded-xl border-0 "
-        "bg-transparent px-3.5 text-left text-sm text-rose-700 hover:bg-rose-50"
-    )
-    class_sr = "sr-only"
-
-    ITEMS = (("profile", "Profile"), ("settings", "Settings"))
-
-    open = MorphState(False)
-    name = RefState("Ada Lovelace")
-    email = RefState("ada@atelier.test")
-
-    def on_sign_out(self) -> str:
-        return "Signed out"
-
-    def render(self, *, shell=None, **slots):
-        arrange_slots(self, seams=getattr(self, '_SEAMS', {}), shell=shell, **slots)
-        is_open = bool(self.open)
-        who = str(self.name or "You")
-        initial = (who[:1] or "Y").upper()
-        menu = span("", className=self.class_sr)
-        if is_open:
-            menu = div(
-                *[
-                    button(lab, type="button", role="menuitem", className=self.class_item, **bind(self.close))
-                    for _key, lab in self.ITEMS
-                ],
-                button(
-                    "Sign out",
-                    type="button",
-                    role="menuitem",
-                    className=self.class_danger,
-                    **bind(self.sign_out),
-                ),
-                id=f"{self.id}-menu",
-                data_channel_popover=f"{self.id}-trigger",
-                className=self.class_menu,
-                role="menu",
-                aria_label=who,
-            )
-        return wrap_in_card(self,
-            p(str(self.email or ""), className=self.class_lede),
+    def render(self):
+        menu_id = f"{self.id}-menu"
+        name = self.name() if callable(self.name) else self.name
+        email = self.email() if callable(self.email) else self.email
+        return div(
+            button(
+                span(name[:1].upper(), className=self.class_mark, aria_hidden="true"),
+                span(name, span(email, className=self.class_email) if email else ""),
+                type="button",
+                className=self.class_trigger,
+                popovertarget=menu_id,
+            ),
             div(
-                button(
-                    span(initial, className=self.class_mark, aria_hidden="true"),
-                    span(who),
-                    type="button",
-                    id=f"{self.id}-trigger",
-                    className=self.class_trigger,
-                    aria_haspopup="menu",
-                    aria_expanded="true" if is_open else "false",
-                    aria_controls=f"{self.id}-menu",
-                    **bind(self.toggle),
-                ),
-                menu,
-                className=self.class_wrap,
+                *[a(shown, href=href, className=self.class_item) for href, shown in self.items],
+                button(self.sign_out_label, type="button", className=self.class_sign_out, **bind(self.sign_out)),
+                id=menu_id,
+                className=self.class_menu,
+                popover="auto",
             ),
             id=self.id,
-            className=self.class_card,
-            data_open="1" if is_open else "0",
-            heading=(
-                span("Session", className=self.class_kicker),
-                h2("You", className=self.class_title),
-            ),
+            className=self.class_name,
+            **self.attrs,
         )
-
-    @action(caps=())
-    def toggle(self):
-        self.open = not bool(self.open)
-        return update_with(self)
-
-    @action(caps=())
-    def close(self):
-        self.open = False
-        return update_with(self)
 
     @action(caps=("auth.logout",))
     def sign_out(self):
-        self.open = False
-        return update_with(self, extra_ops=[notify(self.on_sign_out())])
+        if self.on_sign_out:
+            self.on_sign_out()
+        return sign_out()

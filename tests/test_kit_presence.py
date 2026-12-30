@@ -14,14 +14,10 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from ux_compose import App, HAS_DOM
 from ux_components import (
-    ActionSheet,
     Combobox,
     Command,
     Dialog,
-    Dropdown,
-    Sheet,
     Table,
-    Toast,
 )
 
 
@@ -36,19 +32,6 @@ def _html(app, cid: str) -> str:
     if HAS_DOM:
         return inst.__render__(pretty=False)
     return str(inst.render())
-
-
-def test_dropdown_choose_closes():
-    app = _boot(Dropdown, strict_caps=False)
-    app.dispatch("dropdown.toggle")
-    html = _html(app, "dropdown")
-    assert "Oak" in html
-    app.dispatch("dropdown.choose", key="oak")
-    inst = app.behavior.get("dropdown")
-    assert str(inst.value) == "oak"
-    assert not bool(inst.open)
-    html = _html(app, "dropdown")
-    assert "Oak" in html
 
 
 def test_dialog_ask_then_cap():
@@ -99,77 +82,6 @@ def test_dialog_open_close():
     assert not bool(inst.open)
     html = _html(app, "dialog")
     assert "dialog-panel" not in html
-
-
-def test_sheet_open_close():
-    # Card is not a containing block. relative + overflow remaps fixed
-    # overlay to the card and clips it on a narrow stage.
-    assert "relative" not in Sheet.class_card
-    assert "overflow" not in Sheet.class_card
-
-    app = _boot(Sheet, strict_caps=False)
-    closed = _html(app, "sheet")
-    assert "swipe.horizontal" not in closed
-    assert 'data-channel-id="sheet"' in closed or 'data_channel_id' in closed
-
-    app.dispatch("sheet.open_sheet", which="filters")
-    html = _html(app, "sheet")
-    assert "Done" in html
-    assert 'data-open="1"' in html
-    assert "Open filters" in html
-    assert 'id="sheet-panel"' in html
-    assert 'id="sheet-dismiss"' in html
-    assert 'id="sheet-done"' in html
-    assert "swipe.right" in html
-    assert "swipe.horizontal" not in html
-    app.dispatch("sheet.close")
-    inst = app.behavior.get("sheet")
-    assert not bool(inst.open)
-    html = _html(app, "sheet")
-    assert "sheet-panel" not in html
-
-
-def test_actionsheet_open_close():
-    # Card is not a containing block. relative + overflow remaps fixed
-    # overlay to the card and clips it on a narrow stage.
-    assert "relative" not in ActionSheet.class_card
-    assert "overflow" not in ActionSheet.class_card
-
-    app = _boot(ActionSheet, strict_caps=False)
-    closed = _html(app, "actionsheet")
-    assert "swipe.vertical" not in closed
-    assert 'data-channel-id="actionsheet"' in closed or "data_channel_id" in closed
-
-    app.dispatch("actionsheet.open_sheet")
-    html = _html(app, "actionsheet")
-    assert "Share this piece" in html
-    assert 'data-open="1"' in html
-    assert 'id="actionsheet-panel"' in html
-    assert 'id="actionsheet-dismiss"' in html
-    assert 'id="actionsheet-cancel"' in html
-    assert "swipe.down" in html
-    assert html.count("swipe.vertical") == 1
-    app.dispatch("actionsheet.close")
-    inst = app.behavior.get("actionsheet")
-    assert not bool(inst.open)
-    html = _html(app, "actionsheet")
-    assert "actionsheet-panel" not in html
-
-
-def test_toast_push_dismiss_clear():
-    app = _boot(Toast, strict_caps=False)
-    app.dispatch("toast.push", message="Saved to the table")
-    html = _html(app, "toast")
-    assert "Saved to the table" in html
-    inst = app.behavior.get("toast")
-    assert len(tuple(inst.items or ())) == 1
-    tid = str((inst.items or ())[0]["id"])
-    app.dispatch("toast.dismiss", id=tid)
-    assert tuple(inst.items or ()) == ()
-    app.dispatch("toast.push", message="A")
-    app.dispatch("toast.push", message="B")
-    app.dispatch("toast.clear")
-    assert tuple(inst.items or ()) == ()
 
 
 def test_command_filter_and_run():
@@ -268,52 +180,6 @@ def test_combobox_ids_follow_instance():
 HAS_CHANNEL = importlib.util.find_spec("ux_channel") is not None
 HAS_FASTAPI = importlib.util.find_spec("fastapi") is not None
 HAS_CEK = importlib.util.find_spec("cek_host") is not None
-
-
-@pytest.mark.skipif(
-    not (HAS_CHANNEL and HAS_FASTAPI and HAS_CEK and HAS_DOM),
-    reason="ux-channel + fastapi + cek-host + ux-dom",
-)
-def test_toast_push_intent_empty_args_401_sealed_args_200():
-    """toast.push with {} is 401 sealed-args; html-unescaped sealed args are 200."""
-    from fastapi import FastAPI
-    from fastapi.responses import HTMLResponse
-
-    from tests import visitor_flow
-    from ux_compose.wire.caps import register_live_channel
-    from tests.intent_from_control import intent_from_control
-
-    asgi = FastAPI(title="ToastSealed")
-    app = _boot(Toast, strict_caps=False)
-    app.use_channel(asgi_app=asgi)
-    if app._channel is None:
-        pytest.skip("Channel did not boot")
-    app.use_cek(mode="require")
-    register_live_channel(app._channel)
-
-    @asgi.get("/")
-    def page():
-        return HTMLResponse(_html(app, "toast"))
-
-    # A visitor's own page: its Caps name that visitor (toast state is per visitor).
-    cookie, html = visitor_flow.visit(asgi)
-    minted = intent_from_control(html, "toast.push")
-    assert minted["cap"].strip(), minted
-    assert minted["args"], "toast.push must seal message= into data-channel-args"
-
-    refused = visitor_flow.post(
-        asgi, cookie, {"action": minted["action"], "args": {}, "cap": minted["cap"]}
-    )
-    assert refused.status_code == 401, refused.text[:500]
-    blob = refused.text.lower()
-    assert "args" in blob or "mismatch" in blob or "unauthor" in blob or "cap" in blob
-
-    ok = visitor_flow.post(
-        asgi, cookie, {"action": minted["action"], "args": minted["args"], "cap": minted["cap"]}
-    )
-    assert ok.status_code == 200, ok.text[:500]
-    body = ok.json()
-    assert body.get("ok") is True or bool(body.get("ops"))
 
 
 def test_an_opened_dialog_is_open_on_that_visitors_next_page_load():

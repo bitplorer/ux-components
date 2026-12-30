@@ -17,7 +17,7 @@ This brings ux-compose too, at the commit the components were tested with.
 
 ## Use
 
-**Import a component** and change it in a subclass. `routes/news.py` is then a page at `/news`:
+**Import a component** and give it your texts. `routes/news.py` is then a page at `/news`:
 
 ```python
 from ux_components.popover import Popover
@@ -25,9 +25,9 @@ from ux_components.popover import Popover
 
 class News(Popover):
     id = "news"
-    TRIGGER = "What's new"
-    TITLE = "Restock"
-    BODY = "Linen and oak land Thursday."
+
+    def __init__(self):
+        super().__init__(title="Restock", body="Linen and oak land Thursday.", trigger="What's new")
 ```
 
 In `requirements.txt` the `ux-components` line stands alone: remove the
