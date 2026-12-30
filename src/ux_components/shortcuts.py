@@ -22,8 +22,9 @@ class Shortcuts(Component):
             "text-stone-900 hover:bg-stone-100"
         ),
         class_panel: str = (
-            "inset-auto m-0 mt-1.5 w-72 max-w-[calc(100vw-2rem)] [position-area:bottom_span-right] flex-col gap-1 rounded-2xl "
-            "border border-stone-200 bg-white p-3 text-sm text-stone-900 shadow-lg open:flex"
+            "m-auto w-72 max-w-[calc(100vw-2rem)] flex-col [position-anchor:auto] [position-area:bottom_span-right] "
+            "supports-[position-area:bottom]:inset-auto supports-[position-area:bottom]:m-0 "
+            "supports-[position-area:bottom]:mt-1.5 gap-1 rounded-2xl border border-stone-200 bg-white p-3 text-sm text-stone-900 shadow-lg open:flex"
         ),
         class_item: str = "flex items-center gap-3 py-1",
         class_keys: str = "min-w-11 rounded-lg border border-stone-300 bg-stone-50 px-2 py-1 text-center font-mono text-xs",

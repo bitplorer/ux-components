@@ -71,8 +71,11 @@ class Settings(Component):
 
     def chosen(self, setting: str) -> str:
         """The key of the choice of this visitor."""
+        return self._key(setting, self.value)
+
+    def _key(self, setting: str, pairs: Sequence[tuple[str, str]]) -> str:
         keys = self._known()[setting]
-        kept = dict(self.value).get(setting)
+        kept = dict(pairs).get(setting)
         return kept if kept in keys else keys[0]
 
     def _setting(self, setting: str, name: Content, choices: Sequence[tuple[str, Content]]):
@@ -90,7 +93,7 @@ class Settings(Component):
         )
 
     def _changed(self) -> bool:
-        return dict(self.value) != dict(self.start)
+        return any(self.chosen(setting) != self._key(setting, self.start) for setting in self._known())
 
     def render(self):
         changed = self._changed()

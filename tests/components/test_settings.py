@@ -36,6 +36,10 @@ def test_each_setting_is_kept_and_the_reset_goes_back():
     app.dispatch("settings.reset")
     assert (settings.chosen("size"), settings.chosen("motion")) == ("large", "on")
     assert got == [("motion", "off"), "reset"]
+    _change(app, settings)
+    app.dispatch("settings.choose", setting="motion", key="on")  # back by hand: nothing to reset
+    app.dispatch("settings.reset")
+    assert got.count("reset") == 1 and "settings.reset" not in settings.__render__()
 
 
 def test_two_settings_in_two_requests():
