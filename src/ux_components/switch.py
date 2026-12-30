@@ -1,7 +1,8 @@
 """On or off, at once and without a form.
 
 State: ``value``, for each visitor. Caps: none.
-A11y (APG Switch): a ``role="switch"`` named by its label, and described by the line under it. A click on the label works too.
+A11y (APG Switch): a ``role="switch"`` named by its label, and described by the line under it. A click on the
+label works too.
 """
 
 from collections.abc import Callable, Mapping

@@ -9,6 +9,7 @@ commands, a listbox, and the arrow keys move between them.
 from collections.abc import Callable, Mapping, Sequence
 from typing import Literal
 
+from ux_components.overlay import overlay
 from ux_components.parts import known_parts
 from ux_compose import (
     Component,
@@ -27,10 +28,8 @@ from ux_compose import (
     span,
     update_with,
 )
-from ux_components.overlay import overlay
 
 type Items = Sequence[tuple[str, str] | tuple[str, str, str]]
-
 Part = Literal["button", "panel", "title", "input", "items", "item", "hint", "close"]
 BUTTON = (
     "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border-0 bg-stone-800 px-5 "
@@ -73,8 +72,9 @@ class Command(Component):
         classes: Mapping[Part, str] | None = None,
         attrs: Mapping[str, object] | None = None,
     ) -> None:
-        """``items``: (key, text), or (key, text, a hint beside it). A function gives them at each paint, for the visitor
-        who asks. ``submit_label``: the button that a browser without the script shows. It does the same as Enter.
+        """``items``: (key, text), or (key, text, a hint beside it). A function gives them at each paint, for the
+        visitor who asks. ``submit_label``: the button that a browser without the script shows. It does the same
+        as Enter.
 
         ``on_run(key)`` does the work of a command. It needs no Cap, so every visitor can run each of ``items``: with a
         function, only what it gives this visitor at that moment. It refuses with a ``ValidationError``. A text that
