@@ -71,18 +71,7 @@ timeline
 tree
 
 # Batch 6: shop and lists
-comparetray
-kanban
-liveorder
-optimisticlist
 questionnaire
-reorderlist
-shareseat
-shelf
-shopview
-stockbadge
-undosnack
-wishlist
 
 # Batch 7: rest
 consent

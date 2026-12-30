@@ -35,7 +35,7 @@ def demo() -> None:
         print("cmt", app.dispatch("comments.post", text="held"))
     print("tl", app.dispatch("timeline.choose", key="cut"))
     print("empty", app.dispatch("emptyretry.load"))
-    print("ord", app.dispatch("reorder.up", sku="oak"))
+    print("ord", app.dispatch("reorderlist.move", key="two", before="one"))
     print("feed", app.dispatch("actfeed.more"))
     strict = App.boot("Feeds", strict_caps=True)
     strict.add(Comments)

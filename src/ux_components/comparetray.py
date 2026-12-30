@@ -1,92 +1,137 @@
-"""CompareTray — Up to three skus. Selection is a list of skus in MorphState, never a count.
+"""A few things out of a list, next to each other, to compare them.
 
-Ported from the ``commerce_more`` example module (spec §4); this module is canonical and the example imports it.
+State: ``value``, the keys that are chosen, for each visitor. Caps: none.
+A11y: a list named ``label``. Each button is named by its text and its item, and has ``aria-pressed``.
+A screen reader says how many are chosen.
 """
-from __future__ import annotations
 
-from ux_compose import (
-    Component,
-    MorphState,
-    action,
-    update_with,
-    div,
-    h2,
-    p,
-    header,
-    ul,
-    li,
-    span,
-)
+from collections.abc import Callable, Mapping, Sequence
 
-from ux_compose.author import act, mark_dirty
+from ux_compose import Component, Content, MorphState, action, bind, button, div, li, notify, p, span, ul, update_with
 
-CATALOG = {
-    "linen": ("Work shirt", 48),
-    "oak": ("Serving board", 72),
-    "wool": ("Throw", 96),
-    "clay": ("Pourer", 38),
-}
+type Items = Sequence[tuple[str, str, Content]]
+
 
 class CompareTray(Component):
-    """Up to three skus. Selection is a list of skus in MorphState, never a count."""
+    value = MorphState(())
 
-    id = "compare"
-    ids = MorphState(("linen", "oak"))
-    dirty = MorphState("idle")
-    LIMIT = 3
+    def __init__(
+        self,
+        items: Items | Callable[[], Items] = (
+            ("one", "One", "Details one"),
+            ("two", "Two", "Details two"),
+            ("three", "Three", "Details three"),
+        ),
+        value: Sequence[str] = (),
+        max: int = 3,
+        label: str = "Items",
+        add_label: str = "Compare",
+        clear_label: Content = "Clear",
+        empty: Content = "Nothing chosen yet",
+        on_change: Callable[[tuple[str, ...]], str | None] | None = None,
+        *,
+        id: str = "",
+        class_name: str = "flex w-full min-w-0 flex-col gap-4 text-stone-900",
+        class_list: str = "m-0 flex list-none flex-col gap-2 p-0",
+        class_item: str = "flex min-w-0 items-center justify-between gap-3 rounded-2xl bg-stone-50 px-4 py-2 text-sm",
+        class_tray: str = "m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-3 p-0",
+        class_card: str = "flex min-w-0 flex-col gap-1 rounded-2xl border border-stone-200 p-4 text-sm leading-relaxed",
+        class_button: str = (
+            "inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-stone-200 "
+            "bg-white px-4 text-sm font-medium text-stone-900 hover:bg-stone-100 "
+            "aria-pressed:border-stone-800 aria-pressed:bg-stone-800 aria-pressed:text-stone-50 "
+            "disabled:cursor-default disabled:bg-stone-100 disabled:text-stone-500"
+        ),
+        attrs: Mapping[str, object] | None = None,
+    ) -> None:
+        """``items``: (key, name, details), or a function that gives them at each paint, for the visitor who asks.
+        The list shows the names, and the tray shows the chosen ones with their details.
+
+        ``value``: the keys each visitor starts with. ``max``: how many fit in the tray.
+        ``on_change(keys)`` runs after a change. It needs no Cap: every visitor can run it. The keys are of ``items``.
+        A text that it returns is shown as a notice.
+        """
+        super().__init__(id=id)
+        self.items = items
+        self.value = tuple(value)
+        self.max = max
+        self.label = label
+        self.add_label = add_label
+        self.clear_label = clear_label
+        self.empty = empty
+        self.on_change = on_change
+        self.class_name = class_name
+        self.class_list = class_list
+        self.class_item = class_item
+        self.class_tray = class_tray
+        self.class_card = class_card
+        self.class_button = class_button
+        self.attrs = attrs or {}
+
+    def _items(self) -> Items:
+        return self.items() if callable(self.items) else self.items
+
+    def _chosen(self, items: Items) -> tuple[str, ...]:
+        """An item can be gone since the visitor chose it."""
+        known = {key for key, _, _ in items}
+        return tuple(key for key in self.value if key in known)[: self.max]
+
+    def _row(self, key: str, name: str, on: bool, full: bool):
+        item_id, button_id = f"{self.id}-item-{key}", f"{self.id}-add-{key}"
+        return li(
+            span(name, id=item_id),
+            button(
+                self.add_label,
+                type="button",
+                id=button_id,
+                aria_labelledby=f"{button_id} {item_id}",
+                aria_pressed="true" if on else "false",
+                disabled=full and not on,
+                className=self.class_button,
+                **bind(self.choose, key=key, on=not on),
+            ),
+            className=self.class_item,
+        )
+
+    def _tray(self, items: Items, chosen: tuple[str, ...]):
+        rows = {key: (name, details) for key, name, details in items}
+        cards = []
+        for key in chosen:
+            name, details = rows[key]
+            cards.append(li(span(name, className="font-medium"), div(details), className=self.class_card))
+        return ul(*cards, role="list", className=self.class_tray)
 
     def render(self):
-        have = tuple(self.ids or ())
-        lis = []
-        for sku, (name, price) in CATALOG.items():
-            on = sku in have
-            lis.append(
-                li(
-                    span(name, className="bag-line-name"),
-                    span(str(price), className="muted"),
-                    act(
-                        "compare.toggle",
-                        "In tray" if on else "Compare",
-                        kind="primary" if on else "ghost",
-                        sku=sku,
-                    ),
-                    id=f"cmp-{sku}",
-                    className="bag-line" + (" is-on" if on else ""),
-                )
-            )
-        tray = [
-            li(span(CATALOG[s][0], className="bag-line-name"), span(str(CATALOG[s][1]), className="num"), className="bag-line")
-            for s in have
-        ] or [li("Tray empty.", className="muted")]
-        kids = (
-            header(
-                p("Max three ids", className="kicker"),
-                h2("Compare", className="widget-title"),
+        items = self._items()
+        chosen = self._chosen(items)
+        full = len(chosen) >= self.max
+        rows = [self._row(key, name, key in chosen, full) for key, name, _ in items]
+        return div(
+            ul(*rows, role="list", aria_label=self.label, className=self.class_list),
+            div(
+                p(f"{len(chosen)} / {self.max}", role="status", className="m-0 text-sm"),
+                button(self.clear_label, type="button", className=self.class_button, **bind(self.clear)) if chosen else "",
+                className="flex min-h-11 items-center justify-between gap-3",
             ),
-            p(f"{len(have)} / {self.LIMIT} in the tray.", className="lede"),
-            ul(*lis, className="bag-lines"),
-            p("Tray", className="kicker"),
-            ul(*tray, className="bag-lines"),
-            act("compare.clear", "Clear tray", kind="text"),
+            self._tray(items, chosen) if chosen else self.empty,
+            id=self.id,
+            className=self.class_name,
+            **self.attrs,
         )
-        return div(*kids, id=self.id, className="widget")
 
-    @action(caps=())
-    def toggle(self, sku: str = ""):
-        cur = list(self.ids or ())
-        if sku in cur:
-            cur = [s for s in cur if s != sku]
-        elif sku in CATALOG and len(cur) < self.LIMIT:
-            cur.append(sku)
-        self.ids = tuple(cur)
-        mark_dirty(self)
-        return update_with(self)
+    def _set(self, keys: tuple[str, ...]):
+        self.value = keys
+        said = self.on_change(keys) if self.on_change else None
+        return notify(said) if said else None
 
-    @action(caps=())
+    @action
+    def choose(self, key: str = "", on: bool = True):
+        items = self._items()
+        chosen = self._chosen(items)
+        if key not in {known for known, _, _ in items} or on == (key in chosen) or (on and len(chosen) >= self.max):
+            return update_with(self)
+        return self._set((*chosen, key) if on else tuple(k for k in chosen if k != key))
+
+    @action
     def clear(self):
-        self.ids = ()
-        mark_dirty(self)
-        return update_with(self)
-
-
-__all__ = ["CompareTray"]
+        return self._set(()) if self._chosen(self._items()) else update_with(self)

@@ -1,103 +1,123 @@
-"""Shelf — Filter + sort. Query is MorphState. Rows are RefState. dirty MorphState dirties.
+"""A list of goods. The visitor sees all or a part of it, by name or by price.
 
-Ported from the ``lists`` example module (spec §4); this module is canonical and the example imports it.
+State, for each visitor: ``value``, the text of the filter, and ``sort``, ``name`` or ``price``. Caps: none.
+A11y: a list named ``label``, and two groups of buttons. The one that is on has ``aria-pressed``.
 """
-from __future__ import annotations
 
-from ux_compose import (
-    Component,
-    MorphState,
-    RefState,
-    action,
-    notify,
-    update_with,
-    div,
-    h2,
-    p,
-    header,
-    ul,
-    li,
-    span,
-)
+from collections.abc import Callable, Mapping, Sequence
 
-from ux_compose.author import act, mark_dirty
-from ux_compose import scene, rise
+from ux_compose import Component, Content, MorphState, action, bind, button, div, li, span, ul, update_with
 
-CATALOG = (("linen", "Work shirt", 48), ("oak", "Serving board", 72), ("wool", "Throw", 96), ("clay", "Pourer", 38))
+type Items = Sequence[tuple[str, str, float, Content]]
+
 
 class Shelf(Component):
-    """Filter + sort. Query is MorphState. Rows are RefState. dirty MorphState dirties."""
+    value = MorphState("")
+    sort = MorphState("name")
 
-    id = "shelf"
-    query = MorphState("", validate=lambda q: str(q)[:200])  # cap per-visitor store
-    order = MorphState("alpha")
-    items = RefState(tuple(s for s, _, _ in CATALOG), shared=True)
-    dirty = MorphState("idle")
+    def __init__(
+        self,
+        items: Items | Callable[[], Items] = (
+            ("one", "One", 3, "3.00"),
+            ("two", "Two", 1, "1.00"),
+            ("three", "Three", 2, "2.00"),
+        ),
+        filters: Sequence[tuple[str, Content]] = (("", "All"), ("t", "With T")),
+        value: str = "",
+        sort: str = "name",
+        label: str = "Goods",
+        filter_label: str = "Show",
+        sort_label: str = "Sort",
+        name_label: Content = "By name",
+        price_label: Content = "By price",
+        empty: Content = "Nothing here",
+        *,
+        id: str = "",
+        class_name: str = "flex w-full max-w-xl flex-col gap-4 text-stone-900",
+        class_group: str = "flex flex-wrap gap-2",
+        class_button: str = (
+            "inline-flex min-h-11 cursor-pointer items-center rounded-full border border-stone-200 bg-white px-4 "
+            "text-sm font-medium text-stone-900 hover:bg-stone-100 "
+            "aria-pressed:border-stone-800 aria-pressed:bg-stone-800 aria-pressed:text-stone-50"
+        ),
+        class_list: str = "m-0 flex list-none flex-col gap-2 p-0",
+        class_item: str = "flex min-w-0 justify-between gap-3 rounded-2xl bg-stone-50 px-4 py-3 text-sm tabular-nums",
+        class_empty: str = "text-sm text-stone-600",
+        attrs: Mapping[str, object] | None = None,
+    ) -> None:
+        """``items``: (key, name, price, the price as it is shown), or a function that gives them at each paint, for
+        the visitor who asks. The price as a number is only for the order.
 
-    def _visible(self):
-        q = str(self.query or "").lower()
-        by = {s: (n, p) for s, n, p in CATALOG}
-        rows = [s for s in (self.items or ()) if q in s or q in by[s][0].lower()]
-        if self.order == "price":
-            rows = sorted(rows, key=lambda s: by[s][1])
-        else:
-            rows = sorted(rows, key=lambda s: by[s][0].lower())
-        return rows
+        ``filters``: (text, title). One shows the items that have the text in the key or the name, ``""`` shows all.
+        ``value``: the text of the filter each visitor starts with. ``sort``: ``"name"`` or ``"price"``.
+        """
+        super().__init__(id=id)
+        self.items = items
+        self.filters = filters
+        self.value = value
+        self.sort = sort
+        self.label = label
+        self.filter_label = filter_label
+        self.sort_label = sort_label
+        self.name_label = name_label
+        self.price_label = price_label
+        self.empty = empty
+        self.class_name = class_name
+        self.class_group = class_group
+        self.class_button = class_button
+        self.class_list = class_list
+        self.class_item = class_item
+        self.class_empty = class_empty
+        self.attrs = attrs or {}
+
+    def _visible(self) -> Items:
+        part = self.value.casefold()
+        items = self.items() if callable(self.items) else self.items
+        shown = [item for item in items if part in item[0].casefold() or part in item[1].casefold()]
+        return sorted(shown, key=lambda item: item[2] if self.sort == "price" else item[1].casefold())
+
+    def _group(self, label: str, choices: Sequence[tuple[str, Content]], now: str, run: Callable):
+        return div(
+            *(
+                button(
+                    title,
+                    type="button",
+                    aria_pressed="true" if key == now else "false",
+                    className=self.class_button,
+                    **bind(run, key=key),
+                )
+                for key, title in choices
+            ),
+            role="group",
+            aria_label=label,
+            className=self.class_group,
+        )
 
     def render(self):
-        rows = self._visible()
-        lis = [
-            li(
-                span(dict((s, n) for s, n, _ in CATALOG)[s], className="bag-line-name"),
-                span(str(dict((s, p) for s, _, p in CATALOG)[s]), className="num"),
-                id=f"item-{s}",
-                className="bag-line",
-            )
-            for s in rows
-        ] or [li("No pieces match.", className="muted", id="item-empty")]
-        kids = (
-            header(
-                p("Stable item ids", className="kicker"),
-                h2("Shelf", className="widget-title"),
-            ),
-            div(
-                act("shelf.set_query", "All", kind="ghost", q=""),
-                act("shelf.set_query", "Oak", kind="ghost", q="oak"),
-                act("shelf.sort_price", "By price", kind="secondary"),
-                act("shelf.sort_alpha", "By name", kind="secondary"),
-                className="row-actions",
-            ),
-            ul(*lis, className="bag-lines"),
-        )
-        return div(*kids, id=self.id, className="widget")
-
-    def _plan(self):
-        return (
-            scene("shelf-reorder")
-            .stagger_in(
-                '[id^="item-"]',
-                rise.enter(ms=90),
-                gap_ms=40,
-            )
+        rows = [
+            li(span(name), span(price), id=f"{self.id}-item-{key}", className=self.class_item)
+            for key, name, _, price in self._visible()
+        ]
+        orders = (("name", self.name_label), ("price", self.price_label))
+        return div(
+            self._group(self.filter_label, self.filters, self.value, self.choose),
+            self._group(self.sort_label, orders, self.sort, self.sort_by),
+            ul(*rows, role="list", aria_label=self.label, className=self.class_list)
+            if rows
+            else div(self.empty, role="status", className=self.class_empty),
+            id=self.id,
+            className=self.class_name,
+            **self.attrs,
         )
 
-    @action(caps=())
-    def set_query(self, q: str = ""):
-        self.query = q
-        mark_dirty(self)
-        return update_with(self, self._plan())
+    @action
+    def choose(self, key: str = ""):
+        if key in {known for known, _ in self.filters}:
+            self.value = key
+        return update_with(self)
 
-    @action(caps=())
-    def sort_price(self):
-        self.order = "price"
-        mark_dirty(self)
-        return update_with(self, self._plan(), extra_ops=[notify("price")])
-
-    @action(caps=())
-    def sort_alpha(self):
-        self.order = "alpha"
-        mark_dirty(self)
-        return update_with(self, self._plan())
-
-
-__all__ = ["Shelf"]
+    @action
+    def sort_by(self, key: str = "name"):
+        if key in ("name", "price"):
+            self.sort = key
+        return update_with(self)

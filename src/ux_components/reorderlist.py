@@ -1,79 +1,103 @@
-"""ReorderList — Order is a list of ids in MorphState. Move is public. Presence ids stay stable.
+"""A list that the visitor puts in order, one place up or down with each press.
 
-Ported from the ``feeds`` example module (spec §4); this module is canonical and the example imports it.
+State: ``order``, the keys in the order of this visitor. Caps: none.
+A11y: a list named ``label``. Each button is named by its text and its item. At the end of the list the button
+stays and is marked as disabled, so the focus is not lost.
 """
-from __future__ import annotations
 
-from ux_compose import (
-    Component,
-    MorphState,
-    action,
-    notify,
-    update_with,
-    div,
-    h2,
-    p,
-    header,
-    ul,
-    li,
-    span,
-)
+from collections.abc import Callable, Mapping, Sequence
 
-from ux_compose.author import act, mark_dirty
+from ux_compose import Component, Content, MorphState, action, bind, button, div, li, notify, ul, update_with
+
+type Items = Sequence[tuple[str, Content]]
+
 
 class ReorderList(Component):
-    """Order is a list of ids in MorphState. Move is public. Presence ids stay stable."""
+    order = MorphState(())
 
-    id = "reorder"
-    order = MorphState(("linen", "oak", "wool", "clay"))
-    dirty = MorphState("idle")
-    NAMES = {"linen": "Work shirt", "oak": "Serving board", "wool": "Throw", "clay": "Pourer"}
+    def __init__(
+        self,
+        items: Items | Callable[[], Items] = (("one", "One"), ("two", "Two"), ("three", "Three")),
+        label: str = "Order",
+        up_label: str = "Up",
+        down_label: str = "Down",
+        on_change: Callable[[tuple[str, ...]], str | None] | None = None,
+        *,
+        id: str = "",
+        class_name: str = "w-full max-w-xl text-stone-900",
+        class_list: str = "m-0 flex list-none flex-col gap-2 p-0",
+        class_item: str = "flex min-w-0 items-center gap-2 rounded-2xl bg-stone-50 px-4 py-2 text-sm",
+        class_button: str = (
+            "inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-stone-200 "
+            "bg-white px-4 text-sm font-medium text-stone-900 hover:bg-stone-100 "
+            "aria-disabled:cursor-default aria-disabled:bg-stone-100 aria-disabled:text-stone-500"
+        ),
+        attrs: Mapping[str, object] | None = None,
+    ) -> None:
+        """``items``: (key, what is shown) in the order to start with, or a function that gives them at each paint,
+        for the visitor who asks. One that is new after a move stands at the end.
+
+        ``on_change(keys)`` runs after a move and gets all keys in the new order. It needs no Cap: every visitor can
+        run it. The order is the visitor's own. If the app keeps it for others too, check there who may change it.
+        A text that it returns is shown as a notice.
+        """
+        super().__init__(id=id)
+        self.items = items
+        self.label = label
+        self.up_label = up_label
+        self.down_label = down_label
+        self.on_change = on_change
+        self.class_name = class_name
+        self.class_list = class_list
+        self.class_item = class_item
+        self.class_button = class_button
+        self.attrs = attrs or {}
+
+    def _items(self) -> dict[str, Content]:
+        """In the order of this visitor. An item can be new, or gone, since the last move."""
+        items = dict(self.items() if callable(self.items) else self.items)
+        return {key: items[key] for key in (*(k for k in self.order if k in items), *items)}
+
+    def _button(self, way: str, shown: str, key: str, before: str | None):
+        button_id = f"{self.id}-{way}-{key}"
+        return button(
+            shown,
+            type="button",
+            id=button_id,
+            aria_labelledby=f"{button_id} {self.id}-item-{key}",
+            aria_disabled="true" if before is None else None,
+            className=self.class_button,
+            **({} if before is None else bind(self.move, key=key, before=before)),
+        )
 
     def render(self):
-        rows = list(self.order or ())
-        lis = []
-        for i, sku in enumerate(rows):
-            lis.append(
-                li(
-                    span(self.NAMES.get(sku, sku), className="bag-line-name"),
-                    act("reorder.up", "Up", kind="text", sku=sku) if i else span(""),
-                    act("reorder.down", "Down", kind="text", sku=sku)
-                    if i < len(rows) - 1
-                    else span(""),
-                    id=f"ord-{sku}",
-                    className="bag-line",
-                )
+        items = self._items()
+        keys = [*items, ""]  # before "" is the end
+        rows = [
+            li(
+                div(shown, id=f"{self.id}-item-{key}", className="min-w-0 flex-1"),
+                self._button("up", self.up_label, key, keys[at - 1] if at else None),
+                self._button("down", self.down_label, key, keys[at + 2] if at + 2 < len(keys) else None),
+                className=self.class_item,
             )
-        kids = (
-            header(
-                p("Stable item ids · order silent", className="kicker"),
-                h2("Reorder", className="widget-title"),
-            ),
-            p("Moving a row is public. Archiving it would take a Cap.", className="lede"),
-            ul(*lis, className="bag-lines"),
+            for at, (key, shown) in enumerate(items.items())
+        ]
+        return div(
+            ul(*rows, role="list", aria_label=self.label, className=self.class_list),
+            id=self.id,
+            className=self.class_name,
+            **self.attrs,
         )
-        return div(*kids, id=self.id, className="widget")
 
-    def _move(self, sku: str, delta: int):
-        rows = list(self.order or ())
-        if sku not in rows:
-            return
-        i = rows.index(sku)
-        j = max(0, min(len(rows) - 1, i + delta))
-        rows.pop(i)
-        rows.insert(j, sku)
-        self.order = tuple(rows)
-        mark_dirty(self)
-
-    @action(caps=())
-    def up(self, sku: str = ""):
-        self._move(sku, -1)
-        return update_with(self, extra_ops=[notify("up")])
-
-    @action(caps=())
-    def down(self, sku: str = ""):
-        self._move(sku, 1)
-        return update_with(self, extra_ops=[notify("down")])
-
-
-__all__ = ["ReorderList"]
+    @action
+    def move(self, key: str = "", before: str = ""):
+        keys = list(self._items())
+        if key not in keys or (before and before not in keys) or key == before:
+            return update_with(self)
+        moved = [k for k in keys if k != key]
+        moved.insert(moved.index(before) if before else len(moved), key)
+        if moved == keys:
+            return update_with(self)
+        self.order = tuple(moved)
+        said = self.on_change(tuple(moved)) if self.on_change else None
+        return notify(said) if said else None
