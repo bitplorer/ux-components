@@ -107,6 +107,8 @@ The outer tag always has these three: `id`, `className=self.class_name` and `**s
 - **A state with the name of an input** starts there: `value = MorphState("")` and `self.value = value` in `__init__`. That is the start of
   each visitor. Keep it once more, `self.start = value`, only if an action goes back to it, as in Counter.
 - What is never changed by an action is an input, not a state. What can be worked out is worked out in `render`.
+- A tuple that a state keeps comes back as a list in the next request. Compare `value == tuple(self.value)`. A test sees this only with
+  two real requests (`browser_post`), not with `dispatch`.
 - An action assigns a new value, `self.items = [*self.items, new]`. Any other attribute, or a change in place, raises.
 - A change is painted by itself. `return notify("Saved")` adds a notice, `update_with(self, plan)` adds motion. No `dirty` flag.
 
