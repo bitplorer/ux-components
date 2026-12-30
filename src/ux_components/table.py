@@ -8,7 +8,9 @@ as the heading of its row, and a checkbox of its own for each row and for all of
 
 import re
 from collections.abc import Callable, Mapping, Sequence
-from typing import Literal
+from datetime import date
+from decimal import Decimal
+from typing import Any, Literal
 
 from ux_components.parts import known_parts
 from ux_compose import (
@@ -31,16 +33,9 @@ from ux_compose import (
     update_with,
 )
 
-type Rows = Sequence[tuple[str, Sequence[Content]]]
-
-
-def _in_order(cell: Content) -> list[tuple[int, str]]:
-    """9 before 10, and "oak" next to "Oak". Without ``int``, which refuses a very long number."""
-    parts = re.split(r"(\d+)", str(cell))  # text and number in turn
-    return [
-        (len(part.lstrip("0")), part.lstrip("0")) if at % 2 else (0, part.casefold()) for at, part in enumerate(parts)
-    ]
-
+type Cell = Content | int | float | Decimal | date
+type Columns = Sequence[tuple[str, Content] | tuple[str, Content, Callable[[Any], Content]]]
+type Rows = Sequence[tuple[str, Sequence[Cell]]]
 Part = Literal["table", "head", "row", "cell", "check", "button"]
 TABLE = "w-full min-w-[28rem] border-separate border-spacing-y-0.5 text-left"
 HEAD = (
@@ -58,6 +53,18 @@ BUTTON = (
 )
 
 
+def _in_order(cell: Cell) -> tuple:
+    """Numbers by value, then dates, then texts: 9 before 10, and "oak" next to "Oak"."""
+    if isinstance(cell, int | float | Decimal):
+        return 0, cell
+    if isinstance(cell, date):
+        return 1, cell
+    parts = re.split(r"(\d+)", str(cell))  # text and number in turn, without ``int``: it refuses a very long number
+    return 2, [
+        (len(part.lstrip("0")), part.lstrip("0")) if at % 2 else (0, part.casefold()) for at, part in enumerate(parts)
+    ]
+
+
 class Table(Component):
     sort = MorphState("")
     descending = MorphState(False)
@@ -65,8 +72,8 @@ class Table(Component):
 
     def __init__(
         self,
-        columns: Sequence[tuple[str, Content]] = (("name", "Name"), ("amount", "Amount")),
-        rows: Rows | Callable[[], Rows] = (("one", ("One", "1")), ("two", ("Two", "2")), ("three", ("Three", "3"))),
+        columns: Columns = (("name", "Name"), ("amount", "Amount")),
+        rows: Rows | Callable[[], Rows] = (("one", ("One", 1)), ("two", ("Two", 2)), ("three", ("Three", 3))),
         sort: str = "",
         descending: bool = False,
         sortable: Sequence[str] | None = None,
@@ -83,8 +90,11 @@ class Table(Component):
         classes: Mapping[Part, str] | None = None,
         attrs: Mapping[str, object] | None = None,
     ) -> None:
-        """``columns``: (key, heading). ``rows``: (key, one cell for each column).
+        """``columns``: (key, heading), or (key, heading, a function that gets the value of a cell and gives what to
+        show). ``rows``: (key, one cell for each column).
 
+        An ``int``, ``float``, ``Decimal`` or ``date`` sorts by its value, so give amounts and dates as they are and show
+        them your way: ``("price", "Price", lambda price: f"{price:,.2f}")``. A text sorts as text, also "1,250" or "-3".
         ``rows`` may be a function. It runs at each paint and each action, for the visitor who asks:
         use it for rows that change, or that are not the same for everybody.
         Give a long list one page at a time: the answer to a click has the whole table in it.
@@ -114,8 +124,8 @@ class Table(Component):
 
     def _rows(self) -> Rows:
         rows = self.rows() if callable(self.rows) else self.rows
-        for at, (key, _) in enumerate(self.columns):
-            if key == self.sort:
+        for at, column in enumerate(self.columns):
+            if column[0] == self.sort:
                 return sorted(rows, key=lambda row: _in_order(row[1][at]), reverse=self.descending)
         return rows
 
@@ -140,7 +150,7 @@ class Table(Component):
         )
 
     def _sorts(self, key: str) -> bool:
-        return key in (dict(self.columns) if self.sortable is None else self.sortable)
+        return any(key == column[0] for column in self.columns) and (self.sortable is None or key in self.sortable)
 
     def _head(self, key: str, heading: Content, look: str):
         if not self._sorts(key):
@@ -157,6 +167,13 @@ class Table(Component):
             scope="col",
             aria_sort=("descending" if self.descending else "ascending") if on else "none",
         )
+
+    def _shown(self, cells: Sequence[Cell]) -> list[Content]:
+        shows = [column[2] if len(column) > 2 else None for column in self.columns]
+        return [
+            show(cell) if show else str(cell) if isinstance(cell, int | float | Decimal | date) else cell
+            for show, cell in zip(shows, cells, strict=True)
+        ]
 
     def _row(self, key: str, cells: Sequence[Content], on: bool, look: str):
         name = cells[0] if cells and isinstance(cells[0], str) else key
@@ -177,7 +194,7 @@ class Table(Component):
         all_rows = self._check(every, self.select_all_label, bind(self.select_all, on=not every))
         cell = self.classes.get("cell", "px-1.5 py-2 text-sm font-normal tabular-nums")
         head = self.classes.get("head", HEAD)
-        body = [self._row(key, cells, key in chosen, cell) for key, cells in rows]
+        body = [self._row(key, self._shown(cells), key in chosen, cell) for key, cells in rows]
         nothing = tr(td(self.empty, className=cell, colspan=str(len(self.columns) + bool(self.archive_label))))
         return div(
             div(
@@ -198,7 +215,7 @@ class Table(Component):
                 thead(
                     tr(
                         th(all_rows, scope="col") if self.archive_label else "",
-                        *(self._head(key, heading, head) for key, heading in self.columns),
+                        *(self._head(*column[:2], head) for column in self.columns),
                     )
                 ),
                 tbody(*(body or [nothing])),
@@ -212,7 +229,7 @@ class Table(Component):
 
     @action
     def sort_by(self, key: str = "", descending: bool = False):
-        if key in dict(self.columns) and self._sorts(key):
+        if self._sorts(key):
             self.sort = key
             self.descending = descending
         return update_with(self)
