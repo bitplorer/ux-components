@@ -28,7 +28,7 @@ from ux_compose import (
 )
 from ux_valio import FormErrors, StringValidator, fill
 
-from ux_components.formlayout import FormLayout
+from ux_components.formlayout import Field, FormLayout
 from ux_components.search import Search
 from ux_components.signupform import SignupForm
 
@@ -57,10 +57,12 @@ class InSteps(Component):
         return div(*getattr(self, f"_{self.step}")(), id=self.id)
 
     def _who(self):
-        yield FormLayout((("name", "Name", "text", "name"),), self.who, {"name": self.name}, "Continue", id=f"{self.id}-who")
+        fields = (Field("name", "Name", autocomplete="name"),)
+        yield FormLayout(fields, self.who, {"name": self.name}, "Continue", id=f"{self.id}-who")
 
     def _where(self):
-        yield FormLayout((("city", "City", "text", "address-level2"),), self.where, {"city": self.city}, "Continue", id=f"{self.id}-where")
+        fields = (Field("city", "City", autocomplete="address-level2"),)
+        yield FormLayout(fields, self.where, {"city": self.city}, "Continue", id=f"{self.id}-where")
         yield button("Back", type="button", **bind(self.back, to="who"))
 
     def _review(self):

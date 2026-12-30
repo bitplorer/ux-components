@@ -1,11 +1,13 @@
 import re
+from dataclasses import dataclass
 
 import pytest
 
 from tests.component_inputs import check_inputs, page_of
 from tests.visitor_flow import boot, browser_post, send_form, visit, without_script
-from ux_components.formlayout import FormLayout
+from ux_components.formlayout import Field, FormLayout
 from ux_compose import Component, MorphState, ValidationError, action, div
+from ux_valio import StringValidator
 
 
 class Contact(Component):
@@ -13,7 +15,13 @@ class Contact(Component):
     saved = MorphState("")
 
     def render(self):
-        fields = (("city", "City", "text"), ("note", "Note", "textarea"), ("news", "News", "checkbox"), ("pin", "Pin", "password"))
+        fields = (
+            Field("city", "City"),
+            Field("note", "Note", "textarea"),
+            Field("size", "Size", choices=(("", "Choose one"), ("s", "Small"), ("l", "Large")), hint="Large is 2 m"),
+            Field("news", "News", "checkbox"),
+            Field("pin", "Pin", "password"),
+        )
         return div(
             f"saved={self.saved}",
             FormLayout(fields, submit=self.save, values={"city": "Oslo", "news": True, "pin": "zz-pin"}),
@@ -21,7 +29,7 @@ class Contact(Component):
         )
 
     @action
-    def save(self, city: str = "", note: str = "", news: str = "", pin: str = ""):
+    def save(self, city: str = "", note: str = "", size: str = "", news: str = "", pin: str = ""):
         if city != "Oslo":
             raise ValidationError("Check the form", fields={"city": "Only Oslo"})
         self.saved = f"{city} {note} {news}"
@@ -30,27 +38,76 @@ class Contact(Component):
 def test_inputs():
     check_inputs(
         FormLayout,
-        fields=lambda x: {"fields": [("one", x, "text")]},
+        fields=lambda x: {"fields": [Field("one", x)]},
         submit=None,
         values=lambda x: {"values": {"name": "Ada"}},
-        class_check=lambda x: {"fields": [("one", "One", "checkbox")], "class_check": x},
-        class_box=lambda x: {"fields": [("one", "One", "checkbox")], "class_box": x},
+        class_check=lambda x: {"fields": [Field("one", "One", "checkbox")], "classes": {"check": x}},
+        class_box=lambda x: {"fields": [Field("one", "One", "checkbox")], "classes": {"box": x}},
+        class_hint=lambda x: {"fields": [Field("one", "One", hint="Two")], "classes": {"hint": x}},
     )
 
 
 def test_without_an_action_the_button_is_disabled():
-    assert " disabled" in re.search(r"<button[^>]*>", page_of(FormLayout))[0]
+    assert " disabled=" in re.search(r"<button[^>]*>", page_of(FormLayout))[0]
 
+
+def test_a_label_a_hint_and_a_choice_are_escaped():
+    page = page_of(FormLayout, fields=[Field("a", "<i>1", hint="<i>2", choices=[("<i>3", "<i>4")])])
+    assert "<i>" not in page and all(f"&lt;i&gt;{n}" in page for n in range(1, 5))
+
+
+@pytest.mark.parametrize("given", [{}, {"type": "textarea"}, {"type": "checkbox"}, {"type": "password"}, {"choices": [("b", "B")]}])
+def test_a_hint_belongs_to_its_field(given):
+    page = page_of(FormLayout, fields=[Field("a", "A", hint="At most 9", **given)])
+    [field] = re.findall(r'<(?:input|select|textarea)[^>]*name="a"[^>]*>', page)
+    assert 'aria-describedby="formlayout-hint-a"' in field and re.search(r'id="formlayout-hint-a"[^>]*>At most 9<', page)
+    assert "aria-describedby" not in page_of(FormLayout, fields=[Field("a", "A", **given)])
+
+
+def test_a_field_with_choices_shows_the_one_that_is_given():
+    page = page_of(FormLayout, fields=[Field("a", "A", choices=[("1", "One"), ("2", "Two")])], values={"a": 2})
+    assert re.findall(r"<option[^>]*selected[^>]*>([^<]*)", page) == ["Two"]
+    assert 'for="formlayout-field-a"' in page and "<input" not in page
 
 def test_a_field_has_its_label_and_a_box_is_checked_only_when_it_is_true():
-    page = page_of(FormLayout, fields=(("a", "A", "checkbox"), ("b", "B", "checkbox")), values={"a": True, "b": False})
+    page = page_of(FormLayout, fields=(Field("a", "A", "checkbox"), Field("b", "B", "checkbox")), values={"a": True, "b": False})
     assert page.count(" checked") == 1
     assert 'for="formlayout-field-a"' in page and 'id="formlayout-field-a"' in page
 
 
+@dataclass
+class Sized:
+    size: str = StringValidator(in_choice=("s", "l"), message="Choose one.")
+
+
+@pytest.mark.parametrize("sent", ["xl", ""])
+def test_the_form_class_refuses_what_is_no_choice_before_the_action_runs(sent):
+    got = []
+
+    class Shirt(Component):
+        id = "shirt"
+
+        def render(self):
+            fields = (Field("size", "Size", choices=(("", "Choose one"), ("s", "Small"), ("l", "Large"))),)
+            return div(FormLayout(fields, submit=self.order), id=self.id)
+
+        @action
+        def order(self, form: Sized):
+            got.append(form.size)
+
+    _app, asgi, _ = boot(Shirt)
+    ada, _ = visit(asgi)
+    refused = browser_post(asgi, ada, "shirt.order", typed={"size": sent})
+    html = refused.json()["ops"][0]["html"]
+    assert refused.status_code == 422 and got == []
+    assert re.search(r'<select[^>]*aria-invalid="true"', html) and re.search(r'role="alert"[^>]*>Choose one\.<', html)
+    browser_post(asgi, ada, "shirt.order", typed={"size": "l"})
+    assert got == ["l"]
+
+
 @pytest.mark.parametrize("type", ["text", "password", "textarea"])
 def test_a_field_can_tell_the_browser_what_it_is_for(type):
-    page = page_of(FormLayout, fields=(("a", "A", type, "street-address"), ("b", "B", type)))
+    page = page_of(FormLayout, fields=(Field("a", "A", type, "street-address"), Field("b", "B", type)))
     assert page.count(" autocomplete=") == 1 and 'autocomplete="street-address"' in page
 
 
@@ -59,7 +116,7 @@ def test_a_card_number_does_not_come_back_with_a_refusal():
         id = "paying"
 
         def render(self):
-            fields = (("number", "Card number", "text", "cc-number"), ("city", "City", "text"))
+            fields = (Field("number", "Card number", "text", "cc-number"), Field("city", "City"))
             return div(FormLayout(fields, submit=self.pay), id=self.id)
 
         @action
@@ -74,7 +131,7 @@ def test_a_card_number_does_not_come_back_with_a_refusal():
 
 @pytest.mark.parametrize("type", ["password", "Password"])
 def test_a_password_never_goes_to_the_page(type):
-    assert "zz-pin" not in page_of(FormLayout, fields=(("pin", "Pin", type),), values={"pin": "zz-pin"})
+    assert "zz-pin" not in page_of(FormLayout, fields=(Field("pin", "Pin", type),), values={"pin": "zz-pin"})
 
 
 @pytest.mark.parametrize("script", [True, False])
@@ -82,15 +139,16 @@ def test_the_action_of_the_app_gets_the_fields_and_a_refusal_is_at_its_field(scr
     if script:
         _app, asgi, _ = boot(Contact)
         ada, _ = visit(asgi)
-        refused = browser_post(asgi, ada, "contact.save", typed={"city": "Rome", "note": "Hi"})
+        refused = browser_post(asgi, ada, "contact.save", typed={"city": "Rome", "note": "Hi", "size": "l"})
         html = refused.json()["ops"][0]["html"]
         assert browser_post(asgi, ada, "contact.save", typed={"note": "Hi"}).status_code == 200
         page = visit(asgi, ada)[1]
     else:
         client = without_script(Contact)
-        refused = send_form(client, client.get("/").text, "contact.save", city="Rome", note="Hi")
+        refused = send_form(client, client.get("/").text, "contact.save", city="Rome", note="Hi", size="l")
         html = refused.text
         send_form(client, html, "contact.save", city="Oslo", note="Hi")
         page = client.get("/").text
     assert refused.status_code == 422 and "Only Oslo" in html and 'value="Rome"' in html and "zz-pin" not in html
+    assert re.findall(r"<option[^>]*selected[^>]*>([^<]*)", html) == ["Large"]
     assert "saved=Oslo Hi" in page
