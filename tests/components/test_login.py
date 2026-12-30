@@ -43,9 +43,12 @@ def test_only_a_checked_form_gets_as_far_as_the_app():
     assert set(_refused(app, "login", email="ada@example.com" + "m" * 1000, password="x").fields) == {"email"}
     assert set(_refused(app, "signup", name="A", email="ada@example.com", password="analytical").fields) == {"name", "password"}
     assert _refused(app, "signup", name="Ada", email="ada@example.com", password="short 1").fields == {"password": SHORT}
+    for name in ("", "   ", "\t\t", " A ", "A" * 201):
+        assert set(_refused(app, "signup", name=name, **ADA).fields) == {"name"}
+    assert set(_refused(app, "signup", name="Ada", email="ada@example.com", password=" " * 9).fields) == {"password"}
     assert got == []
     assert "did not work" in str(_refused(app, "login", email=" Ada@Example.com", password=ADA["password"]))
-    assert "No account was made" in str(_refused(app, "signup", name="Ada", **ADA))
+    assert "No account was made" in str(_refused(app, "signup", name=" Ada ", **ADA))
     assert got == [("ada@example.com", "analytical 1"), ("Ada", "ada@example.com", "analytical 1")]
     assert "analytical 1" not in repr(vars(login))
 
@@ -104,6 +107,7 @@ def test_a_new_account_is_signed_in_and_sees_its_own_text():
     browser_post(asgi, ada, "login.show")
     page = visit(asgi, ada)[1]
     assert 'autocomplete="new-password"' in page and 'name="name"' in page
+    assert page.count("data-ux-keep-value") == 3
     for name in ("name", "email", "password"):
         assert f'for="login-field-{name}"' in page and f'id="login-field-{name}"' in page
     done = browser_post(asgi, ada, "login.signup", typed={"name": "Ada", **ADA})

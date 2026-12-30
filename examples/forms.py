@@ -35,12 +35,12 @@ from ux_components.signupform import SignupForm
 
 @dataclass
 class Who:
-    name: str = StringValidator(pattern=r"\s*\S", max_length=200, message="Enter a name.")
+    name: str = StringValidator(pattern=r"\s*\S", max_length=200, message="Enter a name, at most 200 characters.")
 
 
 @dataclass
 class Where:
-    city: str = StringValidator(pattern=r"\s*\S", max_length=100, message="Enter a city.")
+    city: str = StringValidator(pattern=r"\s*\S", max_length=100, message="Enter a city, at most 100 characters.")
 
 
 @dataclass
@@ -57,10 +57,10 @@ class InSteps(Component):
         return div(*getattr(self, f"_{self.step}")(), id=self.id)
 
     def _who(self):
-        yield FormLayout((("name", "Name", "text"),), self.who, {"name": self.name}, "Continue", id=f"{self.id}-who")
+        yield FormLayout((("name", "Name", "text", "name"),), self.who, {"name": self.name}, "Continue", id=f"{self.id}-who")
 
     def _where(self):
-        yield FormLayout((("city", "City", "text"),), self.where, {"city": self.city}, "Continue", id=f"{self.id}-where")
+        yield FormLayout((("city", "City", "text", "address-level2"),), self.where, {"city": self.city}, "Continue", id=f"{self.id}-where")
         yield button("Back", type="button", **bind(self.back, to="who"))
 
     def _review(self):

@@ -23,13 +23,16 @@ from ux_compose import (
 class FormLayout(Component):
     def __init__(
         self,
-        fields: Sequence[tuple[str, Content, str]] = (("name", "Name", "text"), ("email", "Email", "email")),
+        fields: Sequence[tuple[str, Content, str] | tuple[str, Content, str, str]] = (
+            ("name", "Name", "text", "name"),
+            ("email", "Email", "email", "email"),
+        ),
         submit: Callable | None = None,
         values: Mapping[str, object] | None = None,
         submit_label: Content = "Save",
         *,
         id: str = "",
-        class_name: str = "w-full text-stone-900",
+        class_name: str = "w-full max-w-xl text-stone-900",
         class_form: str = (
             "flex flex-col gap-4 [&_[role=alert]]:m-0 [&_[role=alert]]:text-xs [&_[role=alert]]:text-rose-700"
         ),
@@ -45,11 +48,14 @@ class FormLayout(Component):
         class_box: str = "h-5 w-5 accent-stone-800",
         class_button: str = (
             "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
-            "border-0 bg-stone-800 px-5 text-sm font-medium text-stone-50"
+            "border-0 bg-stone-800 px-5 text-sm font-medium text-stone-50 "
+            "disabled:cursor-default disabled:bg-stone-200 disabled:text-stone-600"
         ),
         attrs: Mapping[str, object] | None = None,
     ) -> None:
-        """``fields``: (name, label, type). The type is one of an ``<input>``, or ``textarea``.
+        """``fields``: (name, label, type). The type is one of an ``<input>``, or ``textarea``. A fourth text is the
+        ``autocomplete`` of a field about the visitor, such as ``"tel"``: the browser can then fill it in. With one for
+        a secret, such as ``"cc-number"`` or ``"one-time-code"``, a refusal does not paint what was typed.
 
         ``submit``: the action of your component, such as ``self.join`` with ``def join(self, form: Joining)``. The
         names are the fields of ``Joining``. Show the form in the ``render`` of this component, so that a refusal
@@ -73,7 +79,7 @@ class FormLayout(Component):
         self.class_button = class_button
         self.attrs = attrs or {}
 
-    def _field(self, name: str, label: Content, type: str):
+    def _field(self, name: str, label: Content, type: str, autocomplete: str | None = None):
         id, value, type = f"{self.id}-field-{name}", self.values.get(name), type.lower()  # as HTML reads it
         shown = "" if value is None else str(value)
         said = label_(label, className=self.class_label, html_for=id)
@@ -81,11 +87,13 @@ class FormLayout(Component):
             field = input_(type=type, name=name, id=id, checked=bool(value), className=self.class_box)
             return div(field, said, className=self.class_check)
         if type == "textarea":
-            field = textarea(shown, name=name, id=id, className=self.class_input)
+            field = textarea(shown, name=name, id=id, className=self.class_input, autocomplete=autocomplete)
         elif type == "password":  # never from the app to the page
-            field = input_(type=type, name=name, id=id, className=self.class_input)
+            field = input_(type=type, name=name, id=id, className=self.class_input, autocomplete=autocomplete)
         else:
-            field = input_(type=type, name=name, id=id, value=shown, className=self.class_input)
+            field = input_(
+                type=type, name=name, id=id, value=shown, className=self.class_input, autocomplete=autocomplete
+            )
         return div(said, field, className=self.class_field)
 
     def render(self):

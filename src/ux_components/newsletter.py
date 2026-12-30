@@ -43,9 +43,9 @@ class Newsletter(Component):
         on_subscribe: Callable[[str], str | None] | None = None,
         *,
         id: str = "",
-        class_name: str = "w-full text-stone-900",
+        class_name: str = "w-full max-w-xl text-stone-900",
         class_form: str = (
-            "flex flex-col gap-4 [&_[role=alert]]:m-0 [&_[role=alert]]:text-xs [&_[role=alert]]:text-rose-700"
+            "flex flex-col gap-2 [&_[role=alert]]:m-0 [&_[role=alert]]:text-xs [&_[role=alert]]:text-rose-700"
         ),
         class_label: str = "text-sm font-medium",
         class_input: str = (
@@ -62,7 +62,8 @@ class Newsletter(Component):
         characters, and puts it on the list. It needs the Cap ``list.subscribe``, and refuses with
         ``ValidationError("...", fields={"email": "..."})``. A text that it returns is shown as a notice.
 
-        Anybody can type the address of somebody else: send a link to it before you use it.
+        Anybody can type the address of somebody else: send a link to it before you use it. The app limits
+        how often: a new visitor can ask again.
         """
         super().__init__(id=id)
         self.label = label

@@ -7,7 +7,9 @@ A11y: each field has its label and tells the browser what it is for. What is ref
 
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import astuple, dataclass
+from hashlib import sha256
 from inspect import isroutine
+from json import dumps
 
 from ux_compose import (
     Component,
@@ -31,12 +33,16 @@ from ux_components.radios import radios
 
 @dataclass(repr=False)  # a log must not show where somebody lives
 class Address:
-    name: str = StringValidator(pattern=r"\s*\S", max_length=200, message="Enter a name.")
+    name: str = StringValidator(pattern=r"\s*\S", max_length=200, message="Enter a name, at most 200 characters.")
     email: str = EmailValidator()
-    street: str = StringValidator(pattern=r"\s*\S", max_length=200, message="Enter a street and a number.")
-    postcode: str = StringValidator(pattern=r"\s*\S", max_length=20, message="Enter a postal code.")
-    city: str = StringValidator(pattern=r"\s*\S", max_length=100, message="Enter a city.")
-    country: str = StringValidator(pattern=r"\s*\S", max_length=100, message="Enter a country.")
+    street: str = StringValidator(
+        pattern=r"\s*\S", max_length=200, message="Enter a street and a number, at most 200 characters."
+    )
+    postcode: str = StringValidator(
+        pattern=r"\s*\S", max_length=20, message="Enter a postal code, at most 20 characters."
+    )
+    city: str = StringValidator(pattern=r"\s*\S", max_length=100, message="Enter a city, at most 100 characters.")
+    country: str = StringValidator(pattern=r"\s*\S", max_length=100, message="Enter a country, at most 100 characters.")
 
 
 # What a browser knows about each field of ``Address``.
@@ -66,10 +72,11 @@ class CheckoutFlow(Component):
         items_label: str = "Delivery",
         submit_label: Content = "Place the order",
         finished: Content = "Thank you for your order",
+        again_label: Content = "New order",
         on_place: Callable[[Address, str], str | None] | None = None,
         *,
         id: str = "",
-        class_name: str = "flex w-full flex-col gap-4 text-stone-900",
+        class_name: str = "flex w-full max-w-xl flex-col gap-4 text-stone-900",
         class_title: str = "m-0 font-serif text-2xl font-semibold tracking-tight",
         class_form: str = (
             "flex flex-col gap-4 [&_[role=alert]]:m-0 [&_[role=alert]]:text-xs [&_[role=alert]]:text-rose-700"
@@ -97,7 +104,10 @@ class CheckoutFlow(Component):
         """``items``: (key, what is shown), the ways to send it. The first one counts until the visitor chooses.
         ``summary``: what is ordered and what it costs, or a function that gives it at each paint, for this visitor.
 
-        ``on_place(address, key)`` makes the order, once. ``address`` has the checked fields of ``Address``, ``key``
+        ``finished`` is shown at the end. ``again_label=""``: no way back from there.
+
+        ``on_place(address, key)`` makes the order. With several worker processes, check there that the same order is
+        not made twice. ``address`` has the checked fields of ``Address``, ``key``
         is the way to send it. It needs the Cap ``orders.place``, and takes the price from the data of the app. Nothing
         is paid here: start that in ``on_place``. It refuses with a ``ValidationError``. A text that it returns is
         shown as a notice.
@@ -118,6 +128,7 @@ class CheckoutFlow(Component):
         self.items_label = items_label
         self.submit_label = submit_label
         self.finished = finished
+        self.again_label = again_label
         self.on_place = on_place
         self.class_name = class_name
         self.class_title = class_title
@@ -135,6 +146,10 @@ class CheckoutFlow(Component):
     def _way(self) -> str:
         keys = [key for key, _ in self.items]
         return self.way if self.way in keys else keys[0]
+
+    def _shown(self) -> str:
+        """Tells one address from another in the button, without the address itself."""
+        return sha256(dumps(self.address).encode()).hexdigest()[:16]
 
     def _field(self, name: str, known_as: str, value: str):
         id = f"{self.id}-field-{name}"
@@ -182,12 +197,19 @@ class CheckoutFlow(Component):
                 role="radiogroup",
                 aria_label=self.items_label,
             ),
-            button(self.submit_label, type="button", className=self.class_button, **bind(self.place, key=way)),
+            button(
+                self.submit_label,
+                type="button",
+                className=self.class_button,
+                **bind(self.place, key=way, address=self._shown()),
+            ),
         )
 
     def render(self):
         if self.done:
             inside = [p(self.finished, role="status")]
+            if self.again_label:
+                inside.append(button(self.again_label, type="button", className=self.class_button, **bind(self.again)))
         else:
             inside = self._write() if self.changing or not self.address else self._review()
         return div(*inside, id=self.id, className=self.class_name, **self.attrs)
@@ -195,7 +217,7 @@ class CheckoutFlow(Component):
     @action
     def save(self, form: Address):
         if not self.done:
-            self.address = astuple(form)
+            self.address = tuple(text.strip() for text in astuple(form))
             self.changing = False
         return update_with(self)
 
@@ -210,11 +232,18 @@ class CheckoutFlow(Component):
             self.way = key
         return update_with(self)
 
+    @action
+    def again(self):
+        if self.again_label:
+            self.done = False
+        return update_with(self)
+
     @action(caps=("orders.place",))
-    def place(self, key: str = ""):
+    def place(self, key: str = "", address: str = ""):
         if self.done:
             return update_with(self)
-        if not self.address or self.changing or key != self._way():  # not what the page of this button showed
+        # Not what the page of this button showed.
+        if not self.address or self.changing or key != self._way() or address != self._shown():
             return update_with(self, extra_ops=[notify("This has changed, look again.")])
         if self.on_place is None:
             return notify("Not set up yet, so nothing was ordered.")

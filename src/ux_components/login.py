@@ -41,7 +41,7 @@ class Entering:
 
 @dataclass(repr=False)  # a log must not show the password
 class Joining:
-    name: str = StringValidator(min_length=2, max_length=200, message="Enter your name.")
+    name: str = StringValidator(pattern=r"\s*\S.*\S", max_length=200, message="Enter your name, 2 to 200 characters.")
     email: str = EmailValidator()
     password: str = StringValidator(
         min_length=8, max_length=256, pattern=r"\D*\d", message="Use 8 or more characters, with at least one number."
@@ -68,8 +68,8 @@ class Login(Component):
         on_signup: Callable[[str, str, str], str | int | None] | None = None,
         *,
         id: str = "",
-        class_name: str = "flex w-full flex-col gap-6 text-stone-900",
-        class_title: str = "m-0 text-2xl font-semibold",
+        class_name: str = "flex w-full max-w-xl flex-col gap-6 text-stone-900",
+        class_title: str = "m-0 font-serif text-2xl font-semibold tracking-tight",
         class_form: str = (
             "flex flex-col gap-4 [&_[role=alert]]:m-0 [&_[role=alert]]:text-xs [&_[role=alert]]:text-rose-700"
         ),
@@ -216,7 +216,7 @@ class Login(Component):
     def signup(self, form: Joining):
         if self.on_signup is None:
             raise ValidationError("New accounts are not set up yet.")
-        user = self.on_signup(form.name, form.email, form.password)
+        user = self.on_signup(form.name.strip(), form.email, form.password)
         if user is None:
             raise ValidationError("That did not work. No account was made.")
         return sign_in(user, to=self.after)

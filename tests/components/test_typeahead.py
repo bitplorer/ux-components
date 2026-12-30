@@ -19,6 +19,8 @@ def test_it_suggests_what_has_the_text_in_it():
     page = field.__render__()
     assert "Suggestions: 2" in page and "Oak stool" in page and "Wool" not in page
     assert 'data-channel-on="input delay:300"' in page
+    app.dispatch("typeahead.search", q="")
+    assert "Suggestions: 3" in field.__render__()
 
 
 def test_the_function_of_the_app_searches_and_eight_are_shown():

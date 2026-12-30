@@ -48,6 +48,30 @@ def test_a_field_has_its_label_and_a_box_is_checked_only_when_it_is_true():
     assert 'for="formlayout-field-a"' in page and 'id="formlayout-field-a"' in page
 
 
+@pytest.mark.parametrize("type", ["text", "password", "textarea"])
+def test_a_field_can_tell_the_browser_what_it_is_for(type):
+    page = page_of(FormLayout, fields=(("a", "A", type, "street-address"), ("b", "B", type)))
+    assert page.count(" autocomplete=") == 1 and 'autocomplete="street-address"' in page
+
+
+def test_a_card_number_does_not_come_back_with_a_refusal():
+    class Paying(Component):
+        id = "paying"
+
+        def render(self):
+            fields = (("number", "Card number", "text", "cc-number"), ("city", "City", "text"))
+            return div(FormLayout(fields, submit=self.pay), id=self.id)
+
+        @action
+        def pay(self, number: str = "", city: str = ""):
+            raise ValidationError("Not paid", fields={"number": "Look at the number"})
+
+    _app, asgi, _ = boot(Paying)
+    ada, _ = visit(asgi)
+    answer = browser_post(asgi, ada, "paying.pay", typed={"number": "zz-number", "city": "Oslo"}).text
+    assert "Look at the number" in answer and "Oslo" in answer and "zz-number" not in answer
+
+
 @pytest.mark.parametrize("type", ["password", "Password"])
 def test_a_password_never_goes_to_the_page(type):
     assert "zz-pin" not in page_of(FormLayout, fields=(("pin", "Pin", type),), values={"pin": "zz-pin"})
