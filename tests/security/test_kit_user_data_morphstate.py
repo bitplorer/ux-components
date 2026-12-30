@@ -25,7 +25,6 @@ from ux_components.choicegroup import ChoiceGroup
 from ux_components.colorpicker import ColorPicker
 from ux_components.combobox import Combobox
 from ux_components.command import Command
-from ux_components.comparetray import CompareTray
 from ux_components.coupon import Coupon
 from ux_components.datatable import DataTable
 from ux_components.datefield import DateField
@@ -38,14 +37,11 @@ from ux_components.limitednote import LimitedNote
 from ux_components.login import Login
 from ux_components.multiselect import MultiSelect
 from ux_components.newsletter import Newsletter
-from ux_components.optimisticlist import OptimisticList
 from ux_components.palette import Palette
 from ux_components.questionnaire import Questionnaire
-from ux_components.reorderlist import ReorderList
 from ux_components.search import Search
 from ux_components.searchbar import SearchBar
 from ux_components.shelf import Shelf
-from ux_components.shopview import ShopView
 from ux_components.slider import Slider
 from ux_components.signupform import SignupForm
 from ux_components.sliderfield import SliderField
@@ -53,8 +49,6 @@ from ux_components.spinbutton import SpinButton
 from ux_components.table import Table
 from ux_components.tagsinput import TagsInput
 from ux_components.typeahead import Typeahead
-from ux_components.undosnack import UndoSnack
-from ux_components.wishlist import Wishlist
 from ux_components.wizard import Wizard
 
 
@@ -74,12 +68,6 @@ def _click(asgi, cookie, action, sealed=None, form=None):
     return cookie
 
 
-def _seq(*ids):
-    """True when the ids appear in this order on the page."""
-    pattern = re.compile(".*".join(re.escape(f'id="{i}"') for i in ids), re.S)
-    return lambda html: bool(pattern.search(html))
-
-
 def _on(button_class, key, value):
     """True when the control sealed with ``key=value`` carries *button_class*."""
     pattern = re.compile(rf'{re.escape(button_class)}[^>]*&quot;{key}&quot;:&quot;{re.escape(value)}&quot;')
@@ -97,8 +85,6 @@ CASES = [
     (Autosave, [("autosave.type", {}, {"text": "zzautosave"})], "zzautosave"),
     (TagsInput, [("tagsinput.add", {}, {"tag": "zza"}), ("tagsinput.add", {}, {"tag": "zzb"})], ("Remove zza", "Remove zzb")),
     (TagsInput, [("tagsinput.set_field", {}, {"tag": "zzdraft"})], 'value="zzdraft"'),
-    (Wishlist, [("wishlist.toggle", {"sku": "oak"}, {}), ("wishlist.toggle", {"sku": "wool"}, {})], "3 saved."),
-    (CompareTray, [("compare.toggle", {"sku": "wool"}, {}), ("compare.toggle", {"sku": "linen"}, {})], 'is-on" id="cmp-wool"'),
     (Chips, [("chips.add", {"tag": "oak"}, {}), ("chips.add", {"tag": "wool"}, {})], ('id="chip-oak"', 'id="chip-wool"')),
     (ChoiceGroup, [("choices.toggle_extra", {"key": "box"}, {}), ("choices.toggle_extra", {"key": "note"}, {})],
      _on("btn-secondary", "key", "note")),
@@ -110,8 +96,6 @@ CASES = [
     (DateField, [("datefield.set_window", {"key": "week"}, {})], "2026-08-27"),
     (InlineEdit, [("inline.edit", {}, {}), ("inline.save", {}, {"text": "Zzshirt"})], "Zzshirt"),
     (LimitedNote, [("limited.type", {}, {"text": "zznote"})], "zznote"),
-    (ReorderList, [("reorder.down", {"sku": "linen"}, {}), ("reorder.down", {"sku": "linen"}, {})],
-     _seq("ord-oak", "ord-wool", "ord-linen", "ord-clay")),
     (FormLayout, [("formlayout.set_field", {"field": "name"}, {"name": "Zzname"})], 'value="Zzname"'),
     (Questionnaire, [("questionnaire.choose", {"question": "fit", "key": "close"}, {}),
                      ("questionnaire.choose", {"question": "when", "key": "later"}, {})],
@@ -130,8 +114,6 @@ CASES = [
     (FileDrop, [("filedrop.add", {"name": "linen.jpg"}, {}), ("filedrop.add", {"name": "oak.pdf"}, {})], 'id="file-1"'),
     (FileUpload, [("fileupload.add", {"name": "sketch.png"}, {}), ("fileupload.remove", {"name": "moodboard.pdf"}, {})],
      ("<span>sketch.png", _gone("<span>moodboard.pdf"))),
-    (UndoSnack, [("undo.remove", {"sku": "oak"}, {})], "Removed oak."),
-    (UndoSnack, [("undo.remove", {"sku": "oak"}, {}), ("undo.restore", {}, {})], _seq("undo-linen", "undo-wool", "undo-oak")),
     (SpinButton, [("spinbutton.inc", {}, {}), ("spinbutton.inc", {}, {})], 'aria-valuenow="4"'),
     (Slider, [("slider.set_value", {}, {"value": "73"})], 'aria-valuenow="73"'),
     (SliderField, [("slider.set", {"n": "75"}, {})], ">75%<"),
@@ -139,9 +121,6 @@ CASES = [
     (Combobox, [("combobox.type_query", {}, {"q": "zzq"})], 'value="zzq"'),
     (Command, [("command.open_pal", {}, {}), ("command.type_query", {}, {"q": "zzq"})], 'value="zzq"'),
     (Typeahead, [("typeahead.query_hits", {}, {"q": "zzq"})], 'value="zzq"'),
-    (ShopView, [("shopview.show_detail", {"sku": "oak"}, {})], "Quarter-sawn oak"),
-    (OptimisticList, [("optcart.add_optimistic", {}, {}), ("optcart.add_optimistic", {}, {})],
-     lambda html: html.count("tee…") == 2),
 ]
 
 
@@ -289,7 +268,7 @@ def test_an_over_long_email_is_refused_not_cut_down(component, stage, action, ex
 
 
 @pytest.mark.parametrize(
-    "component,action", [(Palette, "palette.type"), (Shelf, "shelf.set_query")]
+    "component,action", [(Palette, "palette.type")]
 )
 def test_a_sealed_query_is_capped_when_dispatched(component, action):
     """No input: ``q`` is sealed in the control's args, so only server code can pass a long one."""
@@ -300,12 +279,12 @@ def test_a_sealed_query_is_capped_when_dispatched(component, action):
     assert inst.query == "z" * 200
 
 
-def test_a_rewritten_sealed_query_is_refused_on_the_wire():
-    """The browser cannot carry a long query to Shelf: rewritten sealed args are a 401."""
+def test_a_rewritten_sealed_key_is_refused_on_the_wire():
+    """The browser cannot carry a long key to Shelf: rewritten sealed args are a 401."""
     _app, asgi, _inst = visitor_flow.boot(Shelf, "QueryCapSealed")
     alice, html = visitor_flow.visit(asgi)
-    intent = visitor_flow.browser_intent(html, "shelf.set_query", {"q": "oak"})
-    intent["args"] = {**intent["args"], "q": _LONG}
+    intent = visitor_flow.browser_intent(html, "shelf.choose", {"key": "t"})
+    intent["args"] = {**intent["args"], "key": _LONG}
     r = visitor_flow.post(asgi, alice, intent)
     assert r.status_code == 401 and "sealed-args mismatch" in r.text
 

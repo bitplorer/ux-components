@@ -32,7 +32,7 @@ def demo() -> None:
     app = App.boot("Motion")
     app.add(MotionBox, ShareSeat)
     print("hop", app.dispatch("motionbox.hop"))
-    print("share", app.dispatch("share.fly"))
+    print("share", app.dispatch("shareseat.move", key="two"))
 
 
 if __name__ == "__main__":

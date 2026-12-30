@@ -3,11 +3,11 @@
 The cart is an example of ux-compose, ``examples/cart.py`` there. These units
 cover the rest of a storefront:
 
-    wishlist     ids in RefState + dirty; heart is public
+    wishlist     the saved keys of each visitor; needs no Cap
     coupon       code MorphState (string); redeem is a Cap
     checkout     named steps; place is orders.place
-    stock        qty RefState; band is a derived name
-    compare      up to three ids in RefState
+    stock        the number is the app's; changing it is a Cap
+    compare      up to three keys of each visitor
 
 Money never lives as MorphState(int). Subtotals are derived from Host
 catalogs. The verb that charges is Cap-protected.
@@ -39,12 +39,12 @@ CATALOG = {
 def demo() -> None:
     app = App.boot("CommerceMore")
     app.add(Wishlist, Coupon, CheckoutFlow, StockBadge, CompareTray)
-    print("wish", app.dispatch("wishlist.toggle", sku="oak"))
+    print("wish", app.dispatch("wishlist.save", key="two"))
     print("coup", app.dispatch("coupon.check", code="HOUSE10"))
     print("who", app.dispatch("checkout.next", name="Noor"))
     with app.trust():
-        print("stock", app.dispatch("stock.sell"))
-    print("cmp", app.dispatch("compare.toggle", sku="wool"))
+        print("stock", app.dispatch("stockbadge.sell"))
+    print("cmp", app.dispatch("comparetray.choose", key="two"))
     strict = App.boot("CommerceMore", strict_caps=True)
     strict.add(Coupon, CheckoutFlow)
     try:

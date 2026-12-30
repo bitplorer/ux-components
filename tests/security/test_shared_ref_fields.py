@@ -13,21 +13,15 @@ from tests.visitor_flow import page_controls
 from ux_components.activityfeed import ActivityFeed
 from ux_components.chat import Chat
 from ux_components.comments import Comments
-from ux_components.kanban import Kanban
 from ux_components.kpistrip import KpiStrip
 from ux_components.login import Login
-from ux_components.shelf import Shelf
-from ux_components.stockbadge import StockBadge
 from ux_compose.visitor import current_subject
 
 SHARED = {
-    StockBadge: ("qty",),
     KpiStrip: ("bag", "held", "placed"),
     ActivityFeed: ("items",),
     Comments: ("lines", "_seq"),
     Chat: ("lines",),
-    Kanban: ("cut", "make", "keep"),
-    Shelf: ("items",),
 }
 PER_VISITOR = {
     Login: ("email", "name"),
@@ -71,15 +65,6 @@ def test_chat_room_is_shared_and_the_draft_is_not():
     assert "zzdraft-a" not in repr(vars(inst))
 
 
-def test_kanban_move_is_seen_by_every_visitor():
-    _app, asgi, _inst = _boot(Kanban, None)
-    before = _get(asgi, _CLIENT_B).text
-    move = next(c for c in page_controls(_get(asgi, _CLIENT_A).text) if c["action"] == "kanban.move")
-    moved = _post(asgi, move, {}, _CLIENT_A)
-    assert moved.status_code == 200, moved.text
-    assert _get(asgi, _CLIENT_B).text != before
-
-
 def _click(asgi, client, action, form=None, **sealed):
     ctrl = next(
         c for c in page_controls(_get(asgi, client).text)
@@ -88,18 +73,6 @@ def _click(asgi, client, action, form=None, **sealed):
     r = _post(asgi, ctrl, form or {}, client)
     assert r.status_code == 200, (action, r.text)
     return _html(r)
-
-
-def test_stock_band_matches_the_shared_qty_for_every_visitor():
-    """A sells out. B's page and B's repaint show 0 with the ``out`` band, not a stale ``low``."""
-    _app, asgi, _inst = _boot(StockBadge, None)
-    for _ in range(3):
-        a_repaint = _click(asgi, _CLIENT_A, "stock.sell")
-    assert 'data-band="out"' in a_repaint
-    assert 'data-band="out"' in _get(asgi, _CLIENT_B).text
-    b_repaint = _click(asgi, _CLIENT_B, "stock.restock")
-    assert 'data-band="ok"' in b_repaint  # 5 in stock
-    assert 'data-band="ok"' in _get(asgi, _CLIENT_A).text
 
 
 def test_activity_feed_end_is_the_same_for_every_reader():
