@@ -12,8 +12,6 @@ from ux_compose import Component, Content, MorphState, action, article, bind, bu
 
 type Items = Sequence[tuple[Content, Content]]
 
-type Part = Literal["list", "item", "title", "body", "button"]
-
 
 class Feed(Component):
     count = MorphState(0)
@@ -29,7 +27,7 @@ class Feed(Component):
         *,
         id: str = "",
         class_name: str = "flex w-full max-w-xl flex-col items-start gap-3 text-stone-900",
-        classes: Mapping[Part, str] | None = None,
+        classes: Mapping[Literal["list", "item", "title", "body", "button"], str] | None = None,
         attrs: Mapping[str, object] | None = None,
     ) -> None:
         """``items``: (title, text), or a function that gives them at each paint, for the visitor who asks.

@@ -25,8 +25,6 @@ def page_slots(page: int, pages: int, window: int = 1) -> tuple[tuple[int, bool]
     after = [(pages - 1 if left == 2 else 0, True), (pages, True)][max(0, 2 - left) :]
     return (*before, *core, *after)
 
-type Part = Literal["bar", "page", "arrow", "gap"]
-
 
 class Pagination(Component):
     page = MorphState(1)
@@ -44,7 +42,7 @@ class Pagination(Component):
         *,
         id: str = "",
         class_name: str = "flex w-full min-w-0 flex-col gap-4 text-stone-900",
-        classes: Mapping[Part, str] | None = None,
+        classes: Mapping[Literal["bar", "page", "arrow", "gap"], str] | None = None,
         attrs: Mapping[str, object] | None = None,
     ) -> None:
         """``body``: a function that gets the number of the page, from 1, and gives what that page shows.

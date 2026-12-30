@@ -38,8 +38,6 @@ def _in_order(cell: Content) -> list[tuple[int, str]]:
     parts = re.split(r"(\d+)", str(cell))  # text and number in turn
     return [(len(part.lstrip("0")), part.lstrip("0")) if at % 2 else (0, part.casefold()) for at, part in enumerate(parts)]
 
-type Part = Literal["table", "head", "row", "cell", "check", "button"]
-
 
 class Table(Component):
     sort = MorphState("")
@@ -63,7 +61,7 @@ class Table(Component):
         *,
         id: str = "",
         class_name: str = "flex w-full flex-col gap-4 overflow-x-auto text-stone-900",
-        classes: Mapping[Part, str] | None = None,
+        classes: Mapping[Literal["table", "head", "row", "cell", "check", "button"], str] | None = None,
         attrs: Mapping[str, object] | None = None,
     ) -> None:
         """``columns``: (key, heading). ``rows``: (key, one cell for each column).
@@ -109,11 +107,15 @@ class Table(Component):
 
     def _check(self, on: bool, label: str, wiring: Mapping[str, object]):
         return button(
-            span("✓" if on else "", className=self.classes.get(
-                "check",
-                "flex h-5 w-5 items-center justify-center rounded-md border border-stone-400 bg-white text-xs "
-                "font-semibold text-white group-aria-checked:border-stone-800 group-aria-checked:bg-stone-800",
-            ), aria_hidden="true"),
+            span(
+                "✓" if on else "",
+                className=self.classes.get(
+                    "check",
+                    "flex h-5 w-5 items-center justify-center rounded-md border border-stone-400 bg-white text-xs "
+                    "font-semibold text-white group-aria-checked:border-stone-800 group-aria-checked:bg-stone-800",
+                ),
+                aria_hidden="true",
+            ),
             type="button",
             role="checkbox",
             aria_checked="true" if on else "false",

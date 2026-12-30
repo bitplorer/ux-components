@@ -11,7 +11,7 @@ def test_inputs():
         pages=lambda x: {"pages": 7},
         page=lambda x: {"page": 2},
         window=lambda x: {"window": 2},
-        class_gap=lambda x: {"pages": 9, "class_gap": x},
+        class_gap=lambda x: {"pages": 9, "classes": {"gap": x}},
     )
 
 

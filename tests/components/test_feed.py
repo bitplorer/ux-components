@@ -14,7 +14,7 @@ def test_inputs():
         empty=lambda x: {"items": [], "empty": x},
         end=lambda x: {"end": x},
         more_label=lambda x: {"count": 1, "more_label": x},
-        class_button=lambda x: {"count": 1, "class_button": x},
+        class_button=lambda x: {"count": 1, "classes": {"button": x}},
     )
     check_inputs(
         Feed,
@@ -23,7 +23,7 @@ def test_inputs():
         empty=lambda x: {"items": (), "empty": x},
         end=lambda x: {"end": x},
         more_label=lambda x: {"count": 1, "more_label": x},
-        class_button=lambda x: {"count": 1, "class_button": x},
+        class_button=lambda x: {"count": 1, "classes": {"button": x}},
     )
 
 

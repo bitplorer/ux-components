@@ -3,7 +3,7 @@ from ux_components.stats import Stats
 
 
 def test_inputs():
-    hint = {"class_hint": lambda x: {"items": [("One", "1", "Up")], "class_hint": x}}
+    hint = {"class_hint": lambda x: {"items": [("One", "1", "Up")], "classes": {"hint": x}}}
     check_inputs(Stats, items=lambda x: {"items": [(x, "1")]}, **hint)
     check_inputs(Stats, items=lambda x: {"items": [("One", "1", x)]}, **hint)
     check_inputs(Stats, items=lambda x: {"items": lambda: [("One", x)]}, **hint)
