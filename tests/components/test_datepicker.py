@@ -1,3 +1,4 @@
+import re
 from datetime import date
 
 from tests.component_inputs import check_inputs, page_of
@@ -19,6 +20,9 @@ def test_inputs():
         value=lambda x: {"value": AUGUST},
         months=lambda x: {"months": [x] * 12},
         weekdays=lambda x: {"weekdays": [x] * 7},
+        available=lambda x: {"available": lambda day: False},
+        shortcuts=lambda x: {"shortcuts": [(x, AUGUST)]},
+        class_shortcut=lambda x: {"shortcuts": [("One", AUGUST)], "classes": {"shortcut": x}},
     )
 
 
@@ -43,6 +47,30 @@ def test_a_choice_closes_the_calendar_and_is_told_once():
     app.dispatch("datepicker.choose", day="2026-02-30")
     assert got == [date(2026, 9, 3)] and not picker.open
     assert "3 September 2026</button>" in picker.__render__()
+
+
+def test_a_day_that_is_not_available_cannot_be_chosen_from_the_page_or_by_hand():
+    got = []
+    app = App.boot("datepicker", strict_caps=False)
+    picker = DatePicker(
+        value=AUGUST,
+        available=lambda day: day.weekday() < 5,
+        shortcuts=lambda: [("Saturday", date(2026, 8, 29)), ("Monday", date(2026, 8, 31))],
+        on_change=got.append,
+    )
+    app.add(picker)
+    _open(app, picker)
+    page = picker.__render__()
+    [saturday] = re.findall(r'<button[^>]*id="datepicker-2026-08-29"[^>]*>', page)
+    [friday] = re.findall(r'<button[^>]*id="datepicker-2026-08-28"[^>]*>', page)
+    assert " disabled=" in saturday and "datepicker.choose" not in saturday
+    assert " disabled=" not in friday and "datepicker.choose" in friday
+    [first, second] = [re.search(rf"<button[^>]*>{name}<", page)[0] for name in ("Saturday", "Monday")]
+    assert " disabled=" in first and "datepicker.choose" not in first and "datepicker.choose" in second
+    assert "cannot be chosen" in str(app.dispatch("datepicker.choose", day="2026-08-29"))
+    assert got == [] and picker.open and picker.value == "2026-08-26"
+    app.dispatch("datepicker.choose", day="2026-08-31")
+    assert got == [date(2026, 8, 31)]
 
 
 def test_a_day_that_the_app_refuses_is_not_kept():

@@ -5,45 +5,67 @@ A11y: the browser's own progress bar, named by its label.
 """
 
 from collections.abc import Callable, Mapping
+from inspect import isroutine
+from typing import Literal
 
+from ux_components.parts import known_parts
 from ux_compose import Component, Content, div, label as label_, progress, span
+
+Part = Literal["head", "bar"]
+BAR = (
+    "h-3 w-full appearance-none overflow-hidden rounded-full bg-stone-300 [&::-webkit-progress-bar]:bg-stone-300 "
+    "[&::-webkit-progress-value]:bg-stone-800 [&::-moz-progress-bar]:bg-stone-800 indeterminate:animate-pulse "
+    "indeterminate:[&::-webkit-progress-bar]:bg-stone-500 indeterminate:[&::-moz-progress-bar]:bg-stone-500 "
+    "motion-reduce:animate-none"
+)
 
 
 class Progress(Component):
     def __init__(
         self,
-        value: float | Callable[[], float] = 40,
+        value: float | Callable[[], float | None] | None = 40,
         max: float = 100,
-        label: Content = "Progress",
+        label: Content | Callable[[], Content] = "Progress",
         *,
         id: str = "",
         class_name: str = "flex w-full max-w-xl flex-col gap-2 text-stone-900",
-        class_head: str = "flex justify-between gap-4 text-sm font-medium",
-        class_bar: str = "h-3 w-full accent-stone-800",
+        classes: Mapping[Part, str] | None = None,
         attrs: Mapping[str, object] | None = None,
     ) -> None:
-        """``value``: a number from 0 to ``max``, or a function that gives it at each paint, for the visitor who asks."""
+        """``value``: a number from 0 to ``max``, or ``None`` while nobody knows how much there is to do.
+
+        ``value`` and ``label`` may be functions: they run at each paint, for the visitor who asks. So the label can
+        say ``"3 of 8 files"``.
+        """
         super().__init__(id=id)
         self.value = value
         self.max = max
         self.label = label
         self.class_name = class_name
-        self.class_head = class_head
-        self.class_bar = class_bar
+        self.classes = known_parts(classes, Part)
         self.attrs = attrs or {}
 
     def render(self):
         value = self.value() if callable(self.value) else self.value
-        value = min(max(0, value), self.max)
-        percent = 100 * value / self.max if self.max else 0  # nothing to do yet
+        percent, known = "", {}  # a bar without ``value`` moves by itself
+        if value is not None:
+            value = min(max(0, value), self.max)
+            percent = f"{100 * value / self.max if self.max else 0:.0f}%"  # 0: nothing to do yet
+            known = {"value": str(value)}
         bar_id = f"{self.id}-bar"
         return div(
             div(
-                label_(self.label, html_for=bar_id),
-                span(f"{percent:.0f}%", aria_hidden="true"),
-                className=self.class_head,
+                label_(self.label() if isroutine(self.label) else self.label, html_for=bar_id),
+                span(percent, aria_hidden="true"),
+                className=self.classes.get("head", "flex justify-between gap-4 text-sm font-medium"),
             ),
-            progress(value=str(value), max=str(self.max), id=bar_id, className=self.class_bar),
+            progress(
+                **known,
+                max=str(self.max),
+                id=bar_id,
+                # accent-* has no effect: the reset of Tailwind gives a border, and that ends the look of the browser.
+                className=self.classes.get("bar", BAR),
+            ),
             id=self.id,
             className=self.class_name,
             **self.attrs,
