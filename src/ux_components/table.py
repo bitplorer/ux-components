@@ -232,7 +232,7 @@ class Table(Component):
     @action(caps=("items.archive",))
     def archive(self, shown: str = ""):
         keys = self._selected(self._rows())
-        if not keys:
+        if not keys or not self.archive_label:
             return update_with(self)
         if shown != str(sorted(keys)):  # the page of this button showed others
             return update_with(self, extra_ops=[notify("This has changed, look again.")])

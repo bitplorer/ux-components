@@ -50,6 +50,12 @@ def test_a_table_to_read_has_no_checkboxes():
     assert "checkbox" not in page and "table.archive" not in page and 'colspan="2"' in page
     page = page_of(Table, archive_label="")
     assert "checkbox" not in page and "aria-selected=" not in page and page.count('scope="row"') == 3
+    got = []
+    app = App.boot("table", strict_caps=False)
+    app.add(Table(archive_label="", on_archive=got.append))
+    app.dispatch("table.select_row", key="two")
+    app.dispatch("table.archive", shown="['two']")
+    assert got == []
 
 
 def test_the_button_keeps_the_focus_after_the_last_row():
