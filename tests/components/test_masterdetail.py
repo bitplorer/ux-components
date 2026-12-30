@@ -37,7 +37,8 @@ def test_a_choice_is_kept_and_on_change_gets_its_key():
     app = App.boot("masterdetail", strict_caps=False)
     mine = MasterDetail(on_change=lambda key: got.append(key) or f"Now {key}")
     app.add(mine)
-    for _ in range(2):  # twice is the same as once
-        assert "Now two" in str(app.dispatch("masterdetail.choose", key="two"))
-    assert mine.value == "two" and got == ["two", "two"]
+    assert "Now two" in str(app.dispatch("masterdetail.choose", key="two"))
+    for old_page in ("two", "unknown"):  # nothing to do: it paints, and the app hears nothing
+        assert 'id="masterdetail"' in str(app.dispatch("masterdetail.choose", key=old_page))
+    assert mine.value == "two" and got == ["two"]
     assert mine.__render__().count('aria-current="true"') == 1

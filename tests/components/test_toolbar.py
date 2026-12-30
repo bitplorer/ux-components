@@ -23,3 +23,8 @@ def test_on_run_gets_the_key_and_without_it_nothing_is_done():
     assert "Done" in str(app.dispatch("mine.run", key="three"))
     assert got == ["three"]
     assert "nothing was done" in str(app.dispatch("toolbar.run", key="three"))
+
+
+def test_it_is_a_named_toolbar():
+    page = page_of(Toolbar)
+    assert 'role="toolbar"' in page and 'aria-label="Tools"' in page

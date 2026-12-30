@@ -7,7 +7,7 @@ cannot be dragged.
 
 from collections.abc import Callable, Mapping, Sequence
 
-from ux_compose import Component, Content, MorphState, action, bind, button, div, notify
+from ux_compose import Component, Content, MorphState, action, bind, button, div, notify, update_with
 
 
 class Resizable(Component):
@@ -58,9 +58,13 @@ class Resizable(Component):
         self.class_end = class_end
         self.attrs = attrs or {}
 
+    def _chosen(self) -> str:
+        keys = [key for key, _, _ in self.items]
+        return self.value if self.value in keys else next(iter(keys), "")
+
     def render(self):
         widths = {key: columns for key, _, columns in self.items}
-        chosen = self.value if self.value in widths else next(iter(widths), "")
+        chosen = self._chosen()
         choices = [
             button(
                 shown,
@@ -87,8 +91,8 @@ class Resizable(Component):
 
     @action
     def choose(self, key: str = ""):
-        if key not in {known for known, _, _ in self.items}:
-            return None
+        if key not in {known for known, _, _ in self.items} or key == self._chosen():
+            return update_with(self)
         self.value = key
         said = self.on_change(key) if self.on_change else None
         return notify(said) if said else None

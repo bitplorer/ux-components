@@ -7,7 +7,7 @@ marked. A swipe to the left or right does the same as the two buttons.
 
 from collections.abc import Callable, Mapping, Sequence
 
-from ux_compose import Component, Content, MorphState, action, bind, button, div, notify, span
+from ux_compose import Component, Content, MorphState, action, bind, button, div, notify, span, update_with
 
 
 class Carousel(Component):
@@ -77,9 +77,13 @@ class Carousel(Component):
             **bind(self.goto, key=key),
         )
 
+    def _chosen(self) -> str:
+        keys = [key for key, _, _ in self.items]
+        return self.value if self.value in keys else next(iter(keys), "")
+
     def render(self):
         keys = [key for key, _, _ in self.items]
-        at = keys.index(self.value) if self.value in keys else 0
+        at = keys.index(self._chosen()) if keys else 0
         dots = [
             button(
                 span("", className=self.class_pip),
@@ -111,8 +115,8 @@ class Carousel(Component):
 
     @action
     def goto(self, key: str = ""):
-        if key not in {known for known, _, _ in self.items}:
-            return None
+        if key not in {known for known, _, _ in self.items} or key == self._chosen():
+            return update_with(self)
         self.value = key
         said = self.on_change(key) if self.on_change else None
         return notify(said) if said else None

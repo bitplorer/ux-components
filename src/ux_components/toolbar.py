@@ -6,7 +6,7 @@ A11y (APG Toolbar): a toolbar named ``label``, and each group has a name. Tab re
 
 from collections.abc import Callable, Mapping, Sequence
 
-from ux_compose import Component, Content, action, bind, button, div, notify, span
+from ux_compose import Component, Content, action, bind, button, div, notify, span, update_with
 
 
 class Toolbar(Component):
@@ -67,8 +67,9 @@ class Toolbar(Component):
 
     @action
     def run(self, key: str = ""):
+        """Each press counts."""
         if key not in {known for _, buttons in self.items for known, _ in buttons}:
-            return None
+            return update_with(self)
         if self.on_run is None:
             return notify("Not set up yet, so nothing was done.")
         said = self.on_run(key)

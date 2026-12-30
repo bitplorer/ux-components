@@ -6,7 +6,7 @@ A11y: a navigation named ``label``, and the link to this page is marked. Folded,
 
 from collections.abc import Mapping, Sequence
 
-from ux_compose import Component, Content, MorphState, a, action, bind, button, nav, span
+from ux_compose import Component, Content, MorphState, a, action, bind, button, nav, span, update_with
 
 
 class Sidebar(Component):
@@ -78,7 +78,7 @@ class Sidebar(Component):
                 type="button",
                 id=f"{self.id}-fold",
                 className=self.class_fold,
-                **bind(self.unfold if self.folded else self.fold),
+                **bind(self.fold, on=not self.folded),
             ),
             id=self.id,
             className=self.class_name,
@@ -88,9 +88,6 @@ class Sidebar(Component):
         )
 
     @action
-    def fold(self):
-        self.folded = True
-
-    @action
-    def unfold(self):
-        self.folded = False
+    def fold(self, on: bool = True):
+        self.folded = on
+        return update_with(self)

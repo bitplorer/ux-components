@@ -38,7 +38,14 @@ def test_a_choice_is_kept_and_on_change_gets_its_key():
     app = App.boot("carousel", strict_caps=False)
     mine = Carousel(on_change=lambda key: got.append(key) or f"Now {key}")
     app.add(mine)
-    for _ in range(2):  # twice is the same as once
-        assert "Now two" in str(app.dispatch("carousel.goto", key="two"))
-    assert mine.value == "two" and got == ["two", "two"]
+    assert "Now two" in str(app.dispatch("carousel.goto", key="two"))
+    for old_page in ("two", "unknown"):  # nothing to do: it paints, and the app hears nothing
+        assert 'id="carousel"' in str(app.dispatch("carousel.goto", key=old_page))
+    assert mine.value == "two" and got == ["two"]
     assert mine.__render__().count('aria-current="true"') == 1
+
+
+def test_the_new_slide_is_said_and_the_swipe_has_its_region():
+    page = page_of(Carousel)
+    assert 'aria-live="polite"' in page and 'aria-roledescription="carousel"' in page and 'aria-label="Slides"' in page
+    assert 'data-channel-id="carousel"' in page

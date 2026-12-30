@@ -7,7 +7,7 @@ A11y: a list of buttons named ``label``, and the chosen one is marked. A screen 
 from collections.abc import Callable, Mapping, Sequence
 from inspect import isroutine
 
-from ux_compose import Component, Content, MorphState, action, bind, button, div, li, notify, ul
+from ux_compose import Component, Content, MorphState, action, bind, button, div, li, notify, ul, update_with
 
 
 class MasterDetail(Component):
@@ -55,10 +55,13 @@ class MasterDetail(Component):
     def _rows(self) -> Sequence[tuple[str, Content]]:
         return self.items() if callable(self.items) else self.items
 
+    def _chosen(self, rows: Sequence[tuple[str, Content]]) -> str:
+        keys = [key for key, _ in rows]
+        return self.value if self.value in keys else next(iter(keys), "")
+
     def render(self):
         rows = self._rows()
-        keys = [key for key, _ in rows]
-        chosen = self.value if self.value in keys else next(iter(keys), "")
+        chosen = self._chosen(rows)
         choices = [
             li(
                 button(
@@ -71,10 +74,10 @@ class MasterDetail(Component):
             )
             for key, shown in rows
         ]
-        body = self.body(chosen) if keys and isroutine(self.body) else self.body
+        body = self.body(chosen) if rows and isroutine(self.body) else self.body
         return div(
-            ul(*choices, className=self.class_items, aria_label=self.label) if keys else "",
-            div(body if keys else self.empty, className=self.class_body, aria_live="polite"),
+            ul(*choices, className=self.class_items, aria_label=self.label) if rows else "",
+            div(body if rows else self.empty, className=self.class_body, aria_live="polite"),
             id=self.id,
             className=self.class_name,
             **self.attrs,
@@ -82,8 +85,9 @@ class MasterDetail(Component):
 
     @action
     def choose(self, key: str = ""):
-        if key not in {known for known, _ in self._rows()}:
-            return None
+        rows = self._rows()
+        if key not in {known for known, _ in rows} or key == self._chosen(rows):
+            return update_with(self)
         self.value = key
         said = self.on_change(key) if self.on_change else None
         return notify(said) if said else None

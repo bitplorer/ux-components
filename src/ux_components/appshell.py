@@ -7,7 +7,7 @@ and says if it is shown.
 
 from collections.abc import Callable, Mapping, Sequence
 
-from ux_compose import Component, Content, MorphState, action, bind, button, div, nav, notify, section
+from ux_compose import Component, Content, MorphState, action, bind, button, div, nav, notify, section, update_with
 
 
 class AppShell(Component):
@@ -61,10 +61,13 @@ class AppShell(Component):
         self.class_region = class_region
         self.attrs = attrs or {}
 
+    def _chosen(self) -> str:
+        keys = [key for key, _, _ in self.items]
+        return self.value if self.value in keys else next(iter(keys), "")
+
     def render(self):
         list_id = f"{self.id}-list"
-        keys = [key for key, _, _ in self.items]
-        chosen = self.value if self.value in keys else next(iter(keys), "")
+        chosen = self._chosen()
         choices = [
             button(
                 shown,
@@ -89,7 +92,7 @@ class AppShell(Component):
                     className=self.class_fold,
                     aria_expanded="false" if self.folded else "true",
                     aria_controls=list_id,
-                    **bind(self.unfold if self.folded else self.fold),
+                    **bind(self.fold, on=not self.folded),
                 ),
                 div(*choices if not self.folded else [], id=list_id, className=self.class_items),
                 className=self.class_side,
@@ -103,16 +106,13 @@ class AppShell(Component):
 
     @action
     def go(self, key: str = ""):
-        if key not in {known for known, _, _ in self.items}:
-            return None
+        if key not in {known for known, _, _ in self.items} or key == self._chosen():
+            return update_with(self)
         self.value = key
         said = self.on_change(key) if self.on_change else None
         return notify(said) if said else None
 
     @action
-    def fold(self):
-        self.folded = True
-
-    @action
-    def unfold(self):
-        self.folded = False
+    def fold(self, on: bool = True):
+        self.folded = on
+        return update_with(self)

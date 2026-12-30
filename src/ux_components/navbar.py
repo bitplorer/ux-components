@@ -14,7 +14,7 @@ from ux_compose import Component, Content, a, button, div, nav, span
 class Navbar(Component):
     def __init__(
         self,
-        items: Sequence[tuple[str, Content]] = (("#one", "One"), ("#two", "Two"), ("#three", "Three")),
+        items: Sequence[tuple[str, str]] = (("#one", "One"), ("#two", "Two"), ("#three", "Three")),
         value: str = "",
         title: Content = "Name",
         trigger: Content = "Menu",
@@ -41,7 +41,8 @@ class Navbar(Component):
         ),
         attrs: Mapping[str, object] | None = None,
     ) -> None:
-        """``items``: (address, what the link shows). ``value``: the address of the page it stands on."""
+        """``items``: (address, text). Each link is there twice, in the bar and in the menu.
+        ``value``: the address of the page it stands on."""
         super().__init__(id=id)
         self.items = items
         self.value = value

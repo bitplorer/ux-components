@@ -28,9 +28,10 @@ def test_a_choice_is_kept_and_on_change_gets_its_key():
     app = App.boot("appshell", strict_caps=False)
     mine = AppShell(on_change=lambda key: got.append(key) or f"Now {key}")
     app.add(mine)
-    for _ in range(2):  # twice is the same as once
-        assert "Now two" in str(app.dispatch("appshell.go", key="two"))
-    assert mine.value == "two" and got == ["two", "two"]
+    assert "Now two" in str(app.dispatch("appshell.go", key="two"))
+    for old_page in ("two", "unknown"):  # nothing to do: it paints, and the app hears nothing
+        assert 'id="appshell"' in str(app.dispatch("appshell.go", key=old_page))
+    assert mine.value == "two" and got == ["two"]
     assert mine.__render__().count('aria-current="true"') == 1
 
 
@@ -38,8 +39,6 @@ def test_the_button_folds_and_unfolds_and_twice_is_the_same_as_once():
     app = App.boot("appshell", strict_caps=False)
     mine = AppShell()
     app.add(mine)
-    for action, folded in (("fold", True), ("fold", True), ("unfold", False), ("unfold", False)):
-        app.dispatch(f"appshell.{action}")
-        page = mine.__render__()
-        assert mine.folded == folded
-        assert ("appshell.unfold" in page) == folded and ("appshell.fold" in page) == (not folded)
+    for folded in (True, True, False, False):
+        assert 'id="appshell"' in str(app.dispatch("appshell.fold", on=folded))
+        assert mine.folded == folded and ("Unfold" in mine.__render__() or "Show the list" in mine.__render__()) == folded
