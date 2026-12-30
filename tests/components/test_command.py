@@ -63,6 +63,17 @@ def test_enter_runs_the_first_command_for_the_text_that_was_sent():
     assert got == ["three"] and "<dialog" not in visit(asgi, ann)[1]
 
 
+def test_a_hit_in_the_name_comes_before_a_hit_in_the_hint():
+    got = []
+    app, command = _app(items=[("archive", "Archive", "Moves open items away"), ("open", "Open")], on_run=got.append)
+    app.dispatch("command.show")
+    app.dispatch("command.search", q="open")
+    page = command.__render__()
+    assert page.index("<span>Open") < page.index("<span>Archive")
+    app.dispatch("command.take", q="open")
+    assert got == ["open"]
+
+
 def test_a_visitor_runs_only_what_is_there_for_him_now():
     got, mine = [], [("one", "One"), ("two", "Two")]
     app, command = _app(items=lambda: mine, on_run=got.append)

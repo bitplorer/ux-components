@@ -1,5 +1,6 @@
 """NavMenu, UserMenu and Popover(hover=True) in a real browser: the popover of the browser opens and closes them."""
 import threading
+import time
 
 import pytest
 import uvicorn
@@ -61,6 +62,9 @@ def test_a_pointer_or_the_focus_on_the_button_opens_a_popover(browser):
     x, y = chrome.evaluate("(() => { const r = document.querySelector('#popover-trigger').getBoundingClientRect(); return [r.x + 5, r.y + 5]; })()")
     chrome.call("Input.dispatchMouseEvent", {"type": "mouseMoved", "x": x, "y": y}, chrome.session)
     wait_for(chrome, is_open)
+    _click(chrome, "#popover-trigger")
+    time.sleep(0.4)  # it would close at once
+    assert chrome.evaluate(is_open), "a click on the button closed what the pointer had opened"
     chrome.call("Input.dispatchMouseEvent", {"type": "mouseMoved", "x": 700, "y": 500}, chrome.session)
     wait_for(chrome, f"!{is_open}")
 

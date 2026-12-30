@@ -100,7 +100,8 @@ class Command(Component):
 
     def _found(self, text: str) -> Items:
         text = text.strip().casefold()
-        return [item for item in self._items() if text in " ".join(item[1:]).casefold()]
+        found = [item for item in self._items() if text in " ".join(item[1:]).casefold()]
+        return sorted(found, key=lambda item: text not in item[1].casefold())  # a hit in the hint comes last
 
     def _command(self, first: bool, key: str, text: str, hint: str = ""):
         return button(
