@@ -2,12 +2,13 @@
 
 It keeps the choice and shows it. The page itself changes only if the app does that in ``on_change``.
 State: ``value``, the key of the theme, for each visitor. Caps: none.
-A11y (APG Radio Group): a radio group named ``label``. Tab reaches each choice.
+A11y (APG Radio Group): a radio group named ``label``. The arrow keys move and choose.
 """
 
 from collections.abc import Callable, Mapping, Sequence
 
-from ux_compose import Component, Content, MorphState, action, bind, button, div, notify, span, update_with
+from ux_compose import Component, Content, MorphState, action, div, notify, span, update_with
+from ux_components.radios import radios
 
 
 class ThemeSwitch(Component):
@@ -22,20 +23,24 @@ class ThemeSwitch(Component):
         ),
         value: str = "system",
         label: str = "Theme",
+        submit_label: Content = "Choose",
         on_change: Callable[[str], str | None] | None = None,
         *,
         id: str = "",
         class_name: str = "grid gap-2 sm:grid-cols-3",
         class_item: str = (
-            "flex min-h-20 cursor-pointer flex-col items-start justify-center gap-1 rounded-2xl border "
+            "flex min-h-20 cursor-pointer flex-col items-start justify-center rounded-2xl border "
             "border-stone-200 bg-stone-50 px-4 text-left text-stone-900 "
-            "aria-checked:border-stone-800 aria-checked:bg-white aria-checked:shadow-sm"
+            "has-checked:border-stone-800 has-checked:bg-white has-checked:shadow-sm "
+            "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-stone-900"
         ),
         class_title: str = "text-sm font-medium",
         class_hint: str = "text-xs text-stone-600",
         attrs: Mapping[str, object] | None = None,
     ) -> None:
-        """``items``: (key, name, a line under it). ``value``: the key each visitor starts with.
+        """``submit_label``: the button that a browser without the script shows.
+
+        ``items``: (key, name, a line under it). ``value``: the key each visitor starts with.
 
         ``on_change(key)`` runs after a choice, which needs no Cap. A text that it returns is shown as a notice.
         """
@@ -43,6 +48,7 @@ class ThemeSwitch(Component):
         self.items = items
         self.value = value
         self.label = label
+        self.submit_label = submit_label
         self.on_change = on_change
         self.class_name = class_name
         self.class_item = class_item
@@ -52,19 +58,11 @@ class ThemeSwitch(Component):
 
     def render(self):
         choices = [
-            button(
-                span(title, className=self.class_title),
-                span(hint, className=self.class_hint),
-                type="button",
-                role="radio",
-                aria_checked="true" if key == self.value else "false",
-                className=self.class_item,
-                **bind(self.choose, key=key),
-            )
+            (key, div(span(title, className=self.class_title), span(hint, className=self.class_hint), className="grid gap-1"), None)
             for key, title, hint in self.items
         ]
         return div(
-            *choices,
+            radios(self.choose, choices, self.value, self.class_item, self.submit_label),
             id=self.id,
             className=self.class_name,
             role="radiogroup",

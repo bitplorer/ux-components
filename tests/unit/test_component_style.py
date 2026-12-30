@@ -16,7 +16,7 @@ from ux_behavior.action import ActionMethod
 from ux_compose import App, Component, Content, ValidationError, div, raw
 
 ROOT = Path(ux_components.__file__).parent
-STEMS = sorted({path.stem for path in ROOT.glob("*.py")} - {"__init__", "_ports", "catalog", "overlay"})
+STEMS = sorted({path.stem for path in ROOT.glob("*.py")} - {"__init__", "_ports", "catalog", "overlay", "radios"})
 DONE = [stem for stem in STEMS if stem not in TODO]
 OLD = {"control", "act", "ui", "field", "status", "mark_dirty", "optional_plan", "arrange_slots", "wrap_in_card", "build_heading"}
 each = pytest.mark.parametrize("stem", DONE)

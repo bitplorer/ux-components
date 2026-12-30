@@ -159,9 +159,13 @@ def page_controls(html):
                 name = kid.attrs.get("name")
                 if not name or name.startswith("_ux_") or kid.attrs.get("type") in {"button", "submit"}:
                     continue
+                if kid.attrs.get("type") == "radio" and "checked" not in kid.attrs:
+                    continue
                 form[name] = kid.attrs.get("value", "")
                 types[name] = kid.attrs.get("type", "")
         if node.tag in {"input", "textarea", "select"} and node.attrs.get("name"):
+            if node.attrs.get("type") == "radio":  # the click has checked it
+                form[node.attrs["name"]] = node.attrs.get("value", "")
             form.setdefault(node.attrs["name"], node.attrs.get("value", ""))
             types.setdefault(node.attrs["name"], node.attrs.get("type", ""))
         found.append(

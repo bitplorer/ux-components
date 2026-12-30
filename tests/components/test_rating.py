@@ -6,8 +6,8 @@ from ux_compose import App
 def test_inputs():
     check_inputs(Rating, items=lambda x: {"items": [("one", x)]}, value=lambda x: {"value": "two"})
     page = page_of(Rating, value="four")
-    assert (page.count("★"), page.count("☆"), page.count('aria-checked="true"')) == (4, 1, 1)
-    assert page.count('role="radiogroup"') == 1 and page.count('role="radio"') == 5
+    assert (page.count("★"), page.count("☆"), page.count(" checked")) == (4, 1, 1)
+    assert page.count('role="radiogroup"') == 1 and page.count('type="radio"') == 5
     assert page_of(Rating).count("☆") == 5
 
 
