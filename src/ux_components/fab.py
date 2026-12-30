@@ -1,8 +1,8 @@
 """A round button in the corner of the window. It opens a few actions.
 
 State: ``open``, for each visitor. Caps: none.
-A11y (APG Menu Button): the button is named ``label`` and says if its menu is open. Tab goes from one
-item to the next. Escape or a click outside closes the menu.
+A11y (APG Menu Button): the button is named ``label`` and says if its menu is open. The arrow keys go from item
+to item. Escape or a click outside closes the menu.
 """
 
 from collections.abc import Callable, Mapping, Sequence

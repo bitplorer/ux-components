@@ -1,7 +1,7 @@
 """A row of menus, as at the top of a desktop program.
 
 State: ``open``, the key of the open menu or ``""``, for each visitor. Caps: none.
-A11y (APG Menubar): each button says if its menu is open. Tab goes from one item to the next. Escape
+A11y (APG Menubar): each button says if its menu is open. The arrow keys go from item to item. Escape
 or a click outside closes the menu. For links to pages take Navbar.
 """
 

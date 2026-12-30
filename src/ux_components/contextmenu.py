@@ -1,8 +1,8 @@
 """A menu that opens on a click or a long press on something.
 
 State: ``open``, for each visitor. Caps: none.
-A11y (APG Menu): the thing is a button that says if its menu is open. Tab goes from one item to the
-next. Escape, a click outside or another click on the button closes the menu.
+A11y (APG Menu): the thing is a button that says if its menu is open. The arrow keys go from item to item.
+Escape, a click outside or another click on the button closes the menu.
 """
 
 from collections.abc import Callable, Mapping, Sequence

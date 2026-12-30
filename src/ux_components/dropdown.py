@@ -1,8 +1,8 @@
 """One choice out of a list that opens at a button.
 
 State, for each visitor: ``open``, and ``value``, the key of the choice. Caps: none.
-A11y (APG Listbox): the button says if the list is open. Each option says if it is chosen. Tab goes
-from one option to the next. Escape or a click outside closes the list.
+A11y (APG Listbox): the button says if the list is open. Each option says if it is chosen. The arrow keys go
+from option to option. Escape or a click outside closes the list.
 """
 
 from collections.abc import Callable, Mapping, Sequence

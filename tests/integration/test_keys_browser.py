@@ -1,6 +1,7 @@
 """In a real browser: the arrow keys in MultiSelect and Combobox, where the focus goes in Consent, and what CopyClip says."""
 
 import threading
+import time
 
 import pytest
 import uvicorn
@@ -66,6 +67,7 @@ def test_two_quick_ticks_with_the_keys(open_page):
     chrome.evaluate("document.querySelector('#multiselect-trigger').focus()")
     _enter(chrome)
     wait_for(chrome, f"{FOCUS} === 'multiselect-item-one'")
+    time.sleep(0.4)  # a second Enter within 280 ms is part of the first
     _enter(chrome)
     _key(chrome, "ArrowDown", 40)
     _enter(chrome)
