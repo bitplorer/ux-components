@@ -22,6 +22,7 @@ from ux_components.chat import Chat
 from ux_components.combobox import Combobox
 from ux_components.command import Command
 from ux_components.filterbar import FilterBar
+from ux_components.formlayout import FormLayout
 from ux_components.login import Login
 from ux_components.newsletter import Newsletter
 from ux_components.otp import Otp
@@ -43,6 +44,7 @@ KIT = [
     (Combobox, None, "q", "combobox.type_query"),
     (Command, "command.open_pal", "q", "command.type_query"),
     (FilterBar, None, "q", "filterbar.search"),
+    (FormLayout, None, "email", "formlayout.submit"),
     (Login, None, "password", "login.submit"),
     (Newsletter, None, "email", "newsletter.subscribe"),
     (Otp, None, "code", "otp.verify"),
@@ -185,8 +187,8 @@ def test_without_the_script_the_address_stays_clean(chrome, site, component, ope
     else:
         chrome.evaluate("document.querySelector('form button[type=submit]').click()")
     _until(lambda: site["seen"], "the browser sent nothing")
-    # These two refuse what was typed: the page with the error is the answer to the post.
-    after = "/ux-channel/action" if action in ("login.submit", "otp.verify") else path
+    # These three refuse what was typed: the page with the error is the answer to the post.
+    after = "/ux-channel/action" if action in ("login.submit", "formlayout.submit", "otp.verify") else path
     wait_for(chrome, f"location.pathname === '{after}' && document.readyState === 'complete'")
     assert site["seen"][0][0] == "POST"
     _address_is_clean(chrome, site, after)
