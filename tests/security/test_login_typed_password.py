@@ -117,8 +117,12 @@ def _open(chrome: Chrome, page: dict) -> None:
 def test_typed_password_survives_a_repaint_then_sign_in(chrome, login_origin):
     _open(chrome, login_origin)
     for other in ("login.signup", "login.login"):  # each paints the card again, without the typed text
-        chrome.evaluate("document.querySelector('#login-switch').click()")
-        wait_for(chrome, f"document.querySelector('form [type=submit]').dataset.channelAction === '{other}'")
+        # Again until it counts: right after an answer Channel takes a click for the rest of a double click.
+        wait_for(
+            chrome,
+            f"document.querySelector('form [type=submit]').dataset.channelAction === '{other}'"
+            " || void document.querySelector('#login-switch').click()",
+        )
     assert chrome.evaluate("document.querySelector('#login-field-email').value") == _EMAIL
     chrome.evaluate("document.querySelector('[data-channel-action=\"login.login\"]').click()")
     wait_for(chrome, "document.body.innerText.includes('You are signed in')")
