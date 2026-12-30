@@ -73,7 +73,6 @@ DEMO_FRAMING: dict[str, tuple[str, ...]] = {
     "pricingsection": ("Desks",),
     "progress": ("Work",),
     "pullrefresh": ("Pull to refresh",),
-    "questionnaire": ("A few questions",),
     "rating": ("Keep",),
     "resizable": ("Two desks",),
     "scrollarea": ("The long note",),

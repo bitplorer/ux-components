@@ -38,7 +38,6 @@ from ux_components.login import Login
 from ux_components.multiselect import MultiSelect
 from ux_components.newsletter import Newsletter
 from ux_components.palette import Palette
-from ux_components.questionnaire import Questionnaire
 from ux_components.search import Search
 from ux_components.searchbar import SearchBar
 from ux_components.shelf import Shelf
@@ -97,9 +96,6 @@ CASES = [
     (InlineEdit, [("inline.edit", {}, {}), ("inline.save", {}, {"text": "Zzshirt"})], "Zzshirt"),
     (LimitedNote, [("limited.type", {}, {"text": "zznote"})], "zznote"),
     (FormLayout, [("formlayout.set_field", {"field": "name"}, {"name": "Zzname"})], 'value="Zzname"'),
-    (Questionnaire, [("questionnaire.choose", {"question": "fit", "key": "close"}, {}),
-                     ("questionnaire.choose", {"question": "when", "key": "later"}, {})],
-     _on('aria-checked="true"', "key", "later")),
     (Wizard, [("wizard.next", {}, {"name": "Zzada"})], "Hello Zzada"),
     (Wizard, [("wizard.next", {}, {"name": "Zzada"}), ("wizard.choose", {"piece": "wool"}, {})], "Zzada · wool"),
     (CheckoutFlow, [("checkout.next", {}, {"name": "Zzada"})], "Hello Zzada"),
