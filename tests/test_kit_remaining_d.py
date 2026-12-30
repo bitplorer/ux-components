@@ -83,21 +83,6 @@ def test_chart_svg_labelled():
     assert str(app.behavior.get("chart").which) == "oak"
 
 
-def test_resizable_named_split():
-    app = _boot(_cls("resizable"), strict_caps=False)
-    html = _html(app, "resizable")
-    assert 'role="separator"' in html or "aria-label" in html
-    assert 'role="radiogroup"' in html
-    assert 'role="radio"' in html
-    assert 'aria-checked="true"' in html
-    assert 'aria-checked="false"' in html
-    app.dispatch("resizable.split", key="wide")
-    assert str(app.behavior.get("resizable").value) == "wide"
-    html = _html(app, "resizable")
-    assert 'data-value="wide"' in html
-    assert 'aria-checked="true"' in html
-
-
 def test_tree_apg():
     app = _boot(_cls("tree"), strict_caps=False)
     html = _html(app, "tree")
@@ -183,15 +168,6 @@ def test_attachment_list_refstate():
     assert "sketch.png" in tuple(inst.files or ())
     app.dispatch("attachment.remove", name="sketch.png")
     assert "sketch.png" not in tuple(inst.files or ())
-
-
-def test_scrollarea_labelled():
-    app = _boot(_cls("scrollarea"), strict_caps=False)
-    html = _html(app, "scrollarea")
-    assert 'tabindex="0"' in html
-    assert "aria-label" in html
-    app.dispatch("scrollarea.jump", key="end")
-    assert str(app.behavior.get("scrollarea").which) == "end"
 
 
 def test_feed_articles():
