@@ -44,8 +44,7 @@ class Combobox(Component):
         attrs: Mapping[str, object] | None = None,
     ):
         """``items``: (key, text). ``Combobox(value=...)``: the key each visitor starts with, ``""`` for none, which
-        shows
-        ``placeholder``. ``submit_label``: the button that a browser without the script shows.
+        shows ``placeholder``. ``submit_label``: the button that a browser without the script shows.
 
         ``on_change(key)`` runs before the choice is kept. It needs no Cap, and refuses with a ``ValidationError``.
         A text that it returns is shown as a notice.

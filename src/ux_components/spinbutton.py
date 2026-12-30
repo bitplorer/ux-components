@@ -38,8 +38,7 @@ class SpinButton(Component):
         attrs: Mapping[str, object] | None = None,
     ):
         """``SpinButton(value=...)``: the number each visitor starts with. ``submit_label``: the button that a browser
-        without
-        the script shows.
+        without the script shows.
 
         ``on_change(value)`` runs before the number is kept, and gets one from ``minimum`` to ``maximum``. It needs no
         Cap, and refuses with a ``ValidationError``. A text that it returns is shown as a notice.

@@ -27,8 +27,7 @@ class Tree(Component):
         """``items``: (key, key of what it is in, what is shown), or a function that gives them at each paint.
 
         The second one is ``""`` for what stands at the top. ``value`` and ``Tree(open=...)``: the choice and the open
-        keys
-        that each visitor starts with. ``on_change(key)`` runs before the choice is kept. It needs no Cap, and
+        keys that each visitor starts with. ``on_change(key)`` runs before the choice is kept. It needs no Cap, and
         refuses with a ``ValidationError``. A text that it returns is shown as a notice.
         """
         inside: dict[str, list[tuple[str, Content]]] = {}

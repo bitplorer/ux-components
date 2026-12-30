@@ -27,8 +27,7 @@ class Dropdown(Component):
 
         ``label`` names the list, and stands on the button while nothing is chosen.
         ``on_change(key)`` runs before a new choice is kept, with a key of ``items``. It needs no Cap, and refuses with
-        a
-        ``ValidationError``. A text that it returns is shown as a notice.
+        a ``ValidationError``. A text that it returns is shown as a notice.
         """
         trigger_id, menu_id = f"{self.id}-trigger", f"{self.id}-list"
         options = [

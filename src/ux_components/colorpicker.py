@@ -42,8 +42,7 @@ class ColorPicker(Component):
         """``items``: (color, its name). Write each color as ``#rrggbb`` in small letters, as the browser sends it.
 
         ``ColorPicker(value=...)``: the color each visitor starts with. ``submit_label``: the button that a browser
-        without the
-        script shows.
+        without the script shows.
 
         ``on_change(color)`` runs before the color is kept. It needs no Cap, and refuses with a
         ``ValidationError``. A text that it returns is shown as a notice.

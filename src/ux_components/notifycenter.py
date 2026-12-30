@@ -27,13 +27,11 @@ class NotifyCenter(Component):
         attrs: Mapping[str, object] | None = None,
     ):
         """``items``: (key, what is shown), the newest first, or a function that gives them at each paint, for the
-        visitor
-        who asks. ``new_label``: the word after the number and, for a screen reader, at each new one.
+        visitor who asks. ``new_label``: the word after the number and, for a screen reader, at each new one.
 
         ``on_read(keys)`` gets the keys that the visitor has read now. It runs before they are kept. It needs no Cap,
-        and
-        refuses with a ``ValidationError``. A text that it returns is shown as a notice. The component keeps the keys
-        only as long as the state of the visitor.
+        and refuses with a ``ValidationError``. A text that it returns is shown as a notice. The component keeps the
+        keys only as long as the state of the visitor.
         """
         items = self._items()
         new = sum(key not in self.read for key, _ in items)

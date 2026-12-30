@@ -37,8 +37,7 @@ class CompareTray(Component):
 
         ``CompareTray(value=...)``: the keys each visitor starts with. ``max``: how many fit in the tray.
         ``on_change(keys)`` runs before the choice is kept. It needs no Cap, so every visitor can run it, and refuses
-        with
-        a ``ValidationError``. The keys are of ``items``. A text that it returns is shown as a notice.
+        with a ``ValidationError``. The keys are of ``items``. A text that it returns is shown as a notice.
         """
         items = self._items()
         chosen = self._chosen(items)

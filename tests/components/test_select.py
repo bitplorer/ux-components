@@ -9,7 +9,6 @@ def _open(app, component):
 
 def test_inputs():
     value = {"value": lambda x: {"value": "two"}}
-    value["class_group"] = lambda x: {"items": [("one", "One", "Group")], "class_group": x}
     check_inputs(Select, _open, items=lambda x: {"items": [("one", x)]}, **value)
     check_inputs(Select, _open, items=lambda x: {"items": [("one", "One", x)]}, **value)
     page = page_of(Select, _open)

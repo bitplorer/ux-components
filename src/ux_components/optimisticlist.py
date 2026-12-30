@@ -44,9 +44,8 @@ class OptimisticList(Component):
         ``max``: how many lines the list has at most.
 
         ``on_confirm(keys)`` keeps all new lines of this visitor. It needs no Cap: every visitor can run it. The keys
-        are
-        of ``items``. To refuse, it raises ``ValidationError("Sold out")``: this is shown, and the lines stay as they
-        are.
+        are of ``items``. To refuse, it raises ``ValidationError("Sold out")``: this is shown, and the lines stay as
+        they are.
         With several worker processes, check there that the same lines are not kept twice.
         A text that it returns is shown as a notice.
         """

@@ -46,9 +46,8 @@ class Questionnaire(Component):
 
         ``choose_label``: the button at each question that a browser without the script shows.
         ``sent`` is shown at the end. ``on_submit(answers)`` gets the answers of this visitor, such as ``{"first":
-        "a"}``,
-        and needs the Cap ``form.submit``. The keys are of ``items``. It runs once. With several worker processes, check
-        there that the same answers are not kept twice.
+        "a"}``, and needs the Cap ``form.submit``. The keys are of ``items``. It runs once. With several worker
+        processes, check there that the same answers are not kept twice.
         A visitor can leave a question out: to refuse that, it raises ``ValidationError("Answer all questions")``, and
         the answers stay.
         A text that it returns is shown as a notice.

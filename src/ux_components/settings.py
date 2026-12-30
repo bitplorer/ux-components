@@ -34,9 +34,8 @@ class Settings(Component):
 
         The component only keeps the choices: the page has to read ``chosen("size")``.
         ``on_change(setting, key)`` runs before a choice is kept, and needs no Cap. ``on_reset()`` runs before all go
-        back
-        to the start, and needs the Cap ``admin.reset``. Both refuse with a ``ValidationError``. A text that they return
-        is shown as a notice.
+        back to the start, and needs the Cap ``admin.reset``. Both refuse with a ``ValidationError``. A text that they
+        return is shown as a notice.
         """
         changed = self._changed()
         return div(
