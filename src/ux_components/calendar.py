@@ -42,8 +42,8 @@ class Calendar(Component):
     ) -> None:
         """``value``: the day each visitor starts with. The calendar opens at its month, without one at this month.
 
-        ``weekdays``: from Monday to Sunday. ``on_change(day)`` runs after a choice, which needs no Cap. It can
-        get any day, so check it there. A text that it returns is shown as a notice.
+        ``weekdays``: from Monday to Sunday. ``on_change(day)`` runs at a choice, which needs no Cap. It can get
+        any day, so check it there: a ``ValidationError`` refuses it. A text that it returns is shown as a notice.
         """
         super().__init__(id=id)
         self.value = value.isoformat() if value else ""
@@ -93,7 +93,7 @@ class Calendar(Component):
         chosen = day_of(day)
         if chosen is None or chosen.isoformat() == self.value:
             return update_with(self)
+        said = self.on_change(chosen) if self.on_change else None
         self.value = chosen.isoformat()
         self.month = self.value[:7]
-        said = self.on_change(chosen) if self.on_change else None
         return notify(said) if said else None

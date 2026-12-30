@@ -6,7 +6,7 @@ from tests.component_inputs import check_inputs, page_of
 from tests.visitor_flow import boot, browser_post, visit
 from ux_components.calendar import Calendar
 from ux_components.months import day_of
-from ux_compose import App
+from ux_compose import App, ValidationError
 
 AUGUST = date(2026, 8, 26)
 
@@ -83,3 +83,19 @@ def test_each_visitor_has_a_day_of_their_own():
     pressed = 'aria-pressed="true"'
     assert ">3</button>" in visit(asgi, ann)[1].split(pressed)[1].split("<button")[0]
     assert ">26</button>" in visit(asgi)[1].split(pressed)[1].split("<button")[0]
+
+
+def test_a_day_that_the_app_refuses_is_not_kept():
+    asked = []
+
+    def full(day):
+        asked.append(day)
+        raise ValidationError("This day is full.")
+
+    _app, asgi, _ = boot(Calendar(value=AUGUST, on_change=full))
+    ann, _html = visit(asgi)
+    for _ in range(2):
+        assert "This day is full." in browser_post(asgi, ann, "calendar.choose", {"day": "2026-08-03"}).text
+    assert len(asked) == 2
+    [chosen] = [tag for tag in visit(asgi, ann)[1].split("<button") if 'aria-pressed="true"' in tag]
+    assert ">26</button>" in chosen

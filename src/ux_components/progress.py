@@ -35,11 +35,12 @@ class Progress(Component):
     def render(self):
         value = self.value() if callable(self.value) else self.value
         value = min(max(0, value), self.max)
+        percent = 100 * value / self.max if self.max else 0  # nothing to do yet
         bar_id = f"{self.id}-bar"
         return div(
             div(
                 label_(self.label, html_for=bar_id),
-                span(f"{100 * value / self.max:.0f}%", aria_hidden="true"),
+                span(f"{percent:.0f}%", aria_hidden="true"),
                 className=self.class_head,
             ),
             progress(value=str(value), max=str(self.max), id=bar_id, className=self.class_bar),

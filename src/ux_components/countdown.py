@@ -84,7 +84,15 @@ class Countdown(Component):
                 aria_labelledby=label_id,
                 className=self.class_parts,
             ),
-            button(self.refresh_label, type="button", className=self.class_button, **bind(self.refresh)) if left else "",
+            button(
+                self.refresh_label,
+                type="button",
+                id=f"{self.id}-refresh",
+                className=self.class_button,
+                **bind(self.refresh),
+            )
+            if left
+            else "",
             id=self.id,
             className=self.class_name,
             **self.attrs,

@@ -1,8 +1,9 @@
 from datetime import date
 
 from tests.component_inputs import check_inputs, page_of
+from tests.visitor_flow import boot, browser_post, visit
 from ux_components.datepicker import DatePicker
-from ux_compose import App
+from ux_compose import App, ValidationError
 
 AUGUST = date(2026, 8, 26)
 
@@ -42,3 +43,20 @@ def test_a_choice_closes_the_calendar_and_is_told_once():
     app.dispatch("datepicker.choose", day="2026-02-30")
     assert got == [date(2026, 9, 3)] and not picker.open
     assert "3 September 2026</button>" in picker.__render__()
+
+
+def test_a_day_that_the_app_refuses_is_not_kept():
+    asked = []
+
+    def full(day):
+        asked.append(day)
+        raise ValidationError("This day is full.")
+
+    _app, asgi, _ = boot(DatePicker(value=AUGUST, on_change=full))
+    ann, _html = visit(asgi)
+    browser_post(asgi, ann, "datepicker.show")
+    for _ in range(2):
+        assert "This day is full." in browser_post(asgi, ann, "datepicker.choose", {"day": "2026-08-03"}).text
+    assert len(asked) == 2
+    [chosen] = [tag for tag in visit(asgi, ann)[1].split("<button") if 'aria-pressed="true"' in tag]
+    assert ">26</button>" in chosen

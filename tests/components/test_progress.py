@@ -11,3 +11,4 @@ def test_the_bar_has_its_number_and_its_label():
     assert 'value="3"' in page and 'max="12"' in page and ">25%<" in page
     assert 'for="progress-bar"' in page and 'id="progress-bar"' in page
     assert ">100%<" in page_of(Progress, value=101) and ">0%<" in page_of(Progress, value=-1)
+    assert ">0%<" in page_of(Progress, value=0, max=0)

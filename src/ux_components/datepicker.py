@@ -55,8 +55,8 @@ class DatePicker(Component):
     ) -> None:
         """``value``: the day each visitor starts with. ``None`` for none, which shows ``placeholder``.
 
-        ``weekdays``: from Monday to Sunday. ``on_change(day)`` runs after a choice, which needs no Cap. It can
-        get any day, so check it there. A text that it returns is shown as a notice.
+        ``weekdays``: from Monday to Sunday. ``on_change(day)`` runs at a choice, which needs no Cap. It can get
+        any day, so check it there: a ``ValidationError`` refuses it. A text that it returns is shown as a notice.
         """
         super().__init__(id=id)
         self.value = value.isoformat() if value else ""
@@ -141,10 +141,11 @@ class DatePicker(Component):
         chosen = day_of(day)
         if chosen is None:
             return update_with(self)
-        self.open = False
         if chosen.isoformat() == self.value:
+            self.open = False
             return update_with(self)
+        said = self.on_change(chosen) if self.on_change else None
+        self.open = False
         self.value = chosen.isoformat()
         self.month = self.value[:7]
-        said = self.on_change(chosen) if self.on_change else None
         return notify(said) if said else None
