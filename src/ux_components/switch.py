@@ -30,7 +30,8 @@ class Switch(Component):
     ) -> None:
         """``value``: how it is for each visitor at the start.
 
-        ``on_change(value)`` runs after a change, which needs no Cap. A text that it returns is shown as a notice.
+        ``on_change(value)`` runs before the change is kept. It needs no Cap, and refuses with a ``ValidationError``.
+        A text that it returns is shown as a notice.
         """
         super().__init__(id=id)
         self.label = label
@@ -64,6 +65,6 @@ class Switch(Component):
     def turn(self, on: bool = True):
         if on == self.value:
             return update_with(self)
-        self.value = on
         said = self.on_change(on) if self.on_change else None
+        self.value = on
         return notify(said) if said else None
