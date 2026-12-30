@@ -27,6 +27,7 @@ from ux_components.newsletter import Newsletter
 from ux_components.otp import Otp
 from ux_components.searchbar import SearchBar
 from ux_components.slider import Slider
+from ux_components.spinbutton import SpinButton
 from ux_components.tagsinput import TagsInput
 from ux_compose.wire.caps import register_live_channel
 
@@ -56,7 +57,7 @@ _IDS = [c[0].id for c in KIT]
 def site():
     """Each kit form on its own page; ``/plain/<id>`` is the page whose script did not load."""
     app = App.boot("KitForms", strict_caps=True)
-    for component, *_ in KIT:
+    for component in [*(row[0] for row in KIT), SpinButton]:
         app.add(component)
     asgi = FastAPI()
     app.use_channel(asgi_app=asgi)
@@ -169,6 +170,38 @@ def test_enter_runs_the_action_once(chrome, site, component, opener, field, acti
     _address_is_clean(chrome, site, f"/kit/{component.id}")
 
 
+def _posts(site) -> list[tuple[str, str]]:
+    """Action and typed value of each call, in their order."""
+    sent = [json.loads(body) for method, address, body in site["seen"] if method == "POST" and address.startswith("/ux-channel/action")]
+    return [(call["action"], next(iter((call.get("form") or {"": ""}).values()))) for call in sent]
+
+
+@pytest.mark.parametrize("component", [FilterBar, SearchBar], ids=lambda component: component.id)
+def test_a_click_into_a_search_field_sends_nothing_and_the_button_sends_once(chrome, site, component):
+    _open(chrome, site, component, None)
+    site["seen"].clear()
+    chrome.evaluate("document.querySelector('form [name=q]').click()")
+    _type(chrome, "q")
+    chrome.evaluate("document.querySelector('form [name=q]').blur()")
+    chrome.evaluate("document.querySelector('form button[type=submit]').click()")
+    _until(lambda: _posts(site), "the button sent nothing")
+    time.sleep(0.4)  # a second one would follow at once
+    assert _posts(site) == [(f"{component.id}.search", _TYPED)]
+
+
+def test_a_typed_number_counts_when_the_field_is_left_and_not_when_it_is_clicked(chrome, site):
+    _open(chrome, site, SpinButton, None)
+    site["seen"].clear()
+    field = "document.querySelector('form [name=value]')"
+    chrome.evaluate(f"{field}.click(); {field}.focus(); {field}.select()")
+    chrome.call("Input.insertText", {"text": "7"}, chrome.session)
+    chrome.evaluate(f"{field}.blur(); document.querySelector('#spinbutton-more').click()")
+    _until(lambda: len(_posts(site)) > 1, "a call is missing")
+    wait_for(chrome, f"{field}.value === '8'")
+    assert [action for action, _ in _posts(site)] == ["spinbutton.set_value", "spinbutton.inc"]
+    assert _posts(site)[0][1] == "7"
+
+
 @pytest.mark.parametrize("how", ["enter", "click"])
 @pytest.mark.parametrize("component,opener,field,action", KIT, ids=_IDS)
 def test_without_the_script_the_address_stays_clean(chrome, site, component, opener, field, action, how):
@@ -185,8 +218,8 @@ def test_without_the_script_the_address_stays_clean(chrome, site, component, ope
     else:
         chrome.evaluate("document.querySelector('form button[type=submit]').click()")
     _until(lambda: site["seen"], "the browser sent nothing")
-    # These two refuse what was typed: the page with the error is the answer to the post.
-    after = "/ux-channel/action" if action in ("login.login", "otp.verify") else path
+    # These three refuse what was typed: the page with the error is the answer to the post.
+    after = "/ux-channel/action" if action in ("login.login", "newsletter.subscribe", "otp.verify") else path
     wait_for(chrome, f"location.pathname === '{after}' && document.readyState === 'complete'")
     assert site["seen"][0][0] == "POST"
     _address_is_clean(chrome, site, after)

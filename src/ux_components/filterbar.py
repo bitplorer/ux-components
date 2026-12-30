@@ -100,7 +100,7 @@ class FilterBar(Component):
         return div(
             post_form(
                 label_(self.label, className=self.class_label, html_for=field),
-                input_(
+                input_(  # no action of its own: Enter would send twice
                     type="search",
                     name="q",
                     id=field,
@@ -108,7 +108,6 @@ class FilterBar(Component):
                     placeholder=self.placeholder,
                     maxlength=200,
                     className=self.class_input,
-                    **bind(self.search),
                 ),
                 button(self.submit_label, type="submit", className=self.class_button, **bind(self.search)),
                 className=self.class_form,
