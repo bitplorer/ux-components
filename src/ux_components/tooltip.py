@@ -13,55 +13,42 @@ from ux_compose import Component, Content, MorphState, action, bind, button, div
 class Tooltip(Component):
     open = MorphState(False)
 
-    def __init__(
+    def render(
         self,
         body: Content = "Text",
         trigger: Content = "Help",
-        *,
-        id: str = "",
-        class_name: str = "relative z-20 inline-flex",
-        class_trigger: str = (
-            "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
-            "border border-stone-200 bg-white px-5 text-sm font-medium text-stone-900"
-        ),
-        class_body: str = (
-            "absolute left-1/2 top-[calc(100%+0.4rem)] z-30 w-max max-w-56 -translate-x-1/2 "
-            "rounded-xl bg-stone-900 px-3 py-2 text-xs text-stone-50 shadow-lg"
-        ),
+        class_name: str = "",
         attrs: Mapping[str, object] | None = None,
-    ) -> None:
-        super().__init__(id=id)
-        self.body = body
-        self.trigger = trigger
-        self.class_name = class_name
-        self.class_trigger = class_trigger
-        self.class_body = class_body
-        self.attrs = attrs or {}
-
-    def render(self):
+    ):
         trigger_id, body_id = f"{self.id}-trigger", f"{self.id}-tip"
         return div(
             button(
-                self.trigger,
+                trigger,
                 type="button",
                 id=trigger_id,
-                className=self.class_trigger,
+                className=(
+                    "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
+                    "border border-stone-200 bg-white px-5 text-sm font-medium text-stone-900"
+                ),
                 aria_describedby=body_id,
                 aria_expanded="true" if self.open else "false",
                 aria_controls=body_id,
                 **bind(self.show, on=not self.open),
             ),
             span(
-                self.body,
+                body,
                 id=body_id,
-                className=self.class_body,
+                className=(
+                    "absolute left-1/2 top-[calc(100%+0.4rem)] z-30 w-max max-w-56 -translate-x-1/2 "
+                    "rounded-xl bg-stone-900 px-3 py-2 text-xs text-stone-50 shadow-lg"
+                ),
                 role="tooltip",
                 hidden=not self.open,  # a screen reader still reads it as the description
                 data_channel_popover=trigger_id,
             ),
             id=self.id,
-            className=self.class_name,
-            **self.attrs,
+            className=class_name or "relative z-20 inline-flex",
+            **(attrs or {}),
         )
 
     @action

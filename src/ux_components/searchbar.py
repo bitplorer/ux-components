@@ -6,9 +6,7 @@ is marked as disabled if there is nothing to clear, so the focus is not lost.
 """
 
 from collections.abc import Callable, Mapping, Sequence
-from typing import Literal
 
-from ux_components.parts import known_parts
 from ux_compose import (
     Component,
     Content,
@@ -26,23 +24,11 @@ from ux_compose import (
     update_with,
 )
 
-Part = Literal["form", "label", "input", "button", "head", "clear", "items", "item"]
-INPUT = "min-h-11 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm"
-BUTTON = (
-    "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border-0 bg-stone-800 px-5 "
-    "text-sm font-medium text-stone-50"
-)
-HEAD = "flex min-h-11 items-center justify-between gap-3 text-sm text-stone-600"
-CLEAR = (
-    "min-h-11 cursor-pointer rounded-full border-0 bg-transparent px-3 font-medium text-inherit "
-    "aria-disabled:cursor-default aria-disabled:opacity-50"
-)
-
 
 class SearchBar(Component):
     query = MorphState("", validate=lambda text: str(text)[:200])
 
-    def __init__(
+    def render(
         self,
         items: Sequence[str] | Callable[[str], Sequence[Content]] = ("One", "Two", "Three"),
         label: Content = "Search",
@@ -51,12 +37,9 @@ class SearchBar(Component):
         clear_label: Content = "Clear",
         results_label: str = "Results",
         empty: Content = "Nothing found",
-        *,
-        id: str = "",
-        class_name: str = "flex w-full max-w-xl flex-col gap-4 text-stone-900",
-        classes: Mapping[Part, str] | None = None,
+        class_name: str = "",
         attrs: Mapping[str, object] | None = None,
-    ) -> None:
+    ):
         """``items``: the texts to look through, or a function that searches: it gets the text of the visitor.
 
         This text has at most 200 characters, and is ``""`` before the first search. The function runs at each
@@ -65,71 +48,65 @@ class SearchBar(Component):
 
         ``clear_label=""``: no button that empties the field.
         """
-        super().__init__(id=id)
-        self.items = items
-        self.label = label
-        self.placeholder = placeholder
-        self.submit_label = submit_label
-        self.clear_label = clear_label
-        self.results_label = results_label
-        self.empty = empty
-        self.class_name = class_name
-        self.classes = known_parts(classes, Part)
-        self.attrs = attrs or {}
+        field = f"{self.id}-text"
+        found = self._found()
+        return div(
+            post_form(
+                label_(label, className="text-sm font-medium", html_for=field),
+                input_(  # no action of its own: Enter would send twice
+                    type="search",
+                    name="q",
+                    id=field,
+                    value=self.query,
+                    placeholder=placeholder,
+                    maxlength=200,
+                    className="min-h-11 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm",
+                ),
+                button(
+                    submit_label,
+                    type="submit",
+                    className=(
+                        "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border-0 "
+                        "bg-stone-800 px-5 text-sm font-medium text-stone-50"
+                    ),
+                    **bind(self.search),
+                ),
+                className="flex flex-col gap-2",
+                role="search",
+            ),
+            div(
+                p(f"{results_label}: {len(found)}", className="m-0", role="status"),
+                button(
+                    clear_label,
+                    type="button",
+                    id=f"{self.id}-clear",
+                    aria_disabled=None if self.query else "true",
+                    className=(
+                        "min-h-11 cursor-pointer rounded-full border-0 bg-transparent px-3 font-medium text-inherit "
+                        "aria-disabled:cursor-default aria-disabled:opacity-50"
+                    ),
+                    **(bind(self.clear) if self.query else {}),
+                )
+                if clear_label
+                else "",
+                className="flex min-h-11 items-center justify-between gap-3 text-sm text-stone-600",
+            ),
+            ul(
+                *(li(item, className="rounded-xl bg-stone-50 px-3 py-2 text-sm") for item in found),
+                className="m-0 flex list-none flex-col gap-1 p-0",
+            )
+            if found
+            else p(empty),
+            id=self.id,
+            className=class_name or "flex w-full max-w-xl flex-col gap-4 text-stone-900",
+            **(attrs or {}),
+        )
 
     def _found(self):
         text = self.query.strip()
         if callable(self.items):
             return self.items(text)
         return [item for item in self.items if text.casefold() in item.casefold()]
-
-    def render(self):
-        field = f"{self.id}-text"
-        found = self._found()
-        return div(
-            post_form(
-                label_(self.label, className=self.classes.get("label", "text-sm font-medium"), html_for=field),
-                input_(  # no action of its own: Enter would send twice
-                    type="search",
-                    name="q",
-                    id=field,
-                    value=self.query,
-                    placeholder=self.placeholder,
-                    maxlength=200,
-                    className=self.classes.get("input", INPUT),
-                ),
-                button(
-                    self.submit_label,
-                    type="submit",
-                    className=self.classes.get("button", BUTTON),
-                    **bind(self.search),
-                ),
-                className=self.classes.get("form", "flex flex-col gap-2"),
-                role="search",
-            ),
-            div(
-                p(f"{self.results_label}: {len(found)}", className="m-0", role="status"),
-                button(
-                    self.clear_label,
-                    type="button",
-                    id=f"{self.id}-clear",
-                    aria_disabled=None if self.query else "true",
-                    className=self.classes.get("clear", CLEAR),
-                    **(bind(self.clear) if self.query else {}),
-                ) if self.clear_label else "",
-                className=self.classes.get("head", HEAD),
-            ),
-            ul(
-                *(
-                    li(item, className=self.classes.get("item", "rounded-xl bg-stone-50 px-3 py-2 text-sm"))
-                    for item in found
-                ),
-                className=self.classes.get("items", "m-0 flex list-none flex-col gap-1 p-0"),
-            ) if found else p(self.empty),
-            id=self.id,
-            className=self.class_name,
-            **self.attrs,
-        )
 
     @action
     def search(self, q: str = ""):

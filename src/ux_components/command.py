@@ -7,10 +7,8 @@ commands, a listbox, and the arrow keys move between them.
 """
 
 from collections.abc import Callable, Mapping, Sequence
-from typing import Literal
 
 from ux_components.overlay import overlay
-from ux_components.parts import known_parts
 from ux_compose import (
     Component,
     Content,
@@ -30,32 +28,13 @@ from ux_compose import (
 )
 
 type Items = Sequence[tuple[str, str] | tuple[str, str, str]]
-Part = Literal["button", "panel", "title", "input", "items", "item", "hint", "close"]
-BUTTON = (
-    "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border-0 bg-stone-800 px-5 "
-    "text-sm font-medium text-stone-50"
-)
-PANEL = (
-    "fixed inset-x-0 bottom-auto top-[16%] z-50 mx-auto my-0 w-[min(32rem,calc(100vw-2rem))] flex-col gap-3 "
-    "rounded-3xl border-0 bg-white px-5 py-5 text-stone-900 shadow-xl open:flex backdrop:bg-stone-900/40"
-)
-INPUT = (
-    "min-h-11 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm "
-    "aria-[invalid=true]:border-rose-300"
-)
-ITEMS = "flex max-h-64 flex-col overflow-auto"
-ITEM = (
-    "flex min-h-11 w-full cursor-pointer items-center justify-between gap-4 rounded-xl border-0 bg-transparent "
-    "px-3 text-left text-sm text-inherit hover:bg-stone-100 aria-selected:bg-stone-100"
-)
-CLOSE = "min-h-11 cursor-pointer self-end border-0 bg-transparent px-3 text-sm font-medium underline"
 
 
 class Command(Component):
     open = MorphState(False)
     query = MorphState("", validate=lambda text: str(text)[:200])
 
-    def __init__(
+    def render(
         self,
         items: Items | Callable[[], Items] = (("one", "One"), ("two", "Two"), ("three", "Three")),
         trigger: Content = "Commands",
@@ -66,12 +45,9 @@ class Command(Component):
         close_label: Content = "Close",
         empty: Content = "Nothing found",
         on_run: Callable[[str], str | None] | None = None,
-        *,
-        id: str = "",
         class_name: str = "",
-        classes: Mapping[Part, str] | None = None,
         attrs: Mapping[str, object] | None = None,
-    ) -> None:
+    ):
         """``items``: (key, text), or (key, text, a hint beside it). A function gives them at each paint, for the
         visitor who asks. ``submit_label``: the button that a browser without the script shows. It does the same
         as Enter.
@@ -81,19 +57,22 @@ class Command(Component):
         it returns is shown as a notice. Enter runs the first hit at once, perhaps before the visitor has seen it, so a
         command that deletes or pays opens a ``Dialog`` that asks.
         """
-        super().__init__(id=id)
-        self.items = items
-        self.trigger = trigger
-        self.title = title
-        self.filter_label = filter_label
-        self.placeholder = placeholder
-        self.submit_label = submit_label
-        self.close_label = close_label
-        self.empty = empty
-        self.on_run = on_run
-        self.class_name = class_name
-        self.classes = known_parts(classes, Part)
-        self.attrs = attrs or {}
+        return div(
+            button(
+                trigger,
+                type="button",
+                id=f"{self.id}-open",
+                className=(
+                    "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border-0 "
+                    "bg-stone-800 px-5 text-sm font-medium text-stone-50"
+                ),
+                **bind(self.show),
+            ),
+            self._panel() if self.open else "",
+            id=self.id,
+            className=class_name,
+            **(attrs or {}),
+        )
 
     def _items(self) -> Items:
         return self.items() if callable(self.items) else self.items
@@ -106,11 +85,14 @@ class Command(Component):
     def _command(self, first: bool, key: str, text: str, hint: str = ""):
         return button(
             span(text),
-            span(hint, className=self.classes.get("hint", "text-xs text-stone-500")) if hint else "",
+            span(hint, className="text-xs text-stone-500") if hint else "",
             type="button",
             role="option",
             aria_selected="true" if first else "false",
-            className=self.classes.get("item", ITEM),
+            className=(
+                "flex min-h-11 w-full cursor-pointer items-center justify-between gap-4 rounded-xl border-0 "
+                "bg-transparent px-3 text-left text-sm text-inherit hover:bg-stone-100 aria-selected:bg-stone-100"
+            ),
             **bind(self.run, key=key),
         )
 
@@ -120,7 +102,7 @@ class Command(Component):
         typed = bool(self.query.strip())
         found = [self._command(typed and not at, *item) for at, item in enumerate(self._found(self.query))]
         return dialog(
-            h2(self.title, id=title_id, className=self.classes.get("title", "m-0 text-lg font-semibold")),
+            h2(self.title, id=title_id, className="m-0 text-lg font-semibold"),
             post_form(
                 input_(
                     type="search",
@@ -133,7 +115,10 @@ class Command(Component):
                     autofocus=True,
                     aria_label=self.filter_label,
                     aria_controls=f"{self.id}-list",
-                    className=self.classes.get("input", INPUT),
+                    className=(
+                        "min-h-11 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm "
+                        "aria-[invalid=true]:border-rose-300"
+                    ),
                     data_channel_on="input delay:300",
                     **bind(self.search),
                 ),
@@ -151,7 +136,7 @@ class Command(Component):
                 role="listbox",
                 data_channel_keys=True,
                 aria_labelledby=title_id,
-                className=self.classes.get("items", ITEMS),
+                className="flex max-h-64 flex-col overflow-auto",
             )
             if found
             else p(self.empty, role="status"),
@@ -159,27 +144,16 @@ class Command(Component):
                 self.close_label,
                 type="button",
                 id=edge.dismiss_id,
-                className=self.classes.get("close", CLOSE),
+                className="min-h-11 cursor-pointer self-end border-0 bg-transparent px-3 text-sm font-medium underline",
                 **bind(self.close),
             ),
-            className=self.classes.get("panel", PANEL),
+            className=(
+                "fixed inset-x-0 bottom-auto top-[16%] z-50 mx-auto my-0 w-[min(32rem,calc(100vw-2rem))] flex-col "
+                "gap-3 rounded-3xl border-0 bg-white px-5 py-5 text-stone-900 shadow-xl open:flex "
+                "backdrop:bg-stone-900/40"
+            ),
             aria_labelledby=title_id,
             **edge.modal_attrs(),
-        )
-
-    def render(self):
-        return div(
-            button(
-                self.trigger,
-                type="button",
-                id=f"{self.id}-open",
-                className=self.classes.get("button", BUTTON),
-                **bind(self.show),
-            ),
-            self._panel() if self.open else "",
-            id=self.id,
-            className=self.class_name,
-            **self.attrs,
         )
 
     @action

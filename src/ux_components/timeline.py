@@ -15,76 +15,64 @@ type Items = Sequence[tuple[str, Content, Content]]
 class Timeline(Component):
     value = MorphState("")
 
-    def __init__(
+    def render(
         self,
         items: Items | Callable[[], Items] = (("one", "Title one", "Text one"), ("two", "Title two", "Text two")),
         groups: Sequence[tuple[str, str]] = (("one", "One"), ("two", "Two")),
-        value: str = "",
         label: str = "Show",
         all_label: Content = "All",
         empty: Content = "Nothing here yet",
         submit_label: Content = "Show",
-        *,
-        id: str = "",
-        class_name: str = "flex w-full max-w-xl flex-col gap-4 text-stone-900",
-        class_choices: str = "flex flex-wrap gap-1",
-        class_choice: str = (
-            "flex min-h-11 cursor-pointer items-center rounded-full bg-stone-100 px-4 text-sm font-medium "
-            "has-checked:bg-stone-800 has-checked:text-stone-50 has-focus-visible:outline-2 "
-            "has-focus-visible:outline-offset-2 has-focus-visible:outline-stone-900"
-        ),
-        class_list: str = "m-0 flex list-none flex-col gap-4 border-0 border-l border-solid border-stone-200 p-0 pl-4",
-        class_group: str = "text-xs font-medium text-stone-600",
-        class_title: str = "text-sm font-semibold",
-        class_body: str = "text-sm leading-relaxed text-stone-600",
+        class_name: str = "",
         attrs: Mapping[str, object] | None = None,
-    ) -> None:
+    ):
         """``items``: (key of its group, title, text) in the order to show, or a function that gives them at each paint.
 
-        ``groups``: (key, name). ``value``: the group each visitor starts with, ``""`` for all.
+        ``groups``: (key, name). ``Timeline(value=...)``: the group each visitor starts with, ``""`` for all.
         ``submit_label``: the button that a browser without the script shows.
         """
-        super().__init__(id=id)
-        self.items = items
-        self.groups = groups
-        self.value = value
-        self.label = label
-        self.all_label = all_label
-        self.empty = empty
-        self.submit_label = submit_label
-        self.class_name = class_name
-        self.class_choices = class_choices
-        self.class_choice = class_choice
-        self.class_list = class_list
-        self.class_group = class_group
-        self.class_title = class_title
-        self.class_body = class_body
-        self.attrs = attrs or {}
-
-    def render(self):
         items = self.items() if callable(self.items) else self.items
-        names = dict(self.groups)
-        choices = [("", self.all_label, None), *((key, name, None) for key, name in self.groups)]
+        names = dict(groups)
+        choices = [("", all_label, None), *((key, name, None) for key, name in groups)]
         rows = [
             li(
-                div(names.get(group, ""), className=self.class_group),
-                div(title, className=self.class_title),
-                div(body, className=self.class_body),
+                div(names.get(group, ""), className="text-xs font-medium text-stone-600"),
+                div(title, className="text-sm font-semibold"),
+                div(body, className="text-sm leading-relaxed text-stone-600"),
             )
             for group, title, body in items
             if self.value in ("", group)
         ]
         return div(
             div(
-                radios(self.id, self.choose, choices, self.value, self.class_choice, self.submit_label),
+                radios(
+                    self.id,
+                    self.choose,
+                    choices,
+                    self.value,
+                    (
+                        "flex min-h-11 cursor-pointer items-center rounded-full bg-stone-100 px-4 text-sm font-medium "
+                        "has-checked:bg-stone-800 has-checked:text-stone-50 has-focus-visible:outline-2 "
+                        "has-focus-visible:outline-offset-2 has-focus-visible:outline-stone-900"
+                    ),
+                    submit_label,
+                ),
                 role="radiogroup",
-                aria_label=self.label,
-                className=self.class_choices,
+                aria_label=label,
+                className="flex flex-wrap gap-1",
             ),
-            ul(*rows, role="list", className=self.class_list) if rows else div(self.empty),
+            ul(
+                *rows,
+                role="list",
+                className=(
+                    "m-0 flex list-none flex-col gap-4 border-0 border-l border-solid border-stone-200 p-0 pl-4"
+                ),
+            )
+            if rows
+            else div(empty),
             id=self.id,
-            className=self.class_name,
-            **self.attrs,
+            className=class_name or "flex w-full max-w-xl flex-col gap-4 text-stone-900",
+            **(attrs or {}),
         )
 
     @action

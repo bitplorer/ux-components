@@ -31,7 +31,7 @@ class Typeahead(Component):
     query = MorphState("", validate=lambda text: str(text)[:200])
     value = MorphState("")
 
-    def __init__(
+    def render(
         self,
         items: Sequence[str] | Callable[[str], Sequence[str]] = ("One", "Two", "Three"),
         label: Content = "Search",
@@ -39,23 +39,9 @@ class Typeahead(Component):
         submit_label: Content = "Search",
         results_label: str = "Suggestions",
         on_change: Callable[[str], str | None] | None = None,
-        *,
-        id: str = "",
-        class_name: str = "flex w-full max-w-xl flex-col gap-2 text-stone-900",
-        class_form: str = "flex flex-col gap-2",
-        class_label: str = "text-sm font-medium",
-        class_input: str = (
-            "min-h-11 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm "
-            "aria-[invalid=true]:border-rose-300"
-        ),
-        class_count: str = "m-0 text-xs text-stone-500",
-        class_items: str = "m-0 flex list-none flex-col p-0",
-        class_item: str = (
-            "flex min-h-11 w-full cursor-pointer items-center rounded-xl border-0 bg-transparent px-3 text-left "
-            "text-sm text-inherit hover:bg-stone-100"
-        ),
+        class_name: str = "",
         attrs: Mapping[str, object] | None = None,
-    ) -> None:
+    ):
         """``items``: the texts to suggest from, or a function that finds them: it gets the text of the visitor, at
         most 200 characters, and none at the first paint. It also gets the text when one is chosen, and
         only what it gives then can be chosen. The first 8 are shown.
@@ -64,67 +50,65 @@ class Typeahead(Component):
         ``on_change(text)`` gets the suggestion that was chosen. It needs no Cap, and refuses with a
         ``ValidationError``. A text that it returns is shown as a notice.
         """
-        super().__init__(id=id)
-        self.items = items
-        self.label = label
-        self.placeholder = placeholder
-        self.submit_label = submit_label
-        self.results_label = results_label
-        self.on_change = on_change
-        self.class_name = class_name
-        self.class_form = class_form
-        self.class_label = class_label
-        self.class_input = class_input
-        self.class_count = class_count
-        self.class_items = class_items
-        self.class_item = class_item
-        self.attrs = attrs or {}
+        field = f"{self.id}-text"
+        found = [item for item in self._found() if item != self.query]
+        return div(
+            post_form(
+                label_(label, className="text-sm font-medium", html_for=field),
+                input_(
+                    type="search",
+                    name="q",
+                    id=field,
+                    value=self.query,
+                    placeholder=placeholder,
+                    maxlength=200,
+                    autocomplete="off",
+                    className=(
+                        "min-h-11 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm "
+                        "aria-[invalid=true]:border-rose-300"
+                    ),
+                    data_channel_on="input delay:300",
+                    **bind(self.search),
+                ),
+                button(
+                    submit_label,
+                    type="submit",
+                    className="hidden min-h-11 px-4 text-sm font-medium noscript:block",
+                    **bind(self.search),
+                ),
+                className="flex flex-col gap-2",
+                role="search",
+            ),
+            p(f"{results_label}: {len(found)}", role="status", className="m-0 text-xs text-stone-500"),
+            ul(
+                *(
+                    li(
+                        button(
+                            item,
+                            type="button",
+                            className=(
+                                "flex min-h-11 w-full cursor-pointer items-center rounded-xl border-0 bg-transparent "
+                                "px-3 text-left text-sm text-inherit hover:bg-stone-100"
+                            ),
+                            **bind(self.choose, key=item),
+                        )
+                    )
+                    for item in found
+                ),
+                className="m-0 flex list-none flex-col p-0",
+            )
+            if found
+            else "",
+            id=self.id,
+            className=class_name or "flex w-full max-w-xl flex-col gap-2 text-stone-900",
+            **(attrs or {}),
+        )
 
     def _found(self) -> Sequence[str]:
         text = self.query.strip()
         if callable(self.items):
             return self.items(text)[:MOST]
         return [item for item in self.items if text.casefold() in item.casefold()][:MOST]
-
-    def render(self):
-        field = f"{self.id}-text"
-        found = [item for item in self._found() if item != self.query]
-        return div(
-            post_form(
-                label_(self.label, className=self.class_label, html_for=field),
-                input_(
-                    type="search",
-                    name="q",
-                    id=field,
-                    value=self.query,
-                    placeholder=self.placeholder,
-                    maxlength=200,
-                    autocomplete="off",
-                    className=self.class_input,
-                    data_channel_on="input delay:300",
-                    **bind(self.search),
-                ),
-                button(
-                    self.submit_label,
-                    type="submit",
-                    className="hidden min-h-11 px-4 text-sm font-medium noscript:block",
-                    **bind(self.search),
-                ),
-                className=self.class_form,
-                role="search",
-            ),
-            p(f"{self.results_label}: {len(found)}", role="status", className=self.class_count),
-            ul(
-                *(
-                    li(button(item, type="button", className=self.class_item, **bind(self.choose, key=item)))
-                    for item in found
-                ),
-                className=self.class_items,
-            ) if found else "",
-            id=self.id,
-            className=self.class_name,
-            **self.attrs,
-        )
 
     @action
     def search(self, q: str = ""):

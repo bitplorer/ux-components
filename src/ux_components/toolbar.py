@@ -10,7 +10,7 @@ from ux_compose import Component, Content, action, bind, button, div, notify, sp
 
 
 class Toolbar(Component):
-    def __init__(
+    def render(
         self,
         items: Sequence[tuple[str, Sequence[tuple[str, Content]]]] = (
             ("First group", (("one", "One"), ("two", "Two"))),
@@ -18,45 +18,36 @@ class Toolbar(Component):
         ),
         label: str = "Tools",
         on_run: Callable[[str], str | None] | None = None,
-        *,
-        id: str = "",
-        class_name: str = "flex flex-wrap items-center gap-1 rounded-2xl bg-stone-100 p-1 text-stone-900",
-        class_group: str = "flex flex-wrap items-center gap-1",
-        class_item: str = (
-            "inline-flex min-h-11 cursor-pointer items-center rounded-xl border-0 bg-transparent px-3 text-sm "
-            "font-medium text-stone-700 hover:bg-white"
-        ),
-        class_line: str = "mx-1 h-6 w-px bg-stone-300",
+        class_name: str = "",
         attrs: Mapping[str, object] | None = None,
-    ) -> None:
+    ):
         """``items``: (name of the group, its buttons), and each button is (key, what it shows).
         No key may be there twice, also not in two groups.
 
         ``on_run(key)`` does the work, with a key of ``items``. It needs no Cap: every visitor can run it, so
         check there what this visitor may do. A text that it returns is shown as a notice.
         """
-        super().__init__(id=id)
-        self.items = items
-        self.label = label
-        self.on_run = on_run
-        self.class_name = class_name
-        self.class_group = class_group
-        self.class_item = class_item
-        self.class_line = class_line
-        self.attrs = attrs or {}
-
-    def render(self):
         parts = []
-        for name, buttons in self.items:
+        for name, buttons in items:
             if parts:
-                parts.append(span("", className=self.class_line, role="separator", aria_orientation="vertical"))
+                parts.append(
+                    span("", className="mx-1 h-6 w-px bg-stone-300", role="separator", aria_orientation="vertical")
+                )
             parts.append(
                 div(
                     *[
-                        button(shown, type="button", className=self.class_item, **bind(self.run, key=key))
+                        button(
+                            shown,
+                            type="button",
+                            className=(
+                                "inline-flex min-h-11 cursor-pointer items-center rounded-xl border-0 bg-transparent "
+                                "px-3 text-sm font-medium text-stone-700 hover:bg-white"
+                            ),
+                            **bind(self.run, key=key),
+                        )
                         for key, shown in buttons
                     ],
-                    className=self.class_group,
+                    className="flex flex-wrap items-center gap-1",
                     role="group",
                     aria_label=name,
                 )
@@ -64,11 +55,11 @@ class Toolbar(Component):
         return div(
             *parts,
             id=self.id,
-            className=self.class_name,
+            className=class_name or "flex flex-wrap items-center gap-1 rounded-2xl bg-stone-100 p-1 text-stone-900",
             role="toolbar",
-            aria_label=self.label,
+            aria_label=label,
             data_channel_keys=True,
-            **self.attrs,
+            **(attrs or {}),
         )
 
     @action

@@ -15,43 +15,41 @@ type Items = Sequence[tuple[str, Content]]
 class ReorderList(Component):
     order = MorphState(())
 
-    def __init__(
+    def render(
         self,
         items: Items | Callable[[], Items] = (("one", "One"), ("two", "Two"), ("three", "Three")),
         label: str = "Order",
         up_label: str = "Up",
         down_label: str = "Down",
         on_change: Callable[[tuple[str, ...]], str | None] | None = None,
-        *,
-        id: str = "",
-        class_name: str = "w-full max-w-xl text-stone-900",
-        class_list: str = "m-0 flex list-none flex-col gap-2 p-0",
-        class_item: str = "flex min-w-0 items-center gap-2 rounded-2xl bg-stone-50 px-4 py-2 text-sm",
-        class_button: str = (
-            "inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-stone-200 "
-            "bg-white px-4 text-sm font-medium text-stone-900 hover:bg-stone-100 "
-            "aria-disabled:cursor-default aria-disabled:bg-stone-100 aria-disabled:text-stone-500"
-        ),
+        class_name: str = "",
         attrs: Mapping[str, object] | None = None,
-    ) -> None:
+    ):
         """``items``: (key, what is shown) in the order to start with, or a function that gives them at each paint,
         for the visitor who asks. One that is new after a move stands at the end.
 
         ``on_change(keys)`` runs before a move is kept, and gets all keys in the new order. It needs no Cap, so every
-        visitor can run it, and refuses with a ``ValidationError``. The order is the visitor's own. If the app keeps it for others too, check there who may change it.
+        visitor can run it, and refuses with a ``ValidationError``. The order is the visitor's own. If the app keeps it
+        for others too, check there who may change it.
         A text that it returns is shown as a notice.
         """
-        super().__init__(id=id)
-        self.items = items
-        self.label = label
-        self.up_label = up_label
-        self.down_label = down_label
-        self.on_change = on_change
-        self.class_name = class_name
-        self.class_list = class_list
-        self.class_item = class_item
-        self.class_button = class_button
-        self.attrs = attrs or {}
+        items = self._items()
+        keys = [*items, ""]  # before "" is the end
+        rows = [
+            li(
+                div(shown, id=f"{self.id}-item-{key}", className="min-w-0 flex-1"),
+                self._button("up", up_label, key, keys[at - 1] if at else None),
+                self._button("down", down_label, key, keys[at + 2] if at + 2 < len(keys) else None),
+                className="flex min-w-0 items-center gap-2 rounded-2xl bg-stone-50 px-4 py-2 text-sm",
+            )
+            for at, (key, shown) in enumerate(items.items())
+        ]
+        return div(
+            ul(*rows, role="list", aria_label=label, className="m-0 flex list-none flex-col gap-2 p-0"),
+            id=self.id,
+            className=class_name or "w-full max-w-xl text-stone-900",
+            **(attrs or {}),
+        )
 
     def _items(self) -> dict[str, Content]:
         """In the order of this visitor. An item can be new, or gone, since the last move."""
@@ -66,27 +64,12 @@ class ReorderList(Component):
             id=button_id,
             aria_labelledby=f"{button_id} {self.id}-item-{key}",
             aria_disabled="true" if before is None else None,
-            className=self.class_button,
+            className=(
+                "inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center rounded-full border "
+                "border-stone-200 bg-white px-4 text-sm font-medium text-stone-900 hover:bg-stone-100 "
+                "aria-disabled:cursor-default aria-disabled:bg-stone-100 aria-disabled:text-stone-500"
+            ),
             **({} if before is None else bind(self.move, key=key, before=before)),
-        )
-
-    def render(self):
-        items = self._items()
-        keys = [*items, ""]  # before "" is the end
-        rows = [
-            li(
-                div(shown, id=f"{self.id}-item-{key}", className="min-w-0 flex-1"),
-                self._button("up", self.up_label, key, keys[at - 1] if at else None),
-                self._button("down", self.down_label, key, keys[at + 2] if at + 2 < len(keys) else None),
-                className=self.class_item,
-            )
-            for at, (key, shown) in enumerate(items.items())
-        ]
-        return div(
-            ul(*rows, role="list", aria_label=self.label, className=self.class_list),
-            id=self.id,
-            className=self.class_name,
-            **self.attrs,
         )
 
     @action
