@@ -88,7 +88,7 @@ class OverlayEdge:
         """Handle grammar. Bottom sheets add vertical so row clicks survive."""
         return HANDLE_SWIPE.get(self.edge, self.swipe_on_dismiss())
 
-    def open_plan(self, *, enter_ms: int = 180) -> Any:
+    def open_plan(self, *, enter_ms: int = 240) -> Any:
         """Motion enter plan, or None when ux-motion is absent."""
         try:
             from ux_motion import scene, rise, slide  # type: ignore
@@ -97,7 +97,7 @@ class OverlayEdge:
         if scene is None:
             return None
         try:
-            plan = scene(f"{self.root_id}-open")
+            plan = scene(f"{self.root_id}-open").reduced("skip")
             if self.edge == "center" and rise is not None:
                 return plan.enter(f"#{self.panel_id}", rise.enter(ms=enter_ms))
             if slide is not None:

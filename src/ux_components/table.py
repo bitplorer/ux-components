@@ -102,8 +102,8 @@ class Table(Component):
                     type="button",
                     className=(
                         "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border-0 "
-                        "bg-rose-800 px-5 text-sm font-medium text-rose-50 hover:bg-rose-700 aria-disabled:cursor-default "
-                        "aria-disabled:bg-stone-200 aria-disabled:text-stone-600"
+                        "bg-danger px-5 text-sm font-medium text-on-danger hover:bg-danger/90 aria-disabled:cursor-default "
+                        "aria-disabled:bg-soft aria-disabled:text-muted"
                     ),
                     # It stays, so that it keeps the focus after its own press.
                     aria_disabled=None if chosen else "true",
@@ -116,7 +116,7 @@ class Table(Component):
             table(
                 thead(
                     tr(
-                        th(all_rows, scope="col") if archive_label else "",
+                        th(all_rows, scope="col", className="w-11 p-0") if archive_label else "",
                         *(self._head(*column[:2]) for column in columns),
                     )
                 ),
@@ -125,7 +125,7 @@ class Table(Component):
                 aria_label=label,
             ),
             id=self.id,
-            className=class_name or "flex w-full flex-col gap-4 overflow-x-auto text-stone-900",
+            className=class_name or "flex w-full flex-col gap-4 overflow-x-auto text-ink",
             **(attrs or {}),
         )
 
@@ -144,10 +144,11 @@ class Table(Component):
     def _check(self, on: bool, label: str, wiring: Mapping[str, object]):
         return button(
             span(
-                "✓" if on else "",
+                "✓",
                 className=(
-                    "flex h-5 w-5 items-center justify-center rounded-md border border-stone-400 bg-white text-xs "
-                    "font-semibold text-white group-aria-checked:border-stone-800 group-aria-checked:bg-stone-800"
+                    "flex h-5 w-5 items-center justify-center rounded-md border border-edge bg-surface text-xs "
+                    "font-semibold text-transparent transition-colors duration-quick group-aria-checked:text-on-accent "
+                    "group-aria-checked:border-accent group-aria-checked:bg-accent"
                 ),
                 aria_hidden="true",
             ),
@@ -164,11 +165,11 @@ class Table(Component):
 
     def _head(self, key: str, heading: Content):
         look = (
-            "min-h-11 border-0 bg-transparent p-0 text-left text-xs font-semibold uppercase tracking-widest "
-            "text-stone-500 enabled:cursor-pointer enabled:hover:text-stone-900"
+            "min-h-11 border-0 bg-transparent p-0 text-left text-sm font-medium "
+            "text-muted enabled:cursor-pointer enabled:hover:text-ink"
         )
         if not self._sorts(key):
-            return th(span(heading, className=look), scope="col")
+            return th(span(heading, className=look), scope="col", className="px-1.5 py-0")
         on = key == self.sort
         return th(
             button(
@@ -179,6 +180,7 @@ class Table(Component):
                 **bind(self.sort_by, key=key, descending=on and not self.descending),
             ),
             scope="col",
+            className="px-1.5 py-0",
             aria_sort=("descending" if self.descending else "ascending") if on else "none",
         )
 
@@ -198,7 +200,9 @@ class Table(Component):
             *(th(cell, scope="row", className=look) for cell in cells[:1]),
             *(td(cell, className=look) for cell in cells[1:]),
             id=f"{self.id}-{key}",
-            className="rounded-xl hover:bg-stone-50 aria-selected:bg-stone-100",
+            className=(
+                "[&>:first-child]:rounded-l-xl [&>:last-child]:rounded-r-xl hover:*:bg-soft aria-selected:*:bg-soft"
+            ),
             aria_selected=("true" if on else "false") if self.archive_label else None,
         )
 

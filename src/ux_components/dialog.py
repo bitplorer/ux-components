@@ -63,7 +63,7 @@ class Dialog(Component):
                 id=f"{self.id}-open",
                 className=(
                     "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
-                    "border border-stone-200 bg-white px-5 text-sm font-medium text-stone-900 hover:bg-stone-100"
+                    "border border-line bg-surface px-5 text-sm font-medium text-ink hover:bg-soft"
                 ),
                 **bind(self.ask),
             )
@@ -91,9 +91,9 @@ class Dialog(Component):
             h2(
                 self._shown(self.title),
                 id=title_id,
-                className="m-0 font-serif text-2xl font-semibold tracking-tight",
+                className="m-0 text-xl font-semibold",
             ),
-            div(body, id=body_id, className="text-sm leading-relaxed text-stone-600"),
+            div(body, id=body_id, className="text-sm leading-relaxed text-muted"),
             div(
                 button(
                     self.close_label,
@@ -101,7 +101,7 @@ class Dialog(Component):
                     id=edge.dismiss_id,
                     className=(
                         "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
-                        "border border-stone-200 bg-white px-5 text-sm font-medium text-stone-900 hover:bg-stone-100"
+                        "border border-line bg-surface px-5 text-sm font-medium text-ink hover:bg-soft"
                     ),
                     # The safe answer. Without a question the content gets it.
                     autofocus=self.alert or bool(self.confirm_label),
@@ -114,7 +114,7 @@ class Dialog(Component):
                     id=f"{self.id}-confirm",
                     className=(
                         "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border-0 "
-                        "bg-rose-800 px-5 text-sm font-medium text-rose-50 hover:bg-rose-700"
+                        "bg-danger px-5 text-sm font-medium text-on-danger hover:bg-danger/90"
                     ),
                     **bind(self.confirm, id=self.target),
                 )
@@ -124,7 +124,7 @@ class Dialog(Component):
             ),
             className=(
                 "fixed inset-0 z-50 m-auto h-fit w-[min(28rem,calc(100vw-2rem))] flex-col gap-3 rounded-3xl border-0 "
-                "bg-white px-7 py-6 text-stone-900 shadow-xl open:flex backdrop:bg-stone-900/40"
+                "bg-surface px-7 py-6 text-ink shadow-xl open:flex backdrop:bg-black/50"
             ),
             role="alertdialog" if self.alert else None,
             aria_labelledby=title_id,
@@ -136,9 +136,10 @@ class Dialog(Component):
     def ask(self, id: str = ""):
         if len(id) > 200:
             return update_with(self)  # cut, it would be another id
+        plan = None if self.open else self._chrome().open_plan()
         self.target = id
         self.open = True
-        return update_with(self, self._chrome().open_plan())
+        return update_with(self, plan)
 
     @action
     def cancel(self):

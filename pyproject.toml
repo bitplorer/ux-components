@@ -24,7 +24,7 @@ dev = ["pytest", "httpx", "uvicorn", "websockets", "ruff==0.17.7"]
 where = ["src"]
 
 [tool.setuptools.package-data]
-ux_components = ["py.typed"]
+ux_components = ["py.typed", "theme.css"]
 
 [tool.ruff.lint]
 select = ["E9", "F"]  # syntax errors, unused and undefined names
