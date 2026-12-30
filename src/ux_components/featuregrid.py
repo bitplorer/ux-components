@@ -1,96 +1,44 @@
-"""Drop-in feature grid — named tiles, public select.
+"""A few points next to each other, each with a title and a text.
 
-Host seam: constructor slots or a subclass. ``render(slot=...)`` is for that render only.
-Accepted: ``items`` (same type as the matching class const / attr); ``shell`` (bool; ``False`` renders only the interactive unit, no demo kicker/title/lede card).
-Instance attrs win over class consts.
-Style: edit the ``class_*`` Tailwind strings. No companion CSS.
-
-MorphState: ``active``. Caps: none. A11y: list of articles labelledby
-each title.
+State: none. Caps: none.
+A11y: a list named ``label``. Each point has a heading.
 """
 
-from __future__ import annotations
+from collections.abc import Mapping, Sequence
 
-from ux_compose.component import Component
-from ux_compose.arrange import arrange_slots, wrap_in_card
-from ux_compose.arrange import build_heading
-from ux_compose import (
-    MorphState,
-    action,
-    bind,
-    notify,
-    update_with,
-    article,
-    button,
-    div,
-    h3,
-    p,
-)
+from ux_compose import Component, Content, div, h3, li, ul
 
 
 class FeatureGrid(Component):
-    """Three named promises. The active tile is MorphState."""
+    def __init__(
+        self,
+        items: Sequence[tuple[Content, Content]] = (
+            ("One", "What the first one does"),
+            ("Two", "What the second one does"),
+            ("Three", "What the third one does"),
+        ),
+        label: str = "Features",
+        *,
+        id: str = "",
+        class_name: str = "m-0 grid list-none grid-cols-1 gap-3 p-0 text-stone-900 sm:grid-cols-3",
+        class_item: str = "flex flex-col gap-2 rounded-2xl border border-stone-200 bg-stone-50 px-4 py-4",
+        class_title: str = "m-0 font-serif text-lg font-medium",
+        class_body: str = "text-sm leading-relaxed text-stone-600",
+        attrs: Mapping[str, object] | None = None,
+    ) -> None:
+        """``items``: (title, text)."""
+        super().__init__(id=id)
+        self.items = items
+        self.label = label
+        self.class_name = class_name
+        self.class_item = class_item
+        self.class_title = class_title
+        self.class_body = class_body
+        self.attrs = attrs or {}
 
-    id = "featuregrid"
-    _SEAMS = {'items': 'ITEMS'}
-
-    class_card = (
-        "[grid-area:card] self-start relative mx-auto flex w-full max-w-[44rem] flex-col gap-4 "
-        "rounded-3xl border border-stone-200 bg-white p-6 text-stone-900 shadow-sm"
-    )
-    class_kicker = "text-xs font-medium uppercase tracking-widest text-stone-400"
-    class_title = "m-0 font-serif text-2xl font-semibold tracking-tight"
-    class_lede = "m-0 text-sm leading-relaxed text-stone-500"
-    class_grid = "grid grid-cols-1 gap-3 sm:grid-cols-3"
-    class_tile = (
-        "flex min-h-36 cursor-pointer flex-col gap-2 rounded-2xl border border-stone-200 "
-        "bg-stone-50 px-4 py-4 text-left"
-    )
-    class_tile_on = (
-        "flex min-h-36 cursor-pointer flex-col gap-2 rounded-2xl border border-stone-800 "
-        "bg-white px-4 py-4 text-left shadow-sm"
-    )
-    class_h = "m-0 font-serif text-lg font-medium"
-
-    ITEMS = (
-        ("cut", "Cut", "One region morphs. The page does not remount."),
-        ("make", "Make", "Actions stay on this Component."),
-        ("keep", "Keep", "Caps stay off this control."),
-    )
-
-    active = MorphState("cut")
-
-    def render(self, *, shell=None, **slots):
-        arrange_slots(self, seams=getattr(self, '_SEAMS', {}), shell=shell, **slots)
-        cur = str(self.active or "cut")
-        tiles = []
-        for key, title, body in self.ITEMS:
-            on = key == cur
-            tid = f"{self.id}-{key}"
-            tiles.append(
-                article(
-                    button(
-                        h3(title, id=tid, className=self.class_h),
-                        p(body, className=self.class_lede),
-                        type="button",
-                        className="flex h-full flex-col gap-2 border-0 bg-transparent p-0 text-left",
-                        **bind(self.select, key=key),
-                    ),
-                    className=self.class_tile_on if on else self.class_tile,
-                    aria_labelledby=tid,
-                    **({"aria_current": "true"} if on else {}),
-                )
-            )
-        return wrap_in_card(self,
-            div(*tiles, className=self.class_grid),
-            id=self.id,
-            className=self.class_card,
-            data_active=cur,
-            heading=build_heading("Why", "How it is made", "Pick a tile. Opening is public.", owner=self),
-        )
-
-    @action(caps=())
-    def select(self, key: str = ""):
-        keys = {row[0] for row in self.ITEMS}
-        self.active = key if key in keys else "cut"
-        return update_with(self, extra_ops=[notify(str(self.active))])
+    def render(self):
+        points = [
+            li(h3(title, className=self.class_title), div(body, className=self.class_body), className=self.class_item)
+            for title, body in self.items
+        ]
+        return ul(*points, id=self.id, className=self.class_name, aria_label=self.label, **self.attrs)

@@ -1,92 +1,75 @@
-"""Drop-in banner — page-level status strip, public dismiss.
+"""A note for the whole page, such as other opening hours. The visitor can close it.
 
-Host seam: constructor slots or a subclass. ``render(slot=...)`` is for that render only.
-Accepted: ``title``, ``body`` (same type as the matching class const / attr); ``shell`` (bool; ``False`` renders only the interactive unit, no demo kicker/title/lede card).
-Instance attrs win over class consts.
-Style: edit the ``class_*`` Tailwind strings. No companion CSS.
-
-MorphState: ``open``. Caps: none. A11y: ``role=region`` labelledby; not
-``role=alert`` (that is Alert).
+State: ``open``, for each visitor. ``dismiss`` closes it, ``show`` opens it again. Caps: none.
+A11y: a region named by its title. It is not read out by itself: what cannot wait is an Alert.
 """
 
-from __future__ import annotations
+from collections.abc import Mapping
 
-from ux_compose.component import Component
-from ux_compose.arrange import arrange_slots, wrap_in_card
-from ux_compose import (
-    MorphState,
-    action,
-    bind,
-    update_with,
-    button,
-    div,
-    h2,
-    p,
-    span,
-)
+from ux_compose import Component, Content, MorphState, action, bind, button, div, h2, update_with
 
 
 class Banner(Component):
-    """Site-wide notice. Closing is Morph, not a Cap."""
-
-    id = "banner"
-    _SEAMS = {'title': 'TITLE', 'body': 'BODY'}
-
-    class_card = (
-        "[grid-area:card] self-start relative mx-auto flex w-full max-w-[44rem] items-start "
-        "justify-between gap-4 rounded-3xl border border-sky-200 bg-sky-50 px-6 py-5 text-sky-950 shadow-sm"
-    )
-    class_kicker = "text-xs font-medium uppercase tracking-widest text-sky-700"
-    class_title = "m-0 font-serif text-xl font-semibold tracking-tight"
-    class_lede = "m-0 text-sm leading-relaxed text-sky-900/80"
-    class_x = (
-        "min-h-11 min-w-11 cursor-pointer rounded-full border-0 bg-transparent "
-        "text-sm font-medium text-sky-900 hover:bg-sky-100"
-    )
-    class_rest = (
-        "[grid-area:card] self-start relative mx-auto flex w-full max-w-[44rem] flex-col gap-3 "
-        "rounded-3xl border border-stone-200 bg-white p-6 text-stone-900 shadow-sm"
-    )
-
-    TITLE = "Winter hours"
-    BODY = "The studio closes at dusk. The banner is presence, not authority."
-
     open = MorphState(True)
 
-    def render(self, *, shell=None, **slots):
-        arrange_slots(self, seams=getattr(self, '_SEAMS', {}), shell=shell, **slots)
-        if not bool(self.open):
-            return wrap_in_card(self,
-                button("Show banner", type="button", className=self.class_x + " border border-stone-200 px-4", **bind(self.show)),
-                heading=(
-                    span("Quiet", className="text-xs font-medium uppercase tracking-widest text-stone-400"),
-                    h2("Banner hidden", className="m-0 font-serif text-2xl font-semibold"),
-                ),
-                id=self.id,
-                className=self.class_rest,
-                data_open="0",
-            )
+    def __init__(
+        self,
+        title: Content = "Title",
+        body: Content = "Text",
+        open: bool = True,
+        dismiss_label: Content = "Dismiss",
+        *,
+        id: str = "",
+        class_name: str = (
+            "flex w-full items-start justify-between gap-4 rounded-3xl border border-sky-200 bg-sky-50 px-6 py-5 text-sky-950"
+        ),
+        class_title: str = "m-0 font-serif text-xl font-semibold tracking-tight",
+        class_body: str = "text-sm leading-relaxed",
+        class_button: str = (
+            "min-h-11 shrink-0 cursor-pointer rounded-full border-0 bg-transparent px-3 text-sm font-medium "
+            "text-inherit hover:bg-sky-100"
+        ),
+        attrs: Mapping[str, object] | None = None,
+    ) -> None:
+        """``open``: whether each visitor sees it at the start. A button elsewhere can have ``bind(banner.show)``.
+
+        ``dismiss_label=""``: it cannot be closed.
+        """
+        super().__init__(id=id)
+        self.title = title
+        self.body = body
+        self.open = open
+        self.dismiss_label = dismiss_label
+        self.class_name = class_name
+        self.class_title = class_title
+        self.class_body = class_body
+        self.class_button = class_button
+        self.attrs = attrs or {}
+
+    def render(self):
+        if not self.open:
+            return div(id=self.id, **self.attrs)
         title_id = f"{self.id}-title"
-        return wrap_in_card(self,
+        return div(
             div(
-                h2(self.TITLE, id=title_id, className=self.class_title),
-                p(self.BODY, className=self.class_lede),
+                h2(self.title, id=title_id, className=self.class_title),
+                div(self.body, className=self.class_body),
             ),
-            button("Dismiss", type="button", className=self.class_x, aria_label="Dismiss banner", **bind(self.dismiss)),
-            heading=(span("Notice", className=self.class_kicker),),
+            button(self.dismiss_label, type="button", className=self.class_button, **bind(self.dismiss))
+            if self.dismiss_label else "",
             id=self.id,
-            className=self.class_card,
+            className=self.class_name,
             role="region",
             aria_labelledby=title_id,
-            data_open="1",
+            **self.attrs,
         )
 
-    @action(caps=())
+    @action
     def dismiss(self):
         self.open = False
         return update_with(self)
 
-    @action(caps=())
+    @action
     def show(self):
         self.open = True
         return update_with(self)

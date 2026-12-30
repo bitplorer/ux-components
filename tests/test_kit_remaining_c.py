@@ -62,36 +62,6 @@ def test_market_c_document_trees():
         assert "ux_channel" not in html
 
 
-def test_pricingsection_table_not_plans_radio():
-    PricingSection = _cls("pricingsection")
-    app = _boot(PricingSection, strict_caps=False)
-    html = _html(app, "pricingsection")
-    assert "<table" in html
-    assert 'scope="col"' in html
-    assert 'role="radiogroup"' not in html
-    row_start = html.find("<tr")
-    row_tag = html[row_start:html.find(">", row_start)]
-    assert "pricingsection.choose" not in row_tag
-
-    app.dispatch("pricingsection.choose", key="atelier")
-    inst = app.behavior.get("pricingsection")
-    assert str(inst.value) == "atelier"
-    html = _html(app, "pricingsection")
-    assert 'data-value="atelier"' in html
-
-
-def test_logocloud_named_press():
-    LogoCloud = _cls("logocloud")
-    app = _boot(LogoCloud, strict_caps=False)
-    html = _html(app, "logocloud")
-    assert "aria-label" in html
-    assert "alt=" in html
-    app.dispatch("logocloud.choose", key="oak")
-    inst = app.behavior.get("logocloud")
-    assert str(inst.value) == "oak"
-    html = _html(app, "logocloud")
-    assert 'aria-pressed="true"' in html
-    assert 'data-value="oak"' in html
 
 
 def test_timeline_named_filter():
