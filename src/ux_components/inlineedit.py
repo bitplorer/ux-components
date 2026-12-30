@@ -139,12 +139,12 @@ class InlineEdit(Component):
     def save(self, text: str = "", was: str = ""):
         if not self.open:
             return update_with(self)
-        text = text.strip()
-        if not 0 < len(text) <= self.maximum:
-            raise ValidationError("Not saved", fields={"text": f"Write 1 to {self.maximum} characters."})
         now = self._value()
         if was != now:  # somebody else changed it while the field was open
             raise ValidationError("Not saved", fields={"text": f"This has changed. It is now: {now}"})
+        text = text.strip()
+        if not 0 < len(text) <= self.maximum:
+            raise ValidationError("Not saved", fields={"text": f"Write 1 to {self.maximum} characters."})
         if self.on_save is None:
             raise ValidationError("Not set up yet, so nothing was saved.")
         said = self.on_save(text)
