@@ -1,5 +1,7 @@
 import pytest
 
+from ux_behavior import AuthorityError
+
 from tests.component_inputs import check_inputs
 from tests.visitor_flow import boot, browser_post, next_cookie, visit
 from ux_components.login import Login
@@ -70,6 +72,16 @@ def test_nobody_signs_in_until_the_app_checks_the_password():
     assert "not set up yet" in str(_refused(app, "signup", name="Ada", **ADA))
 
 
+def test_the_actions_need_their_caps():
+    got = []
+    app = App.boot("login", strict_caps=True)
+    app.add(Login(on_login=lambda *given: got.append(given), on_signup=lambda *given: got.append(given)))
+    for action, typed in (("login", ADA), ("signup", {"name": "Ada", **ADA}), ("logout", {})):
+        with pytest.raises(AuthorityError):
+            app.dispatch(f"login.{action}", **typed)
+    assert got == []
+
+
 @pytest.mark.parametrize("answer", [True, False, ""])
 def test_an_answer_that_is_no_id_signs_nobody_in(answer):
     _app, asgi, _ = boot(Login(on_login=lambda email, password: answer))
@@ -92,6 +104,8 @@ def test_a_new_account_is_signed_in_and_sees_its_own_text():
     browser_post(asgi, ada, "login.show")
     page = visit(asgi, ada)[1]
     assert 'autocomplete="new-password"' in page and 'name="name"' in page
+    for name in ("name", "email", "password"):
+        assert f'for="login-field-{name}"' in page and f'id="login-field-{name}"' in page
     done = browser_post(asgi, ada, "login.signup", typed={"name": "Ada", **ADA})
     assert "/desk" in str(done.json()["ops"])
     page = visit(asgi, next_cookie(ada, done))[1]
