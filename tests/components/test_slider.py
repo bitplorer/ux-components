@@ -24,6 +24,15 @@ def test_the_number_stays_between_the_ends():
     assert got == [9, 2] and slider.value == 2
 
 
+def test_a_number_between_two_steps_goes_down_to_the_step():
+    app = App.boot("slider", strict_caps=False)
+    slider = Slider(minimum=1, maximum=9, step=3)
+    app.add(slider)
+    for value, kept in ((6, 4), (7, 7), (9, 7)):
+        app.dispatch("slider.set_value", value=value)
+        assert slider.value == kept
+
+
 def test_the_browser_sends_a_number_with_and_without_the_script():
     _app, asgi, _ = boot(Slider)
     ada, page = visit(asgi)

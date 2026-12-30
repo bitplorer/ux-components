@@ -46,8 +46,8 @@ class Slider(Component):
         """``value``: the number each visitor starts with. ``submit_label``: the button that a browser without
         the script shows.
 
-        ``on_change(value)`` runs before the number is kept, and gets one from ``minimum`` to ``maximum``. It needs no
-        Cap, and refuses with a ``ValidationError``. A text that it returns is shown as a notice.
+        ``on_change(value)`` runs before the number is kept, and gets one from ``minimum`` to ``maximum`` that is on a
+        ``step``. It needs no Cap, and refuses with a ``ValidationError``. A text that it returns is shown as a notice.
         """
         super().__init__(id=id)
         self.value = value
@@ -96,6 +96,7 @@ class Slider(Component):
     @action
     def set_value(self, value: int = 0):
         value = max(self.minimum, min(self.maximum, value))
+        value -= (value - self.minimum) % self.step
         if value == self.value:
             return update_with(self)
         said = self.on_change(value) if self.on_change else None
