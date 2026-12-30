@@ -40,7 +40,7 @@ class InlineEdit(Component):
         on_save: Callable[[str], str | None] | None = None,
         *,
         id: str = "",
-        class_name: str = "text-stone-900",
+        class_name: str = "w-full max-w-xl text-stone-900",
         class_text: str = "flex items-center gap-3 text-sm",
         class_form: str = (
             "flex flex-col gap-2 [&_[role=alert]]:m-0 [&_[role=alert]]:text-xs [&_[role=alert]]:text-rose-700"

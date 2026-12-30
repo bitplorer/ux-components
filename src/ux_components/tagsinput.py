@@ -45,7 +45,7 @@ class TagsInput(Component):
         on_change: Callable[[tuple[str, ...]], str | None] | None = None,
         *,
         id: str = "",
-        class_name: str = "flex w-full flex-col gap-4 text-stone-900",
+        class_name: str = "flex w-full max-w-xl flex-col gap-4 text-stone-900",
         class_items: str = "m-0 flex list-none flex-wrap gap-2 p-0",
         class_item: str = (
             "inline-flex min-h-8 items-center gap-1 rounded-full bg-stone-100 px-3 text-xs font-medium"
