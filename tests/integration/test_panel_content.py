@@ -64,11 +64,11 @@ PANELS = {
     Card: (None, set()),
 }
 each_panel = pytest.mark.parametrize("panel", PANELS, ids=lambda panel: panel.__name__)
-by_method = pytest.mark.parametrize("panel", [Card, HoverCard], ids=lambda panel: panel.__name__)
+by_method = pytest.mark.parametrize("panel", [HoverCard], ids=lambda panel: panel.__name__)
 
 
 def _with(panel, content):
-    if panel in (Card, HoverCard):
+    if panel is HoverCard:
         return type("Mine", (panel,), {"id": "mine", "content": content})
     return panel(id="mine", body=content(None), **({"confirm_label": ""} if panel is Dialog else {}))
 
@@ -113,7 +113,7 @@ def test_the_panel_holds_the_component_and_only_its_own_closing_button(panel):
     assert "items.delete" not in readable(html)
     # The title still names the panel, and no attribute points at the text that is gone.
     [title] = re.findall('aria-labelledby="([^"]+)"', html)
-    assert re.search(rf'<h2[^>]* id="{title}"[^>]*>\s*\S', html)
+    assert re.search(rf'<h[23][^>]* id="{title}"[^>]*>\s*\S', html)
     assert "aria-describedby" not in html
 
 

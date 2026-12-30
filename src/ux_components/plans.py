@@ -1,137 +1,79 @@
-"""Drop-in plan cards — radio group as a set of named choices.
+"""The visitor chooses one of a few plans, each with a price.
 
-Host seam: constructor slots or a subclass. ``render(slot=...)`` is for that render only.
-Accepted: ``plans`` (same type as the matching class const / attr); ``shell`` (bool; ``False`` renders only the interactive unit, no demo kicker/title/lede card).
-Instance attrs win over class consts.
-Style: edit the ``class_*`` Tailwind strings. No companion CSS.
-
-MorphState: ``value``. Caps: none. A11y (APG Radio Group): ``role=radiogroup``;
-each plan ``role=radio`` ``aria-checked``; selected ``tabindex=0`` others ``-1``.
+State: ``value``, the key of the chosen plan, for each visitor. Caps: none.
+A11y (APG Radio Group): a radio group named ``label``. Tab reaches each plan.
 """
 
-from __future__ import annotations
+from collections.abc import Callable, Mapping, Sequence
 
-from ux_compose.component import Component
-from ux_compose.arrange import arrange_slots, wrap_in_card
-from ux_compose import (
-    MorphState,
-    action,
-    bind,
-    notify,
-    update_with,
-    button,
-    div,
-    h2,
-    h3,
-    p,
-    span,
-)
+from ux_compose import Component, Content, MorphState, action, bind, button, div, notify, span, update_with
 
 
 class Plans(Component):
-    """Choose one named plan. The selected key is MorphState.
+    value = MorphState("")
 
-    ``PLANS`` is ``(key, name, price, lede, (feature, …))". Override on the copy.
-    """
-
-    id = "plans"
-    _SEAMS = {'plans': 'PLANS'}
-
-    class_card = (
-        "[grid-area:card] self-start relative mx-auto flex w-full min-w-0 max-w-[44rem] flex-col gap-4 overflow-x-hidden rounded-3xl border "
-        "border-stone-200 bg-white p-6 text-stone-900 shadow-sm"
-    )
-    class_kicker = "text-xs font-medium uppercase tracking-widest text-stone-400"
-    class_title = "m-0 font-serif text-2xl font-semibold tracking-tight"
-    class_lede = "m-0 text-sm leading-relaxed text-stone-500"
-    class_grid = "grid grid-cols-1 gap-3"
-    class_plan = (
-        "flex min-h-44 cursor-pointer flex-col gap-2 rounded-2xl border "
-        "border-stone-200 bg-stone-50 px-5 py-5 text-left text-inherit"
-    )
-    class_plan_on = (
-        "flex min-h-44 cursor-pointer flex-col gap-2 rounded-2xl border "
-        "border-stone-800 bg-white px-5 py-5 text-left text-inherit shadow-sm"
-    )
-    class_name = "m-0 font-serif text-xl font-medium tracking-tight"
-    class_price = "m-0 font-serif text-3xl font-semibold tracking-tight"
-    class_feat = "m-0 text-sm text-stone-500"
-    class_mark = "text-xs font-semibold uppercase tracking-widest text-stone-400"
-
-    PLANS = (
-        (
-            "studio",
-            "Studio",
-            "48",
-            "One quiet desk.",
-            ("One seat", "Winter catalog", "Email desk"),
+    def __init__(
+        self,
+        items: Sequence[tuple[str, Content, Content, Sequence[Content]]] = (
+            ("one", "One", "10", ("The first thing", "The second thing")),
+            ("two", "Two", "20", ("All of One", "The third thing")),
+            ("three", "Three", "30", ("All of Two", "The fourth thing")),
         ),
-        (
-            "atelier",
-            "Atelier",
-            "96",
-            "The whole floor.",
-            ("Four seats", "Priority cut", "Live morph"),
+        value: str = "",
+        label: str = "Plans",
+        on_change: Callable[[str], str | None] | None = None,
+        *,
+        id: str = "",
+        class_name: str = "grid w-full min-w-0 grid-cols-1 gap-3 text-stone-900 sm:grid-cols-3",
+        class_item: str = (
+            "flex min-h-44 cursor-pointer flex-col gap-2 rounded-2xl border border-stone-200 bg-stone-50 px-5 py-5 "
+            "text-left text-inherit aria-checked:border-stone-800 aria-checked:bg-white aria-checked:shadow-sm"
         ),
-        (
-            "house",
-            "House",
-            "180",
-            "A room of one's own.",
-            ("The house", "Private rail", "Caps included"),
-        ),
-    )
+        class_title: str = "font-serif text-xl font-medium tracking-tight",
+        class_price: str = "font-serif text-3xl font-semibold tracking-tight",
+        class_line: str = "text-sm text-stone-600",
+        attrs: Mapping[str, object] | None = None,
+    ) -> None:
+        """``items``: (key, name, price as it is shown, lines). ``value``: the key each visitor starts with, ``""`` for none.
 
-    value = MorphState("atelier")
+        ``on_change(key)`` runs before the choice is kept. It needs no Cap, and refuses with a ``ValidationError``.
+        A text that it returns is shown as a notice.
+        It gets a key and no price: look the price up where you charge it.
+        """
+        super().__init__(id=id)
+        self.items = items
+        self.value = value
+        self.label = label
+        self.on_change = on_change
+        self.class_name = class_name
+        self.class_item = class_item
+        self.class_title = class_title
+        self.class_price = class_price
+        self.class_line = class_line
+        self.attrs = attrs or {}
 
-    def on_choose(self, key: str) -> str:
-        """Host seam. Return toast copy."""
-        return key
-
-    def _plans(self):
-        return tuple(self.PLANS)
-
-    def render(self, *, shell=None, **slots):
-        arrange_slots(self, seams=getattr(self, '_SEAMS', {}), shell=shell, **slots)
-        val = str(self.value or self._plans()[0][0])
-        cards = []
-        for key, name, price, lede, feats in self._plans():
-            on = key == val
-            kids = [
-                span("Current" if on else "Plan", className=self.class_mark),
-                h3(name, className=self.class_name),
-                p(f"${price}", className=self.class_price),
-                p(lede, className=self.class_lede),
-            ]
-            for feat in feats:
-                kids.append(p(feat, className=self.class_feat))
-            cards.append(
-                button(
-                    *kids,
-                    type="button",
-                    role="radio",
-                    aria_checked="true" if on else "false",
-                    tabindex="0" if on else "-1",
-                    className=self.class_plan_on if on else self.class_plan,
-                    **bind(self.choose, key=key),
-                )
+    def render(self):
+        plans = [
+            button(
+                span(name, className=self.class_title),
+                span(price, className=self.class_price),
+                *(span(line, className=self.class_line) for line in lines),
+                type="button",
+                role="radio",
+                aria_checked="true" if key == self.value else "false",
+                className=self.class_item,
+                **bind(self.choose, key=key),
             )
-        chosen = next((row[1] for row in self._plans() if row[0] == val), val)
-        return wrap_in_card(self,
-            p(f"Selected · {chosen}. Picking is public.", className=self.class_lede),
-            div(*cards, className=self.class_grid, role="radiogroup", aria_label="Plans"),
-            id=self.id,
-            className=self.class_card,
-            data_value=val,
-            heading=(
-                span("Join", className=self.class_kicker),
-                h2("Choose a desk", className=self.class_title),
-            ),
+            for key, name, price, lines in self.items
+        ]
+        return div(
+            *plans, id=self.id, className=self.class_name, role="radiogroup", aria_label=self.label, **self.attrs
         )
 
-    @action(caps=())
+    @action
     def choose(self, key: str = ""):
-        keys = {row[0] for row in self._plans()}
-        if key in keys:
-            self.value = key
-        return update_with(self, extra_ops=[notify(self.on_choose(str(self.value)))])
+        if key == self.value or key not in {item[0] for item in self.items}:
+            return update_with(self)
+        said = self.on_change(key) if self.on_change else None
+        self.value = key
+        return notify(said) if said else None

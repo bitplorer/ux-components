@@ -2,20 +2,6 @@
 
 # Batch 2: floating
 
-# Batch 3: page sections
-alert
-banner
-card
-cta
-emptystate
-featuregrid
-footer
-hero
-logocloud
-plans
-pricingsection
-testimonials
-
 # Batch 4: layout
 appshell
 bottomnav
