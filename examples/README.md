@@ -33,14 +33,14 @@ Channel's session plane stores plain numbers and refuses a `Quantity`.
 
 | Group | File | Cases |
 |-------|------|--------|
-| Foundation | `foundation.py` | Counter, toggle, Morph vs Ref, return algebra, Cap reset |
-| Presence | `presence.py` `modal.py` `shell.py` | Tabs, accordion, dropdown, sheet, modal, app frame, breadcrumbs, bottom nav, popover, overflow |
-| Overlays | `overlays.py` | Toasts, confirm, lightbox, command palette, banner |
-| Forms | `forms.py` `fields.py` | Validation, a form in steps, typeahead, radio/checkbox, combobox, date, files, slider, OTP (Cap), password, autosave, limited note |
-| Collections | `lists.py` `table_board.py` `feeds.py` | Filter+sort+stagger, optimistic, pagination, undo, table bulk, kanban, carousel, comments (Cap moderate), timeline, empty/error/retry, reorder, activity |
+| Foundation | `foundation.py` | Counter, switch, Morph vs Ref, return algebra, Cap reset |
+| Presence | `presence.py` `modal.py` `shell.py` | Tabs, accordion, dropdown, sheet, dialog (Cap confirm), app frame, breadcrumb, bottom nav, popover, floating button |
+| Overlays | `overlays.py` | Toast, lightbox, command palette, banner |
+| Forms | `forms.py` `fields.py` | Sign-in, a form in steps, typeahead, one choice or several, combobox, date, files, slider, OTP (Cap), password, autosave, limited note |
+| Collections | `lists.py` `table_board.py` `feeds.py` | Filter+sort+stagger, optimistic, pagination, undo, table bulk, kanban, carousel, comments (Cap moderate), timeline, empty state, reorder, feed |
 | Navigation | `navigation.py` | Region swap, master/detail |
 | Commerce | `systems.py` `commerce_more.py` | Stepper (finish Cap), rating, wishlist, coupon (Cap), checkout (Cap), stock band, compare |
 | Live Caps | `live_caps.py` | Fail-closed offline, mint vs refuse live |
 | Motion | `motion_xor.py` | XOR, Morph-then-Play, `scene.share` |
-| Systems | `systems.py` `ops.py` | Chat, inbox, tree, skeleton, consent, locale, chips, inline edit, calendar, progress, copy, settings (Cap), offline, presence, KPI, shortcuts |
+| Systems | `systems.py` `ops.py` | Chat, inbox, tree, skeleton, consent, theme, tags, inline edit, calendar, progress, copy, settings (Cap), presence, stats, shortcuts |
 | Host | `document_boot.py` | One Document owns the HTML shell |

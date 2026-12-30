@@ -16,7 +16,7 @@ from ux_compose import (
 )
 
 from ux_components.optimisticlist import OptimisticList
-from ux_components.pages import Pages
+from ux_components.pagination import Pagination
 from ux_components.shelf import Shelf
 from ux_components.undosnack import UndoSnack
 
@@ -25,10 +25,10 @@ CATALOG = (("linen", "Work shirt", 48), ("oak", "Serving board", 72), ("wool", "
 
 def demo() -> None:
     app = App.boot("Lists")
-    app.add(Shelf, OptimisticList, Pages, UndoSnack)
+    app.add(Shelf, OptimisticList, Pagination, UndoSnack)
     print("filter", app.dispatch("shelf.choose", key="t"))
     print("opt", app.dispatch("optimisticlist.add", key="one"))
-    print("more", app.dispatch("pages.load_more"))
+    print("page", app.dispatch("pagination.goto", page=2))
     print("undo", app.dispatch("undosnack.remove", key="two"))
 
 

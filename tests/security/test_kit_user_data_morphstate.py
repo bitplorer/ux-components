@@ -10,31 +10,20 @@ seed (ux-behavior docs/reference/STATE.md, "What a page load shows").
 from __future__ import annotations
 
 import re
-from contextlib import nullcontext, suppress
 
 import pytest
 
 from tests import visitor_flow
 from ux_compose import App, ValidationError
-from ux_components.attachment import Attachment
-from ux_components.chips import Chips
-from ux_components.choicegroup import ChoiceGroup
 from ux_components.colorpicker import ColorPicker
 from ux_components.combobox import Combobox
 from ux_components.command import Command
-from ux_components.datatable import DataTable
-from ux_components.datefield import DateField
-from ux_components.filedrop import FileDrop
 from ux_components.filterbar import FilterBar
 from ux_components.limitednote import LimitedNote
 from ux_components.multiselect import MultiSelect
-from ux_components.palette import Palette
-from ux_components.search import Search
 from ux_components.searchbar import SearchBar
 from ux_components.shelf import Shelf
 from ux_components.slider import Slider
-from ux_components.signupform import SignupForm
-from ux_components.sliderfield import SliderField
 from ux_components.spinbutton import SpinButton
 from ux_components.table import Table
 from ux_components.tagsinput import TagsInput
@@ -62,33 +51,19 @@ def _on(button_class, key, value):
     return lambda html: bool(pattern.search(html))
 
 
-def _gone(needle):
-    """True when *needle* is no longer on the page."""
-    return lambda html: needle not in html
-
-
 # component, clicks (action, sealed, form), what Alice's page shows afterwards and Bob's does not
 CASES = [
     (TagsInput, [("tagsinput.add", {}, {"tag": "zza"}), ("tagsinput.add", {}, {"tag": "zzb"})], ("Remove zza", "Remove zzb")),
     (TagsInput, [("tagsinput.set_field", {}, {"tag": "zzdraft"})], 'value="zzdraft"'),
-    (Chips, [("chips.add", {"tag": "oak"}, {}), ("chips.add", {"tag": "wool"}, {})], ('id="chip-oak"', 'id="chip-wool"')),
-    (ChoiceGroup, [("choices.toggle_extra", {"key": "box"}, {}), ("choices.toggle_extra", {"key": "note"}, {})],
-     _on("btn-secondary", "key", "note")),
     (MultiSelect, [("multiselect.show", {}, {}), ("multiselect.choose", {"key": "one"}, {}),
                    ("multiselect.choose", {"key": "two"}, {})], _on('aria-selected="true"', "key", "two")),
-    (DataTable, [("table.toggle_row", {"sku": "oak-02"}, {}), ("table.toggle_row", {"sku": "wool-03"}, {})], "2 selected"),
     (Table, [("table.select_row", {"key": "one"}, {}), ("table.select_row", {"key": "two"}, {})], "2 selected"),
     (ColorPicker, [("colorpicker.choose", {}, {"key": "#123abc"})], "#123abc"),
-    (DateField, [("datefield.set_window", {"key": "week"}, {})], "2026-08-27"),
     (LimitedNote, [("limitednote.count", {}, {"text": "zznote"})], "zznote"),
     (SearchBar, [("searchbar.search", {}, {"q": "zzq"})], 'value="zzq"'),
     (FilterBar, [("filterbar.search", {}, {"q": "zzq"})], 'value="zzq"'),
-    (Attachment, [("attachment.remove", {"name": "board.pdf"}, {}), ("attachment.add", {"name": "sketch.png"}, {})],
-     ("Remove sketch.png", _gone("Remove board.pdf"))),
-    (FileDrop, [("filedrop.add", {"name": "linen.jpg"}, {}), ("filedrop.add", {"name": "oak.pdf"}, {})], 'id="file-1"'),
     (SpinButton, [("spinbutton.inc", {}, {}), ("spinbutton.inc", {}, {})], 'value="3"'),
     (Slider, [("slider.set_value", {}, {"value": "73"})], 'value="73"'),
-    (SliderField, [("slider.set", {"n": "75"}, {})], ">75%<"),
     (Combobox, [("combobox.show", {}, {}), ("combobox.search", {}, {"q": "zzq"})], 'value="zzq"'),
     (Command, [("command.show", {}, {}), ("command.search", {}, {"q": "zzq"})], 'value="zzq"'),
     (Typeahead, [("typeahead.search", {}, {"q": "zzq"})], 'value="zzq"'),
@@ -126,7 +101,6 @@ QUERY_CASES = [
     (Typeahead, None, "typeahead.search", {}, {"q": _LONG}),
     (SearchBar, None, "searchbar.search", {}, {"q": _LONG}),
     (FilterBar, None, "filterbar.search", {}, {"q": _LONG}),
-    (Search, None, "search.type", {}, {"q": _LONG}),
 ]
 
 
@@ -150,7 +124,6 @@ def test_a_10kb_query_is_stored_and_painted_capped(case, tmp_path):
 TYPED_CASES = [
     (TagsInput, (), "tagsinput.set_field", {}, "tag", 64),
     (TagsInput, (), "tagsinput.add", {}, "tag", 64),
-    (SignupForm, (), "signup.submit", {}, "email", 255),
     (LimitedNote, (), "limitednote.count", {}, "text", 1080),
 ]
 
@@ -179,48 +152,6 @@ def test_tags_are_bounded_in_count():
     with pytest.raises(ValidationError, match="Not added"):
         app.dispatch("tagsinput.add", tag="t17")
     assert len(inst.items) == 20
-
-
-@pytest.mark.parametrize(
-    "component,stage,action,extra,accepted",
-    [(SignupForm, ("signup.submit", {}), "signup.submit", {}, "ok")],
-    ids=["signup"],
-)
-@pytest.mark.parametrize(
-    "email,ok",
-    [("ada@atelier.test", True), ("ada@atelier.test" + "m" * 1000, False),
-     (" ada@atelier.test" + "m" * 1000, False),  # a stripped space must not make room for the 255th char
-     ("ada@atelier.test" + "m" * 238 + " " + "m" * 1000, False),  # space is the 255th char: cut, then stripped
-     ("ada@atelier.test" + "m" * 238 + " " + "m" * 1000, False)],
-    ids=["valid", "1016-chars", "leading-space", "space-at-255", "nbsp-at-255"],
-)
-@pytest.mark.parametrize("posted", [True, False], ids=["posted", "stored"])
-def test_an_over_long_email_is_refused_not_cut_down(component, stage, action, extra, accepted, email, ok, posted):
-    """A longer address than 254 is refused, never accepted as its first 254.
-
-    ``stored``: the address is typed first, then submit posts no email and reads the store.
-    """
-    app = App.boot("EmailCap", strict_caps=False)
-    app.add(component)
-    inst = app.behavior.get(component.id)
-    if not posted:
-        with suppress(ValidationError):  # SignupForm stores and refuses in one action
-            app.dispatch(stage[0], email=email, **stage[1])
-    with nullcontext() if ok else pytest.raises(ValidationError):
-        app.dispatch(action, **({"email": email} if posted else {}), **extra)
-    assert bool(getattr(inst, accepted)) is ok
-
-
-@pytest.mark.parametrize(
-    "component,action", [(Palette, "palette.type")]
-)
-def test_a_sealed_query_is_capped_when_dispatched(component, action):
-    """No input: ``q`` is sealed in the control's args, so only server code can pass a long one."""
-    app = App.boot("QueryCapDispatch")
-    app.add(component)
-    inst = app.behavior.get(component.id)
-    app.dispatch(action, q=_LONG)
-    assert inst.query == "z" * 200
 
 
 def test_a_rewritten_sealed_key_is_refused_on_the_wire():

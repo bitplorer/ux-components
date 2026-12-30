@@ -1,15 +1,7 @@
-"""
-Modal / sheet pattern — elevated surface.
+"""A question over the page: asking is public, confirming needs a Cap.
 
-Demonstrates:
-- MorphState for open/closed presence
-- RefState for silent payload
-- Public open + Cap-protected confirm
-- update_with for XOR-safe morph (+ motion Plan)
-- Progressive Superpower: same class at L1–L3
-- render() returns ux-dom tag trees only (no HTML-string fallback)
-
-Id is ``demomodal`` so it does not collide with the product shop's confirm_modal.
+``on_confirm`` does the work and gets what the visitor was asked about. The button carries that too, so an old page
+cannot confirm another one.
 
 Run:
   PYTHONPATH=src:. python examples/modal.py
@@ -20,30 +12,30 @@ from ux_compose import (
     App,
 )
 
-from ux_components.confirmmodal import ConfirmModal
+from ux_components.dialog import Dialog
+
+
+def demo() -> None:
+    ask = Dialog(
+        id="ask_delete",
+        title=lambda sku: f"Delete {sku}?",
+        body="This cannot be undone.",
+        confirm_label="Delete",
+        close_label="Keep it",
+        alert=True,
+        on_confirm=lambda sku: f"{sku} is gone",
+    )
+    app = App.boot("Shop")
+    app.add(ask)
+    print("ask", app.dispatch("ask_delete.ask", id="oak-02"))
+    try:
+        app.dispatch("ask_delete.confirm", id="oak-02")
+        print("UNEXPECTED confirm")
+    except Exception as exc:
+        print("Cap Law:", type(exc).__name__)
+    with app.trust():
+        print("confirm", app.dispatch("ask_delete.confirm", id="oak-02"))
 
 
 if __name__ == "__main__":
-    app = App.boot("Shop")
-    app.add(ConfirmModal)
-
-    ops = app.dispatch(
-        "demomodal.open_modal",
-        title="Delete item?",
-        body="This cannot be undone.",
-    )
-    print("Level:", int(app.level), f"({app.level.label})")
-    print("Open ops:")
-    for op in ops:
-        print(" ", op)
-
-    ops = app.dispatch("demomodal.close")
-    print("Close ops:", ops)
-
-    strict = App.boot("Shop", strict_caps=True)
-    strict.add(ConfirmModal)
-    try:
-        strict.dispatch("demomodal.confirm")
-        print("UNEXPECTED success")
-    except Exception as e:
-        print("Cap Law:", type(e).__name__, "— confirm refused offline under strict_caps")
+    demo()

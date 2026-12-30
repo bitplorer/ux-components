@@ -7,53 +7,52 @@ from __future__ import annotations
 
 from typing import Any
 
-from examples.foundation import Counter, Toggle, Planes
+from examples.foundation import Counter, Switch
 from examples.presence import Tabs, Accordion, Dropdown, Sheet
-from examples.shell import AppShell, Breadcrumbs, BottomNav, Popover, OverflowMenu
-from examples.overlays import Toasts, Confirm, Lightbox, Palette, Banner
-from examples.forms import SignupForm, Search
+from examples.shell import AppShell, BottomNav, Breadcrumb, Fab, Popover
+from examples.overlays import Banner, Command, Lightbox, Toast
+from examples.forms import Login, Typeahead
 from examples.fields import (
-    ChoiceGroup,
-    Combobox,
-    DateField,
-    FileDrop,
-    SliderField,
-    OtpGate,
-    PasswordField,
     Autosave,
+    Combobox,
+    DatePicker,
+    Fieldset,
+    FileUpload,
     LimitedNote,
+    MultiSelect,
+    Otp,
+    PasswordField,
+    Slider,
 )
-from examples.lists import Shelf, OptimisticList, Pages, UndoSnack
-from examples.feeds import Carousel, Comments, Timeline, EmptyRetry, ReorderList, ActivityFeed
+from examples.lists import OptimisticList, Pagination, Shelf, UndoSnack
+from examples.feeds import Carousel, Comments, EmptyState, Feed, ReorderList, Timeline
 from examples.navigation import ShopView, MasterDetail
-from examples.table_board import DataTable, Kanban
+from examples.table_board import Kanban, Table
 from examples.systems import (
     Chat,
-    NotifyCenter,
-    Tree,
-    Skeleton,
     Consent,
-    Theme,
-    Stepper,
-    Rating,
-    Chips,
     InlineEdit,
+    NotifyCenter,
+    Rating,
+    Skeleton,
+    Stepper,
+    TagsInput,
+    ThemeSwitch,
+    Tree,
 )
 from examples.commerce_more import Wishlist, Coupon, CheckoutFlow, StockBadge, CompareTray
 from examples.ops import (
     Calendar,
-    ProgressMeter,
     CopyClip,
-    Settings,
-    OfflineBanner,
     Presence,
-    KpiStrip,
+    Progress,
+    Settings,
     Shortcuts,
+    Stats,
 )
-from examples.motion_xor import MotionBox, ShareSeat
+from examples.motion_xor import ShareSeat
 from examples.live_caps import LiveOrder
-from examples.modal import ConfirmModal as DemoModal
-
+from examples.modal import Dialog
 
 
 def _p(
@@ -96,28 +95,15 @@ PATTERNS: list[dict[str, Any]] = [
         file="examples/foundation.py",
     ),
     _p(
-        "toggle",
+        "switch",
         "Foundation",
-        "Toggle",
-        "Boolean MorphState",
-        "On/off presence. Booleans are qualitative — legal on the session plane.",
+        "Switch",
+        "On or off",
+        "Something that is on or off for this visitor.",
         ("Ops-as-data",),
-        "Flip mutates MorphState(False|True). No Caps: this is not money, delete, "
-        "or identity. Motion can later rise-enter #toggle with zero rewrite.",
-        Toggle,
-        file="examples/foundation.py",
-    ),
-    _p(
-        "planes",
-        "Foundation",
-        "Morph vs Ref",
-        "What dirties a unit",
-        "RefState memory is silent. Without mark_dirty the view will not change.",
-        ("Ops-as-data",),
-        "Three verbs: change shown (MorphState), bump silent without mark_dirty, bump "
-        "silent and mark_dirty. This is the most common authoring bug — lists and "
-        "counters must mark_dirty when their payload lives in RefState.",
-        Planes,
+        "The button carries what the visitor wants, so a second press changes nothing. on_change gives the "
+        "app the new value before it is kept.",
+        Switch,
         file="examples/foundation.py",
     ),
     _p(
@@ -170,13 +156,13 @@ PATTERNS: list[dict[str, Any]] = [
     _p(
         "modal",
         "Chrome",
-        "Modal",
-        "Open MorphState · payload RefState · Cap confirm",
-        "The elevated modal from examples/modal.py.",
+        "Dialog",
+        "A question before a deed",
+        "Asking is public. Confirming needs a Cap.",
         ("Cap Law", "Document SSoT"),
-        "open/close are public. confirm is Cap-protected. Hidden when closed so "
-        "the morph target id remains in the tree (Motion can address it).",
-        DemoModal,
+        "The button carries what the page asked about, so an old page cannot confirm another one. With "
+        "alert=True a click beside it does not close it.",
+        Dialog,
         file="examples/modal.py",
     ),
     _p(
@@ -194,13 +180,12 @@ PATTERNS: list[dict[str, Any]] = [
     _p(
         "crumbs",
         "Chrome",
-        "Breadcrumbs",
-        "Tuple of names",
-        "Trail truncates on click. Last crumb is the page, not a link.",
+        "Breadcrumb",
+        "Links to the pages above",
+        "The last one is this page, not a link.",
         ("Ops-as-data",),
-        "path is MorphState(tuple of names). Never store depth as MorphState(int). "
-        "Dive/reset are public — they only rewrite the trail.",
-        Breadcrumbs,
+        "The component has no state: the address says where the visitor is. items may be a function.",
+        Breadcrumb,
         file="examples/shell.py",
     ),
     _p(
@@ -228,39 +213,26 @@ PATTERNS: list[dict[str, Any]] = [
         file="examples/shell.py",
     ),
     _p(
-        "overflow",
+        "fab",
         "Chrome",
-        "Overflow",
-        "Kebab menu",
-        "Opening is public. Destructive verbs still take Caps on their own unit.",
+        "Floating button",
+        "A menu of deeds",
+        "The button opens the menu, and an item does the work.",
         ("Ops-as-data", "Cap Law"),
-        "last chosen key is RefState + dirty. Overflow records intent; it does "
-        "not spend authority. Archive lives on the table with records.archive.",
-        OverflowMenu,
+        "on_run gets the key of the item. It needs no Cap, so a deed that does opens a Dialog that asks.",
+        Fab,
         file="examples/shell.py",
     ),
     _p(
         "toasts",
         "Overlays",
-        "Toasts",
-        "One-shot messages",
-        "notify() is the Op. This unit shows a short stack.",
+        "Toast",
+        "Messages that stay until they are dismissed",
+        "Each visitor has their own.",
         ("Ops-as-data",),
-        "Items in RefState, dirty MorphState dirties. Push is public. Domain success still "
-        "goes through notify so agents and the browser share the same Op.",
-        Toasts,
-        file="examples/overlays.py",
-    ),
-    _p(
-        "confirm",
-        "Overlays",
-        "Confirm",
-        "Public ask · protected confirm",
-        "Destroying a row is an authority event.",
-        ("Cap Law",),
-        "ask stores the target in RefState and opens. confirm requires items.delete. "
-        "Offline strict_caps refuses. Live host must mint.",
-        Confirm,
+        "A button of the page adds one with bind(messages.push, message=...). The arguments are signed, so "
+        "the text is the one that the app wrote.",
+        Toast,
         file="examples/overlays.py",
     ),
     _p(
@@ -270,7 +242,7 @@ PATTERNS: list[dict[str, Any]] = [
         "Index as RefState",
         "Media viewer. Index is a magnitude — not MorphState.",
         ("Ops-as-data",),
-        "open/close qualitative; prev/next mark_dirty. Slides are Host data.",
+        "Open and the place are MorphState. Slides are Host data.",
         Lightbox,
         file="examples/overlays.py",
     ),
@@ -278,12 +250,11 @@ PATTERNS: list[dict[str, Any]] = [
         "palette",
         "Overlays",
         "Command palette",
-        "Query MorphState",
-        "Filter commands. Matches re-render on every type.",
+        "Type, then Enter",
+        "Finds a command and runs it.",
         ("Ops-as-data",),
-        "Offline we filter a tuple. Live would debounce on the Host with a RefState "
-        "request token so stale responses are ignored.",
-        Palette,
+        "items may be a function: a visitor runs only what it gives at that moment. on_run gets the key.",
+        Command,
         file="examples/overlays.py",
     ),
     _p(
@@ -298,39 +269,37 @@ PATTERNS: list[dict[str, Any]] = [
         file="examples/overlays.py",
     ),
     _p(
-        "signup",
+        "sign-in",
         "Forms",
-        "Form validation",
-        "Field errors as MorphState",
-        "Validate publicly. Create the account under a Cap.",
+        "Sign in",
+        "Or make an account",
+        "The app checks the password. The page never keeps it.",
         ("Cap Law",),
-        "error and email morph the unit. attempts is silent. create_account is "
-        "account.create — fail-closed offline under strict_caps.",
-        SignupForm,
+        "Both forms are checked by a ux-valio class. A refused field shows its reason one time.",
+        Login,
         file="examples/forms.py",
     ),
     _p(
         "search",
         "Forms",
-        "Search / typeahead",
-        "Stale-token guard",
-        "Query MorphState, hits RefState, req token RefState.",
+        "Typeahead",
+        "Suggestions while typing",
+        "Finds with a function of the app, and takes one.",
         ("Ops-as-data",),
-        "Bump req on every type. Ignore results whose token no longer matches. "
-        "Debounce is Host-side; Behavior only holds the window.",
-        Search,
+        "items gets the text of the visitor, at most 200 characters. Only what it gives can be chosen.",
+        Typeahead,
         file="examples/forms.py",
     ),
     _p(
         "choices",
         "Forms",
-        "Choice group",
-        "Radio name + checkbox set",
-        "Finish is one name. Extras are a tuple of names.",
+        "One choice, and several",
+        "Radio buttons, and a list",
+        "One of a few that are all in view, or some out of a list.",
         ("Ops-as-data",),
-        "Radio value MorphState. Checkbox set RefState + dirty. Neither is a "
-        "quantity. Same encoding as any multi-select.",
-        ChoiceGroup,
+        "Both keep keys, not positions. on_change gets the choice before it is kept.",
+        Fieldset,
+        companions=(MultiSelect,),
         file="examples/fields.py",
     ),
     _p(
@@ -348,48 +317,45 @@ PATTERNS: list[dict[str, Any]] = [
         "date",
         "Forms",
         "Date",
-        "Named window · ISO silent",
-        "Dates are not ints. Window is a name; ISO lives in RefState.",
+        "A month to choose from",
+        "A day, and shortcuts such as tomorrow.",
         ("Ops-as-data",),
-        "Channel would refuse MorphState(20260820). Named windows (today / "
-        "tomorrow / week) survive the session plane. Host owns the real calendar.",
-        DateField,
+        "The state is a text such as 2026-08-26, and on_change gets a date. available says which days can be "
+        "chosen.",
+        DatePicker,
         file="examples/fields.py",
     ),
     _p(
         "files",
         "Forms",
-        "File drop",
-        "Filenames in RefState",
-        "The Component never holds bytes. Count is derived.",
+        "File upload",
+        "The files go to a route of the app",
+        "The component never holds the bytes.",
         ("Ops-as-data", "Cap Law"),
-        "Add/remove names and mark_dirty. A real upload-commit would take a Cap; "
-        "listing files is public. Host owns the store.",
-        FileDrop,
+        "The route checks who sends, how much, and what is in a file. items lists what this visitor has.",
+        FileUpload,
         file="examples/fields.py",
     ),
     _p(
         "slider",
         "Forms",
         "Slider",
-        "Magnitude in RefState",
-        "Percent is silent. Named band (empty/low/mid/full) is derived.",
+        "A number",
+        "From a minimum to a maximum, in steps.",
         ("Ops-as-data",),
-        "Never MorphState(40). Studio uses stepped buttons because native range "
-        "still posts a quantity — the action writes RefState, not MorphState.",
-        SliderField,
+        "text says what the page shows for a number, such as 40 % or low.",
+        Slider,
         file="examples/fields.py",
     ),
     _p(
         "otp",
         "Forms",
-        "OTP gate",
+        "One-time code",
         "Digits never stored · verify Cap",
-        "Verify reads the posted digits only. Crossing the gate spends authority.",
+        "The code goes to the app and is never stored.",
         ("Cap Law",),
-        "No digits in state; error and ok are MorphState. verify requires auth.verify. No "
-        "code is accepted until the app writes on_verify. Fail-closed offline.",
-        OtpGate,
+        "verify needs auth.otp. No code is accepted until the app gives on_verify.",
+        Otp,
         file="examples/fields.py",
     ),
     _p(
@@ -453,11 +419,11 @@ PATTERNS: list[dict[str, Any]] = [
         "pages",
         "Collections",
         "Pagination",
-        "Opaque cursor",
-        "Load-more. Cursor is a string, never a quantity MorphState.",
+        "One page at a time",
+        "A function of the app paints the page that is open.",
         ("Ops-as-data",),
-        "Host fetches the next page. Behavior holds shown + has_more + loading.",
-        Pages,
+        "The number of the page is kept for each visitor, and never goes past the last one.",
+        Pagination,
         file="examples/lists.py",
     ),
     _p(
@@ -476,11 +442,12 @@ PATTERNS: list[dict[str, Any]] = [
         "table",
         "Collections",
         "Data table",
-        "Sort · select · bulk Cap",
-        "Sort key qualitative. Selection in RefState. Archive is authority.",
+        "Sort · select · archive Cap",
+        "The rows are data of the app.",
         ("Cap Law",),
-        "bulk_archive requires records.archive. Live host mints or refuses.",
-        DataTable,
+        "The state has only the keys of the rows. archive needs items.archive and gets the rows that the "
+        "page showed.",
+        Table,
         file="examples/table_board.py",
     ),
     _p(
@@ -531,15 +498,14 @@ PATTERNS: list[dict[str, Any]] = [
         file="examples/feeds.py",
     ),
     _p(
-        "empty-retry",
+        "empty",
         "Collections",
-        "Empty / error / retry",
-        "Named phase, never a blank stage",
-        "empty | loading | error | ready are part of the design.",
+        "Empty state",
+        "Never a blank page",
+        "What will be here, and how to begin.",
         ("Ops-as-data",),
-        "phase MorphState. Body RefState. Retry is public; a billed refetch would "
-        "take a Cap. The skeleton reuses .skel from the systems unit.",
-        EmptyRetry,
+        "For a list that could not be loaded, action is a button that tries again.",
+        EmptyState,
         file="examples/feeds.py",
     ),
     _p(
@@ -557,13 +523,12 @@ PATTERNS: list[dict[str, Any]] = [
     _p(
         "activity",
         "Collections",
-        "Activity",
-        "Opaque cursor · items silent",
-        "Infinite-ish feed. Cursor is a string, never MorphState(int).",
+        "Feed",
+        "Some at a time",
+        "What has happened, with a button for more.",
         ("Ops-as-data",),
-        "Host owns the rest of the log. The log is one shared RefState; "
-        "has_more and the cursor derive from it.",
-        ActivityFeed,
+        "How many are shown is kept for each visitor. The items are data of the app.",
+        Feed,
         file="examples/feeds.py",
     ),
     _p(
@@ -684,18 +649,6 @@ PATTERNS: list[dict[str, Any]] = [
         file="examples/live_caps.py",
     ),
     _p(
-        "motion-box",
-        "Motion",
-        "Morph-then-Play",
-        "XOR-safe hop",
-        "Plan has no html=. Patch is live render().",
-        ("XOR", "Morph-then-Play"),
-        "update_with(self, scene(...).enter(#id, rise.enter())). Morph lands at L1; "
-        "attach Motion for the Plan. Zero rewrite at L3.",
-        MotionBox,
-        file="examples/motion_xor.py",
-    ),
-    _p(
         "share",
         "Motion",
         "Shared element",
@@ -765,23 +718,23 @@ PATTERNS: list[dict[str, Any]] = [
     _p(
         "theme",
         "Systems",
-        "Locale",
-        "Locale MorphState",
-        "Paper house stays light-only. Copy switches.",
+        "Theme",
+        "Light, dark, or as on this device",
+        "The choice of each visitor.",
         ("Ops-as-data",),
-        "Theme/locale/currency switchers are this shape. Never a second Document.",
-        Theme,
+        "on_change gives the app the choice, such as for set_theme of ux-compose.",
+        ThemeSwitch,
         file="examples/systems.py",
     ),
     _p(
-        "chips",
+        "tags",
         "Systems",
-        "Chips / tags",
-        "Tag set as RefState",
-        "Add/remove names. Stamp dirties the unit.",
+        "Tags",
+        "Add one, remove one",
+        "Names that the visitor types.",
         ("Ops-as-data",),
-        "Same encoding as a multi-select. Domain tags stay Host-owned.",
-        Chips,
+        "on_change gets the new list before it is kept. max_items says how many there can be.",
+        TagsInput,
         file="examples/systems.py",
     ),
     _p(
@@ -811,12 +764,11 @@ PATTERNS: list[dict[str, Any]] = [
         "progress",
         "Systems",
         "Progress",
-        "Pct silent · phase named",
-        "idle / run / done. Percent is a magnitude.",
+        "How much is done",
+        "A number, or no number while nobody knows.",
         ("Ops-as-data",),
-        "Bar width is a derived band class (empty/low/mid/full), not an inline "
-        "quantity on MorphState. bump writes RefState and ticks.",
-        ProgressMeter,
+        "value and label may be functions, so the label can say 3 of 8 files.",
+        Progress,
         file="examples/ops.py",
     ),
     _p(
@@ -844,18 +796,6 @@ PATTERNS: list[dict[str, Any]] = [
         file="examples/ops.py",
     ),
     _p(
-        "offline",
-        "Systems",
-        "Offline banner",
-        "Bool connectivity",
-        "Copy switches. Actions queue. Not a second Document.",
-        ("Document SSoT",),
-        "online MorphState. Host would drive this from navigator.onLine. "
-        "Queued verbs stay on the Component until the wire returns.",
-        OfflineBanner,
-        file="examples/ops.py",
-    ),
-    _p(
         "presence",
         "Systems",
         "Presence",
@@ -868,15 +808,14 @@ PATTERNS: list[dict[str, Any]] = [
         file="examples/ops.py",
     ),
     _p(
-        "kpi",
+        "stats",
         "Systems",
-        "KPI strip",
-        "Magnitudes silent · dirty MorphState dirties",
-        "Dashboard numbers from Host DB, never from the session plane.",
+        "Stats",
+        "Numbers of the app",
+        "A few numbers with their names.",
         ("Ops-as-data",),
-        "bag / held / placed are RefState. A real dashboard sources them from "
-        "the Host. tick_up simulates a sale landing.",
-        KpiStrip,
+        "items may be a function: it runs at each paint, for the visitor who asks.",
+        Stats,
         file="examples/ops.py",
     ),
     _p(

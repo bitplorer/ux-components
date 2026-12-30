@@ -24,7 +24,6 @@ P0 = (
     "usermenu",
     "popover",
     "tooltip",
-    "alertdialog",
     "formlayout",
     "fieldset",
     "datepicker",
@@ -43,7 +42,6 @@ P0 = (
 P1 = (
     "avatar",
     "badge",
-    "hovercard",
     "searchbar",
     "fileupload",
     "tagsinput",
@@ -83,7 +81,6 @@ P2_D = (
     "diff",
     "countdown",
     "mockup",
-    "attachment",
     "scrollarea",
     "feed",
 )
@@ -131,7 +128,6 @@ def test_add_targets_resolve():
         assert meta["css"] is False
         assert meta["page"] is True
     assert resolve("user-menu")["stem"] == "usermenu"
-    assert resolve("alert-dialog")["stem"] == "alertdialog"
     assert resolve("empty-state")["stem"] == "emptystate"
     assert resolve("toggle-group")["stem"] == "togglegroup"
     assert resolve("theme-switch")["stem"] == "themeswitch"
@@ -164,7 +160,6 @@ def test_a11y_smoke_roles_and_labels():
         _cls("table"),
         _cls("navbar"),
         _cls("alert"),
-        _cls("alertdialog"),
         _cls("actionsheet"),
         _cls("plans"),
         _cls("contextmenu"),
@@ -189,12 +184,6 @@ def test_a11y_smoke_roles_and_labels():
 
     alert = _html(app, "alert")
     assert 'role="alert"' in alert
-
-    app.dispatch("alertdialog.ask")
-    interrupt = _html(app, "alertdialog")
-    assert 'role="alertdialog"' in interrupt
-    assert "Keep it" in interrupt
-    assert "Delete" in interrupt
 
     app.dispatch("actionsheet.open_sheet")
     sheet = _html(app, "actionsheet")

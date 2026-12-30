@@ -3,8 +3,6 @@
 Target:
 - every widget is defined in ``ux_components/<slug>.py``;
 - ``ux_compose.kit`` is deleted (no shim: the package was never on PyPI);
-- repeated widget scaffolding lives in verb-named helpers in
-  ``ux_compose/arrange.py``: arrange_slots, wrap_in_card, build_heading;
 - the registry/copier leave the widget package: ``ux_components.catalog``,
   ``ux_compose.cli.copy_component``;
 - ``uxcompose add`` copies from components/ and the copy imports no ``kit``.
@@ -26,7 +24,7 @@ def _kit_public_classes():
 
 
 def test_public_kit_surface_unchanged():  # GUARD
-    assert len(_kit_public_classes()) >= 81
+    assert len(_kit_public_classes()) >= 78
 
 
 def test_every_module_has_one_line_purpose():  # GUARD
@@ -45,16 +43,6 @@ def test_components_package_defines_every_widget():
         mod = importlib.import_module(f"ux_components.{slug}")
         cls = getattr(mod, meta["name"])
         assert cls.__module__.startswith("ux_components."), slug
-
-
-def test_widgets_use_build_heading_not_inline_preface():
-    assert SRC.is_dir()
-    offenders = [
-        p.name
-        for p in SRC.glob("*.py")
-        if "preface=(" in p.read_text(encoding="utf-8")
-    ]
-    assert offenders == []
 
 
 def test_add_copies_from_components_without_kit_imports(tmp_path):

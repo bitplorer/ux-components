@@ -1,6 +1,6 @@
 """Shared overlay edge: ids, edge, swipe-on-dismiss, open plan.
 
-Dialog / Sheet / ActionSheet / AlertDialog / Command take ids and dismiss grammar
+Dialog / Sheet / ActionSheet / Command take ids and dismiss grammar
 from this primitive, and most of them the open plan. Markup and Tailwind stay on the widget. The
 defect this exists to stop is copy-pasted panel/dismiss ids plus a root swipe
 token that swallows row clicks.

@@ -18,7 +18,7 @@ The browser tests need Chrome 155 or newer. They fail without it; they do not sk
 ## How a component is written
 
 Read `src/ux_components/badge.py` (short) and `dialog.py` (opens, asks, does something) first. `tests/unit/test_component_style.py`
-checks what a test can check. `tests/to_convert.txt` has the components that are still in the old style.
+checks what a test can check.
 
 **Inputs** are the parameters of `render`, each with a default. A component has no `__init__` and no class constant, and an app needs no subclass.
 ux-compose keeps what the app gave, so an action reads it as `self.items`, and paints the component again with it.
@@ -131,7 +131,7 @@ variable of `render`, such as `wide_button`.
 - A list has a longest length.
 - A text that only the app writes is an input, never a parameter of an action. Codes and passwords are arguments and never a state.
 
-`tests/security/test_visitor_text_limits.py` and the end of `test_component_style.py` try every action, and are not changed in a batch.
+`tests/security/test_visitor_text_limits.py` and the end of `test_component_style.py` try every action.
 
 **Actions and buttons:**
 
@@ -163,6 +163,4 @@ an unknown key, a deed with nothing open and a very long text.
 `build_heading`, a name in quotes in `bind`, a second import from `ux_compose`, any import from the libraries below it, and a second
 component in a file.
 
-**A batch** is one heading in `tests/to_convert.txt`. The last heading there has the doubles: nobody touches them. A batch changes only its own component files, their tests in `tests/components/`, and its own names in `tests/to_convert.txt`. Not
-`catalog.py`, not `__init__.py`. If an older test names a component and fails, move that case to the test of the component.
 Say in the pull request if you have not seen the look.

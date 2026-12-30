@@ -1,4 +1,4 @@
-"""The style of CONTRIBUTING.md, for every component that is not in ``tests/to_convert.txt`` any more."""
+"""The style of CONTRIBUTING.md, for every component."""
 from __future__ import annotations
 
 import ast
@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 import ux_components
-from tests.component_inputs import TODO, check_inputs, page_of
+from tests.component_inputs import check_inputs, page_of
 from tests.visitor_flow import page_controls
 from ux_behavior.action import ActionMethod
 from ux_behavior.validate import action_signature
@@ -22,9 +22,8 @@ from ux_compose import App, Component, Content, MorphState, RefState, Validation
 
 ROOT = Path(ux_components.__file__).parent
 STEMS = sorted({path.stem for path in ROOT.glob("*.py")} - {"__init__", "_ports", "catalog", "overlay", "radios", "months"})
-DONE = [stem for stem in STEMS if stem not in TODO]
 OLD = {"control", "act", "ui", "field", "status", "mark_dirty", "optional_plan", "arrange_slots", "wrap_in_card", "build_heading"}
-each = pytest.mark.parametrize("stem", DONE)
+each = pytest.mark.parametrize("stem", STEMS)
 
 
 def _class(stem):
@@ -55,11 +54,6 @@ class UnescapedRows(Component):
 def test_check_inputs_finds_a_text_that_is_not_escaped(cls, given):
     with pytest.raises(AssertionError, match="a text is not escaped"):
         check_inputs(cls, **given)
-
-
-def test_the_list_only_gets_shorter():
-    assert len(TODO) == len(set(TODO)) and set(TODO) <= set(STEMS)
-    assert len(TODO) <= 129
 
 
 @each

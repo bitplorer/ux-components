@@ -1,6 +1,6 @@
 # ux-components
 
-More than 130 ready-made components for [ux-compose](https://github.com/bitplorer/ux-compose):
+More than 100 ready-made components for [ux-compose](https://github.com/bitplorer/ux-compose):
 login, dialog, menu, table, kanban and so on. Written in Python, styled with
 Tailwind classes, no JavaScript of your own needed.
 

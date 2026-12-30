@@ -24,14 +24,12 @@ from ux_compose import (
     App,
 )
 
-from ux_components.motionbox import MotionBox
 from ux_components.shareseat import ShareSeat
 
 
 def demo() -> None:
     app = App.boot("Motion")
-    app.add(MotionBox, ShareSeat)
-    print("hop", app.dispatch("motionbox.hop"))
+    app.add(ShareSeat)
     print("share", app.dispatch("shareseat.move", key="two"))
 
 

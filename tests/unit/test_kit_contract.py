@@ -57,7 +57,6 @@ def test_login_logout_is_capped_like_other_sign_outs():
     [
         ("stockbadge", "sell", "stock.adjust"),
         ("stockbadge", "restock", "stock.adjust"),
-        ("signupform", "submit", "account.create"),
         ("comments", "send", "comments.post"),
         ("comments", "remove", "comments.moderate"),
         ("coupon", "apply", "coupons.redeem"),

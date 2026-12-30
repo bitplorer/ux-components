@@ -1,9 +1,7 @@
-"""Overlays — Toasts, Confirm, Lightbox, Command palette, Banner.
+"""Overlays — Toast, Lightbox, Command palette, Banner. A question over the page is in ``modal.py``.
 
 Overlays are Components with an open/items MorphState, not a second Document.
 Document SSoT still holds: one HTML shell, many units.
-
-Confirm's destructive verb is Cap-protected. Opening the dialog is public.
 
 Run:
   PYTHONPATH=src:. python examples/overlays.py
@@ -15,25 +13,17 @@ from ux_compose import (
 )
 
 from ux_components.banner import Banner
-from ux_components.confirm import Confirm
+from ux_components.command import Command
 from ux_components.lightbox import Lightbox
-from ux_components.palette import Palette
-from ux_components.toasts import Toasts
+from ux_components.toast import Toast
 
 
 def demo() -> None:
     app = App.boot("Overlays")
-    app.add(Toasts, Confirm, Lightbox, Palette, Banner)
-    print("toast", app.dispatch("toasts.push", message="hi"))
-    print("ask", app.dispatch("confirm.ask", id="oak-02"))
+    app.add(Toast, Lightbox, Command, Banner)
+    print("toast", app.dispatch("toast.push", message="hi"))
+    print("palette", app.dispatch("command.show"))
     print("light", app.dispatch("lightbox.show", key="one"))
-    strict = App.boot("Overlays", strict_caps=True)
-    strict.add(Confirm)
-    try:
-        strict.dispatch("confirm.confirm")
-        print("UNEXPECTED confirm")
-    except Exception as exc:
-        print("Cap Law:", type(exc).__name__)
 
 
 if __name__ == "__main__":

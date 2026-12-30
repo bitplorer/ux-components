@@ -49,17 +49,6 @@ def component(name: str) -> type:
     return cls
 
 
-def one_of_each_id(names: list[str]) -> dict[str, type]:
-    """``table`` and ``datatable`` have one id, and an app takes it once. The one that is called like it goes first."""
-    classes: dict[str, type] = {}
-    for name, cls in sorted(((name, component(name)) for name in names), key=lambda pair: pair[0] != pair[1].id):
-        if cls.id in {known.id for known in classes.values()}:
-            print(f"look: no picture of {name}, as another component here has its id, {cls.id}")
-        else:
-            classes[name] = cls
-    return classes
-
-
 def write_app(folder: Path, classes: dict[str, type]) -> Path:
     subprocess.run(["uxcompose", "create-app", "look"], cwd=folder, check=True)
     app = folder / "look"
@@ -106,7 +95,7 @@ def width(chrome: Chrome, pixels: int) -> None:
 
 def main(out: Path) -> None:
     out.mkdir(parents=True, exist_ok=True)
-    classes = one_of_each_id(changed())
+    classes = {name: component(name) for name in changed()}
     broken = []
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
         app = write_app(Path(folder), classes)
