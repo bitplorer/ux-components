@@ -292,22 +292,22 @@ def test_typed_text_and_focus_stay_when_the_dialog_around_is_painted(browser):
     chrome, url = browser
     chrome.goto(url)
     chrome.evaluate("document.querySelector('#open').focus(); document.querySelector('#open').click()")
-    wait_for(chrome, "!!document.querySelector('dialog:modal #login-email')")
+    wait_for(chrome, "!!document.querySelector('dialog:modal #login-field-email')")
     assert chrome.evaluate("document.querySelector('dialog').contains(document.activeElement)")
     chrome.evaluate(
         f"""
-        document.querySelector('#login-email').value = {json.dumps(GOOD["email"])};
-        document.querySelector('#login-password').value = 'wrong horse 1';
-        document.querySelector('#login-password').focus();
+        document.querySelector('#login-field-email').value = {json.dumps(GOOD["email"])};
+        document.querySelector('#login-field-password').value = 'wrong horse 1';
+        document.querySelector('#login-field-password').focus();
         """
     )
     seen = """({
         modal: !!document.querySelector('dialog:modal'),
-        email: document.querySelector('#login-email').value,
-        password: document.querySelector('#login-password').value,
+        email: document.querySelector('#login-field-email').value,
+        password: document.querySelector('#login-field-password').value,
         focus: document.activeElement.id,
     })"""
-    typed = {"modal": True, "email": GOOD["email"], "password": "wrong horse 1", "focus": "login-password"}
+    typed = {"modal": True, "email": GOOD["email"], "password": "wrong horse 1", "focus": "login-field-password"}
 
     # The dialog and all in it is painted again, with another title.
     chrome.evaluate("document.querySelector('#vote').click()")
@@ -318,6 +318,6 @@ def test_typed_text_and_focus_stay_when_the_dialog_around_is_painted(browser):
     wait_for(chrome, "document.body.innerText.includes('That did not work.')")
     assert chrome.evaluate(seen) == typed
 
-    chrome.evaluate(f"document.querySelector('#login-password').value = {json.dumps(GOOD['password'])}")
+    chrome.evaluate(f"document.querySelector('#login-field-password').value = {json.dumps(GOOD['password'])}")
     chrome.evaluate("document.querySelector('[data-channel-action=\"login.login\"]').click()")
     wait_for(chrome, "document.readyState === 'complete' && !document.querySelector('dialog')")
