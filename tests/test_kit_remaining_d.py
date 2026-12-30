@@ -98,8 +98,8 @@ def test_a11y_and_caps_p2_d():
     app = _boot(*[_cls(s) for s in P2_D], strict_caps=False)
     resize = _html(app, "resizable")
     assert 'role="radiogroup"' in resize
-    assert 'role="radio"' in resize
-    assert "aria-checked" in resize
+    assert 'type="radio"' in resize
+    assert ' checked="checked"' in resize
     kit = ROOT / "src" / "ux_components"
     for stem in P2_D:
         src = (kit / f"{stem}.py").read_text(encoding="utf-8")

@@ -81,6 +81,14 @@ def test_it_uses_none_of_the_old_forms(stem):
 
 
 @each
+def test_no_role_promises_keys_that_nobody_handles(stem):
+    """``radios()`` has the keys of the browser. The others have none here: take a table, a list, or an ``<input>``."""
+    tags = [{word.arg: word.value for word in node.keywords} for node in ast.walk(_tree(stem)) if isinstance(node, ast.Call)]
+    roles = {tag["role"].value for tag in tags if isinstance(tag.get("role"), ast.Constant)}
+    assert not roles & {"radio", "grid", "gridcell", "treegrid", "tree", "treeitem", "feed", "slider", "spinbutton"}
+
+
+@each
 def test_its_inputs_are_in_the_constructor(stem):
     cls = _class(stem)
     inputs = inspect.signature(cls).parameters
