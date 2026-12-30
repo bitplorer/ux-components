@@ -49,8 +49,8 @@ class MultiSelect(Component):
         """``items``: (key, text). ``value``: the keys each visitor starts with.
 
         ``all_label=""``: no button for all of them.
-        ``on_change(keys)`` gets all chosen keys after a change, which needs no Cap. A text that it returns
-        is shown as a notice.
+        ``on_change(keys)`` gets all keys that will be chosen, before they are kept. It needs no Cap, and refuses with
+        a ``ValidationError``. A text that it returns is shown as a notice.
         """
         super().__init__(id=id)
         self.items = items
@@ -126,8 +126,8 @@ class MultiSelect(Component):
     def _set(self, value: tuple[str, ...]):
         if value == tuple(self.value):  # a list, after a request
             return update_with(self)
-        self.value = value
         said = self.on_change(value) if self.on_change else None
+        self.value = value
         return notify(said) if said else None
 
     @action

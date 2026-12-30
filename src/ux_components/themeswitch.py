@@ -37,7 +37,8 @@ class ThemeSwitch(Component):
     ) -> None:
         """``items``: (key, name, a line under it). ``value``: the key each visitor starts with.
 
-        ``on_change(key)`` runs after a choice, which needs no Cap. A text that it returns is shown as a notice.
+        ``on_change(key)`` runs before the choice is kept. It needs no Cap, and refuses with a ``ValidationError``.
+        A text that it returns is shown as a notice.
         """
         super().__init__(id=id)
         self.items = items
@@ -77,6 +78,6 @@ class ThemeSwitch(Component):
     def choose(self, key: str = ""):
         if key == self.value or key not in {known for known, _, _ in self.items}:
             return update_with(self)
-        self.value = key
         said = self.on_change(key) if self.on_change else None
+        self.value = key
         return notify(said) if said else None
