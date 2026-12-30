@@ -8,7 +8,7 @@ def test_inputs():
     check_inputs(ThemeSwitch, items=lambda x: {"items": [("dark", "", x)]}, value=lambda x: {"value": "dark"})
     page = page_of(ThemeSwitch, value="dark")
     assert 'data-theme="dark"' in page
-    assert page.count('role="radiogroup"') == 1 and page.count('role="radio"') == 3
+    assert page.count('role="radiogroup"') == 1 and page.count('type="radio"') == 3
 
 
 def test_a_choice_is_kept_and_on_change_gets_its_key():

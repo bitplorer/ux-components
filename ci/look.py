@@ -25,7 +25,7 @@ sys.path.insert(0, str(ROOT))
 
 from tests.chrome import Chrome, free_port  # noqa: E402
 
-NOT_COMPONENTS = {"catalog", "overlay"}
+NOT_COMPONENTS = {"catalog", "overlay", "radios"}
 NO_CSS = """(() => {
   if (!document.querySelector("#ID")) throw new Error("no #ID on the page");
   const css = [...document.styleSheets].flatMap(sheet => [...sheet.cssRules]).map(rule => rule.cssText).join(" ");

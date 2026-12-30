@@ -127,6 +127,8 @@ The outer tag always has these three: `id`, `className=self.class_name` and `**s
 - `@action` without brackets if no right is needed, and `**bind(self.choose, key=key)`.
 - The text of an icon button is in `aria-label`.
 - Nothing here moves the focus with the arrow keys, so no `tabindex="-1"` on an option or a tab: Tab reaches each.
+- One choice out of a few that are all in view is `radios()` of `ux_components.radios`, as in `togglegroup.py`: native radio buttons, with their keys
+  from the browser. The look is `has-checked:` and `has-focus-visible:` in `class_item`.
 - What leads to another page is a link: `items` as (address, text), painted as `<a href=...>`.
   A menu of links is not a state, or it would still be open on the next page: `popover="auto"` on the panel and `popovertarget` on its button.
 - What opens over the page takes ids, closing and motion from `overlay()`, as `dialog.py` does. Other motion stays if it says what
