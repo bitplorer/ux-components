@@ -37,7 +37,7 @@ def test_send_right_after_two_answers_sends_both():
         thread.start()
         chrome.goto(f"http://127.0.0.1:{port}/live")
         chrome.evaluate(
-            "for (const id of ['first-b', 'second-a', 'send']) document.getElementById('questionnaire-' + id).click()"
+            "for (const id of ['first-item-b', 'second-item-a', 'send']) document.getElementById('questionnaire-' + id).click()"
         )
         wait_for(chrome, "document.body.textContent.includes('Thank you')")
     finally:

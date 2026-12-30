@@ -2,7 +2,7 @@
 
 State, for each visitor: ``open``, and ``value``, the key of the choice. Caps: none.
 A11y (APG Listbox): the button is named by its label and by the choice, and says whether the list is open.
-Escape and a click outside close it. Tab reaches each choice.
+Escape and a click outside close it. The arrow keys go from choice to choice.
 """
 
 from collections.abc import Callable, Mapping, Sequence
@@ -89,6 +89,7 @@ class Select(Component):
             *parts,
             id=f"{self.id}-list",
             role="listbox",
+            data_channel_keys=True,
             aria_labelledby=f"{self.id}-label",
             data_channel_popover=f"{self.id}-trigger",
             className=self.class_menu,

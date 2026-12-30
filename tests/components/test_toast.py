@@ -1,10 +1,12 @@
 from functools import partial
 
+import pytest
+
 from tests.component_inputs import check_inputs, page_of
 from tests.intent_from_control import intent_from_control
 from tests.visitor_flow import boot, post, visit
 from ux_components.toast import Toast
-from ux_compose import App, Component, bind, button, div
+from ux_compose import App, Component, ValidationError, bind, button, div
 
 
 def _open(app, component, kind="success"):
@@ -33,11 +35,12 @@ def test_push_dismiss_and_clear():
     assert messages.items == []
 
 
-def test_an_unknown_kind_of_message_is_not_kept():
+def test_an_unknown_kind_of_message_is_refused():
     app = App.boot("toast", strict_caps=False)
     messages = Toast()
     app.add(messages)
-    _open(app, messages, kind="zz")
+    with pytest.raises(ValidationError):
+        _open(app, messages, kind="warning")
     assert messages.items == []
 
 

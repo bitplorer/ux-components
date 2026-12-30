@@ -52,8 +52,12 @@ def month_table(
     class_arrow: str,
     class_weekday: str,
     class_day: str,
+    available: Callable[[date], bool] | None = None,
 ):
-    """``first``: the first day of the month. ``show_month(month="2026-08")`` and ``choose(day="2026-08-26")`` are actions."""
+    """``first``: the first day of the month. ``show_month(month="2026-08")`` and ``choose(day="2026-08-26")`` are actions.
+
+    ``available(day)``: whether the button of this day can be pressed. ``choose`` has to ask it again.
+    """
 
     def arrow(sign: str, name: str, label: str, months_away: int):
         month = _month_away(first, months_away)
@@ -71,6 +75,7 @@ def month_table(
         if not number:
             return td()
         day = first.replace(day=number)
+        can = available is None or available(day)
         return td(
             button(
                 str(number),
@@ -79,7 +84,7 @@ def month_table(
                 aria_label=day_name(day, months),
                 aria_pressed="true" if day.isoformat() == value else "false",
                 className=class_day,
-                **bind(choose, day=day.isoformat()),
+                **(bind(choose, day=day.isoformat()) if can else {"disabled": True}),
             ),
             className="p-0.5",
         )

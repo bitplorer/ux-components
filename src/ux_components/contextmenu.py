@@ -1,8 +1,8 @@
 """A menu that opens on a click or a long press on something.
 
 State: ``open``, for each visitor. Caps: none.
-A11y (APG Menu): the thing is a button that says if its menu is open. Tab goes from one item to the
-next. Escape, a click outside or another click on the button closes the menu.
+A11y (APG Menu): the thing is a button that says if its menu is open. The arrow keys go from item to item.
+Escape, a click outside or another click on the button closes the menu.
 """
 
 from collections.abc import Callable, Mapping, Sequence
@@ -76,6 +76,7 @@ class ContextMenu(Component):
                 id=menu_id,
                 className=self.class_menu,
                 role="menu",
+                data_channel_keys=True,
                 aria_label=self.label,
                 data_channel_popover=trigger_id,
             ) if self.open else "",

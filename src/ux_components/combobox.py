@@ -2,7 +2,7 @@
 
 State, for each visitor: ``open``, ``query``, the text in the field, and ``value``, the key of the choice. Caps: none.
 A11y: the button is named by its label and by the choice, and says whether the panel is open. Escape and a click
-outside close it. Tab reaches the field and each choice.
+outside close it. The field gets the focus. Tab goes on to the choices, and the arrow keys move between them.
 """
 
 from collections.abc import Callable, Mapping, Sequence
@@ -15,6 +15,7 @@ from ux_compose import (
     bind,
     button,
     div,
+    focus,
     input_,
     label as label_,
     notify,
@@ -109,6 +110,7 @@ class Combobox(Component):
                     name="q",
                     id=f"{self.id}-text",
                     value=self.query,
+                    placeholder=self.filter_label,
                     maxlength=200,
                     autocomplete="off",
                     aria_label=self.filter_label,
@@ -124,7 +126,7 @@ class Combobox(Component):
                 ),
                 role="search",
             ),
-            div(*found, role="listbox", aria_labelledby=f"{self.id}-label", className=self.class_items)
+            div(*found, role="listbox", data_channel_keys=True, aria_labelledby=f"{self.id}-label", className=self.class_items)
             if found else p(self.empty, role="status"),
             id=f"{self.id}-panel",
             data_channel_popover=f"{self.id}-trigger",
@@ -158,7 +160,7 @@ class Combobox(Component):
         if on != self.open:
             self.query = ""
         self.open = on
-        return update_with(self)
+        return update_with(self, extra_ops=[focus(f"{self.id}-text")] if on else [])
 
     @action
     def search(self, q: str = ""):
