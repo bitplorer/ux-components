@@ -5,6 +5,7 @@ import ast
 import importlib
 import inspect
 import re
+from collections import Counter
 from pathlib import Path
 
 import pytest
@@ -162,8 +163,15 @@ def _press(app, action, given):
 
 
 def _buttons(component, all=False):
-    """The controls of the page now, as (action, what it sends). An action that says "Each press counts." is left out."""
+    """The controls of the page now, as (action, what it sends). An action that says "Each press counts." is left out.
+
+    Four of each action are enough: the 31 days of a month, each pressed after each other one, take minutes.
+    """
+    seen = Counter()
     for control in page_controls(component.__render__()):
+        seen[control["action"]] += 1
+        if seen[control["action"]] > 4:
+            continue
         method = inspect.getattr_static(type(component), control["action"].removeprefix(f"{component.id}."))
         if all or method._ux_behavior_caps != ("auth.logout",) and "Each press counts." not in (method.__doc__ or ""):
             types = inspect.signature(method).parameters

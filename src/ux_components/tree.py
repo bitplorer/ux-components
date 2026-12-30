@@ -40,8 +40,8 @@ class Tree(Component):
         """``items``: (key, key of what it is in, what is shown), or a function that gives them at each paint.
 
         The second one is ``""`` for what stands at the top. ``value`` and ``open``: the choice and the open keys
-        that each visitor starts with. ``on_change(key)`` runs after a choice, which needs no Cap. A text that it
-        returns is shown as a notice.
+        that each visitor starts with. ``on_change(key)`` runs before the choice is kept. It needs no Cap, and
+        refuses with a ``ValidationError``. A text that it returns is shown as a notice.
         """
         super().__init__(id=id)
         self.items = items
@@ -108,6 +108,6 @@ class Tree(Component):
     def choose(self, key: str = ""):
         if key == self.value or key not in {known for known, _, _ in self._items()}:
             return update_with(self)
-        self.value = key
         said = self.on_change(key) if self.on_change else None
+        self.value = key
         return notify(said) if said else None
