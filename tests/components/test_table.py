@@ -15,6 +15,7 @@ def test_inputs():
         rows=lambda x: {"rows": [("two", (x, "1"))]},
         sort=lambda x: {"sort": "name"},
         descending=lambda x: {"sort": "name", "descending": True},
+        selected=lambda x: {"selected": ("one",)},
         sortable=lambda x: {"sortable": ()},
         empty=lambda x: {"rows": (), "empty": x},
     )

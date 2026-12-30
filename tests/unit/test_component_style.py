@@ -89,7 +89,24 @@ def test_no_role_promises_keys_that_nobody_handles(stem):
     assert not roles & {"radio", "grid", "gridcell", "treegrid", "tree", "treeitem", "feed", "slider", "spinbutton"}
 
 
-@each
+def _has_constructor(stem):
+    return any(isinstance(node, ast.FunctionDef) and node.name == "__init__" for node in ast.walk(_tree(stem)))
+
+
+@pytest.mark.parametrize("stem", [stem for stem in DONE if not _has_constructor(stem)])
+def test_its_inputs_are_the_parameters_of_render(stem):
+    cls = _class(stem)
+    inputs = dict([*inspect.signature(cls.render).parameters.items()][1:])
+    assert [name for name in inputs if name.startswith("class_")] == ["class_name"] and "classes" not in inputs
+    assert [*inputs][-2:] == ["class_name", "attrs"] and inputs["class_name"].default == ""
+    for name, param in inputs.items():
+        assert param.annotation is not param.empty, name
+        assert _fixed(param.default), f"{name}: a page could change this default for everybody"
+    module = vars(inspect.getmodule(cls))
+    assert not [name for name in [*module, *vars(cls)] if name.isupper()], "classes stand at their tags"
+
+
+@pytest.mark.parametrize("stem", [stem for stem in DONE if _has_constructor(stem)])
 def test_its_inputs_are_in_the_constructor(stem):
     cls = _class(stem)
     inputs = inspect.signature(cls).parameters
@@ -317,6 +334,6 @@ def test_the_app_gets_no_text_without_a_limit(stem):
 @each
 def test_the_docstring_says_who_can_run_the_work_of_the_app(stem):
     cls = _class(stem)
-    doc = cls.__init__.__doc__ or ""
+    doc = (cls.__init__ if _has_constructor(stem) else cls.render).__doc__ or ""
     names = [name for name in inspect.signature(cls).parameters if name.startswith("on_")]
     assert all(f"``{name}(" in doc for name in names) and (not names or "Cap" in doc)

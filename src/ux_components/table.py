@@ -10,9 +10,8 @@ import re
 from collections.abc import Callable, Mapping, Sequence
 from datetime import date
 from decimal import Decimal
-from typing import Any, Literal
+from typing import Any
 
-from ux_components.parts import known_parts
 from ux_compose import (
     Component,
     Content,
@@ -36,21 +35,6 @@ from ux_compose import (
 type Cell = Content | int | float | Decimal | date
 type Columns = Sequence[tuple[str, Content] | tuple[str, Content, Callable[[Any], Content]]]
 type Rows = Sequence[tuple[str, Sequence[Cell]]]
-Part = Literal["table", "head", "row", "cell", "check", "button"]
-TABLE = "w-full min-w-[28rem] border-separate border-spacing-y-0.5 text-left"
-HEAD = (
-    "min-h-11 border-0 bg-transparent p-0 text-left text-xs font-semibold uppercase tracking-widest "
-    "text-stone-500 enabled:cursor-pointer enabled:hover:text-stone-900"
-)
-CHECK = (
-    "flex h-5 w-5 items-center justify-center rounded-md border border-stone-400 bg-white text-xs font-semibold "
-    "text-white group-aria-checked:border-stone-800 group-aria-checked:bg-stone-800"
-)
-BUTTON = (
-    "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border-0 bg-rose-800 px-5 "
-    "text-sm font-medium text-rose-50 hover:bg-rose-700 aria-disabled:cursor-default aria-disabled:bg-stone-200 "
-    "aria-disabled:text-stone-600"
-)
 
 
 def _in_order(cell: Cell) -> tuple:
@@ -70,12 +54,10 @@ class Table(Component):
     descending = MorphState(False)
     selected = MorphState(())
 
-    def __init__(
+    def render(
         self,
         columns: Columns = (("name", "Name"), ("amount", "Amount")),
         rows: Rows | Callable[[], Rows] = (("one", ("One", 1)), ("two", ("Two", 2)), ("three", ("Three", 3))),
-        sort: str = "",
-        descending: bool = False,
         sortable: Sequence[str] | None = None,
         label: str = "Table",
         empty: Content = "Nothing here",
@@ -84,12 +66,9 @@ class Table(Component):
         selected_label: str = "selected",
         archive_label: Content = "Archive",
         on_archive: Callable[[tuple[str, ...]], str | None] | None = None,
-        *,
-        id: str = "",
-        class_name: str = "flex w-full flex-col gap-4 overflow-x-auto text-stone-900",
-        classes: Mapping[Part, str] | None = None,
+        class_name: str = "",
         attrs: Mapping[str, object] | None = None,
-    ) -> None:
+    ):
         """``columns``: (key, heading), or (key, heading, a function that gets the value of a cell and gives what to
         show). ``rows``: (key, one cell for each column).
 
@@ -98,29 +77,57 @@ class Table(Component):
         ``rows`` may be a function. It runs at each paint and each action, for the visitor who asks:
         use it for rows that change, or that are not the same for everybody.
         Give a long list one page at a time: the answer to a click has the whole table in it.
-        ``sort``: the key of the column to start with, ``""`` for the order of ``rows``.
+        ``Table(sort=..., descending=True)``: the key of the column to start with. Without it, the order of ``rows``.
         ``sortable``: the keys of the columns that sort, ``None`` for all. Leave out one with buttons or links.
         ``archive_label=""``: a table to read, without the checkboxes and the button.
         ``on_archive(keys)`` does the work, and needs the Cap ``items.archive``. It gets only keys that
         are in this visitor's ``rows``, and that the page of the button showed as selected.
         A text that it returns is shown as a notice.
         """
-        super().__init__(id=id)
-        self.columns = columns
-        self.rows = rows
-        self.sort = sort
-        self.descending = descending
-        self.sortable = sortable
-        self.label = label
-        self.empty = empty
-        self.select_label = select_label
-        self.select_all_label = select_all_label
-        self.selected_label = selected_label
-        self.archive_label = archive_label
-        self.on_archive = on_archive
-        self.class_name = class_name
-        self.classes = known_parts(classes, Part)
-        self.attrs = attrs or {}
+        rows = self._rows()
+        chosen = self._selected(rows)
+        every = bool(rows) and len(chosen) == len(rows)
+        all_rows = self._check(every, select_all_label, bind(self.select_all, on=not every))
+        body = [self._row(key, self._shown(cells), key in chosen) for key, cells in rows]
+        nothing = td(
+            empty,
+            className="px-1.5 py-2 text-sm font-normal tabular-nums",
+            colspan=str(len(columns) + bool(archive_label)),
+        )
+        return div(
+            div(
+                p(f"{len(chosen)} {selected_label}", role="status"),
+                button(
+                    archive_label,
+                    type="button",
+                    className=(
+                        "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border-0 "
+                        "bg-rose-800 px-5 text-sm font-medium text-rose-50 hover:bg-rose-700 aria-disabled:cursor-default "
+                        "aria-disabled:bg-stone-200 aria-disabled:text-stone-600"
+                    ),
+                    # It stays, so that it keeps the focus after its own press.
+                    aria_disabled=None if chosen else "true",
+                    **(bind(self.archive, shown=str(sorted(chosen))) if chosen else {}),
+                ),
+                className="flex flex-wrap items-center justify-between gap-3 text-sm",
+            )
+            if archive_label
+            else "",
+            table(
+                thead(
+                    tr(
+                        th(all_rows, scope="col") if archive_label else "",
+                        *(self._head(*column[:2]) for column in columns),
+                    )
+                ),
+                tbody(*(body or [tr(nothing)])),
+                className="w-full min-w-[28rem] border-separate border-spacing-y-0.5 text-left",
+                aria_label=label,
+            ),
+            id=self.id,
+            className=class_name or "flex w-full flex-col gap-4 overflow-x-auto text-stone-900",
+            **(attrs or {}),
+        )
 
     def _rows(self) -> Rows:
         rows = self.rows() if callable(self.rows) else self.rows
@@ -138,7 +145,10 @@ class Table(Component):
         return button(
             span(
                 "✓" if on else "",
-                className=self.classes.get("check", CHECK),
+                className=(
+                    "flex h-5 w-5 items-center justify-center rounded-md border border-stone-400 bg-white text-xs "
+                    "font-semibold text-white group-aria-checked:border-stone-800 group-aria-checked:bg-stone-800"
+                ),
                 aria_hidden="true",
             ),
             type="button",
@@ -152,7 +162,11 @@ class Table(Component):
     def _sorts(self, key: str) -> bool:
         return any(key == column[0] for column in self.columns) and (self.sortable is None or key in self.sortable)
 
-    def _head(self, key: str, heading: Content, look: str):
+    def _head(self, key: str, heading: Content):
+        look = (
+            "min-h-11 border-0 bg-transparent p-0 text-left text-xs font-semibold uppercase tracking-widest "
+            "text-stone-500 enabled:cursor-pointer enabled:hover:text-stone-900"
+        )
         if not self._sorts(key):
             return th(span(heading, className=look), scope="col")
         on = key == self.sort
@@ -175,7 +189,8 @@ class Table(Component):
             for show, cell in zip(shows, cells, strict=True)
         ]
 
-    def _row(self, key: str, cells: Sequence[Content], on: bool, look: str):
+    def _row(self, key: str, cells: Sequence[Content], on: bool):
+        look = "px-1.5 py-2 text-sm font-normal tabular-nums"
         name = cells[0] if cells and isinstance(cells[0], str) else key
         check = self._check(on, f"{self.select_label} {name}", bind(self.select_row, key=key, on=not on))
         return tr(
@@ -183,48 +198,8 @@ class Table(Component):
             *(th(cell, scope="row", className=look) for cell in cells[:1]),
             *(td(cell, className=look) for cell in cells[1:]),
             id=f"{self.id}-{key}",
-            className=self.classes.get("row", "rounded-xl hover:bg-stone-50 aria-selected:bg-stone-100"),
+            className="rounded-xl hover:bg-stone-50 aria-selected:bg-stone-100",
             aria_selected=("true" if on else "false") if self.archive_label else None,
-        )
-
-    def render(self):
-        rows = self._rows()
-        chosen = self._selected(rows)
-        every = bool(rows) and len(chosen) == len(rows)
-        all_rows = self._check(every, self.select_all_label, bind(self.select_all, on=not every))
-        cell = self.classes.get("cell", "px-1.5 py-2 text-sm font-normal tabular-nums")
-        head = self.classes.get("head", HEAD)
-        body = [self._row(key, self._shown(cells), key in chosen, cell) for key, cells in rows]
-        nothing = tr(td(self.empty, className=cell, colspan=str(len(self.columns) + bool(self.archive_label))))
-        return div(
-            div(
-                p(f"{len(chosen)} {self.selected_label}", role="status"),
-                button(
-                    self.archive_label,
-                    type="button",
-                    className=self.classes.get("button", BUTTON),
-                    # It stays, so that it keeps the focus after its own press.
-                    aria_disabled=None if chosen else "true",
-                    **(bind(self.archive, shown=str(sorted(chosen))) if chosen else {}),
-                ),
-                className="flex flex-wrap items-center justify-between gap-3 text-sm",
-            )
-            if self.archive_label
-            else "",
-            table(
-                thead(
-                    tr(
-                        th(all_rows, scope="col") if self.archive_label else "",
-                        *(self._head(*column[:2], head) for column in self.columns),
-                    )
-                ),
-                tbody(*(body or [nothing])),
-                className=self.classes.get("table", TABLE),
-                aria_label=self.label,
-            ),
-            id=self.id,
-            className=self.class_name,
-            **self.attrs,
         )
 
     @action
