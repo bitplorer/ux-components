@@ -66,8 +66,8 @@ class Counter(Component):
         value = value if self.minimum is None else max(self.minimum, value)
         if value == self.value:
             return update_with(self)
+        said = self.on_change(value) if self.on_change else None
         self.value = value
-        said = self.on_change(self.value) if self.on_change else None
         return notify(said) if said else None
 
     @action
