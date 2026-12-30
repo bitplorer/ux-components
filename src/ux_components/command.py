@@ -1,277 +1,186 @@
-"""Drop-in command palette — query attaches before the morph.
+"""A panel of commands, with a field that filters them.
 
-Host seam: constructor slots or a subclass. ``render(slot=...)`` is for that render only.
-Accepted: ``commands`` (same type as the matching class const / attr); ``shell`` (bool; ``False`` renders only the interactive unit, no demo kicker/title/lede card).
-Instance attrs win over class consts.
-Style: edit the ``class_*`` Tailwind strings. No companion CSS.
-
-MorphState: ``open``, ``query``, ``dirty`` (per visitor). Caps: ``auth.logout``
-on ``sign_out``. Other ``run`` keys are open mint.
-A11y: a modal ``<dialog>``, labelledby; search ``role=combobox`` with
-autofocus. Escape and the backdrop run ``close``. Not OverlayEdge (popover
-family): ``{id}-panel`` / ``{id}-dismiss`` are local.
+State, for each visitor: ``open``, and ``query``, the text in the field. Caps: none.
+A11y (APG Modal Dialog): the panel is a ``<dialog>``, named by its title, and the field in it has the focus. Escape and
+a click outside close it. Tab reaches each command.
 """
 
-from __future__ import annotations
+from collections.abc import Callable, Mapping, Sequence
 
-from ux_compose.component import Component
-from ux_compose.arrange import arrange_slots, wrap_in_card
 from ux_compose import (
+    Component,
+    Content,
     MorphState,
     action,
     bind,
-    notify,
-    update_with,
     button,
     dialog,
-    post_form,
+    div,
     h2,
     input_,
-    label,
     li,
+    notify,
     p,
+    post_form,
     span,
     ul,
+    update_with,
 )
+from ux_components.overlay import overlay
 
 
 class Command(Component):
-    """Filter commands, then run one.
-
-    ``COMMANDS`` is ``(key, label, hint)``. Query is per-visitor MorphState, so
-    typing survives the morph and a page load. Override ``on_run`` in the product.
-    The resting card stays in flow; the palette is presence on top of it.
-    """
-
-    id = "command"
-    _SEAMS = {'commands': 'COMMANDS'}
-
-    class_card = (
-        "[grid-area:card] self-start relative mx-auto flex w-full max-w-xl flex-col gap-4 rounded-3xl border "
-        "border-stone-200 bg-white p-6 text-stone-900 shadow-sm"
-    )
-    class_kicker = "text-xs font-medium uppercase tracking-widest text-stone-400"
-    class_title = "m-0 font-serif text-2xl font-semibold tracking-tight"
-    class_lede = "m-0 text-sm leading-relaxed text-stone-500"
-    class_btn_primary = (
-        "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
-        "border-0 bg-stone-800 px-5 text-sm font-medium text-stone-50 hover:bg-stone-700"
-    )
-    class_btn_ghost = (
-        "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
-        "border border-stone-200 bg-white px-5 text-sm font-medium text-stone-900 "
-        "hover:bg-stone-100"
-    )
-    class_input = (
-        "min-h-11 w-full rounded-2xl border border-stone-200 bg-stone-50 "
-        "px-4 py-3 text-sm text-stone-900 outline-none focus:border-stone-400 "
-        "focus:bg-white focus:ring-2 focus:ring-stone-900/10"
-    )
-    class_panel = (
-        "fixed inset-x-0 bottom-auto top-[16%] z-50 mx-auto my-0 w-[min(32rem,calc(100vw-2rem))] "
-        "flex-col gap-3 rounded-3xl border-0 bg-white px-5 py-5 text-stone-900 shadow-xl "
-        "open:flex backdrop:bg-stone-900/40"
-    )
-    class_form = "flex flex-col gap-2"
-    class_list = "m-0 flex max-h-64 list-none flex-col overflow-auto p-0"
-    class_row = (
-        "flex min-h-11 w-full cursor-pointer items-center justify-between "
-        "gap-4 rounded-xl border-0 bg-transparent px-3 text-left "
-        "text-inherit hover:bg-stone-100"
-    )
-    class_hint = "text-xs uppercase tracking-widest text-stone-400"
-    class_sr = "sr-only"
-
-    COMMANDS = (
-        ("go-desk", "Open the desk", "Session"),
-        ("go-work", "Jump to work", "Nav"),
-        ("push-toast", "Push a notice", "Ops"),
-        ("open-filters", "Open filters", "Catalog"),
-        ("sign-out", "Sign out", "Session"),
-    )
-
     open = MorphState(False)
-    query = MorphState("", validate=lambda q: str(q)[:200])  # cap per-visitor store
-    dirty = MorphState("idle")
+    query = MorphState("", validate=lambda text: str(text)[:200])
 
-    def on_run(self, key: str) -> str:
-        """Host seam. Return toast copy. Demo stand-in echoes the key."""
-        return key.replace("-", " ")
+    def __init__(
+        self,
+        items: Sequence[tuple[str, str] | tuple[str, str, str]] = (("one", "One"), ("two", "Two"), ("three", "Three")),
+        trigger: Content = "Commands",
+        title: Content = "Commands",
+        filter_label: str = "Filter",
+        placeholder: str = "",
+        submit_label: Content = "Filter",
+        close_label: Content = "Close",
+        empty: Content = "Nothing found",
+        on_run: Callable[[str], str | None] | None = None,
+        *,
+        id: str = "",
+        class_name: str = "",
+        class_button: str = (
+            "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
+            "border-0 bg-stone-800 px-5 text-sm font-medium text-stone-50"
+        ),
+        class_panel: str = (
+            "fixed inset-x-0 bottom-auto top-[16%] z-50 mx-auto my-0 w-[min(32rem,calc(100vw-2rem))] "
+            "flex-col gap-3 rounded-3xl border-0 bg-white px-5 py-5 text-stone-900 shadow-xl "
+            "open:flex backdrop:bg-stone-900/40"
+        ),
+        class_title: str = "m-0 text-lg font-semibold",
+        class_input: str = (
+            "min-h-11 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm "
+            "aria-[invalid=true]:border-rose-300"
+        ),
+        class_items: str = "m-0 flex max-h-64 list-none flex-col overflow-auto p-0",
+        class_item: str = (
+            "flex min-h-11 w-full cursor-pointer items-center justify-between gap-4 rounded-xl border-0 bg-transparent "
+            "px-3 text-left text-sm text-inherit hover:bg-stone-100"
+        ),
+        class_hint: str = "text-xs text-stone-500",
+        class_close: str = (
+            "min-h-11 cursor-pointer self-end border-0 bg-transparent px-3 text-sm font-medium underline"
+        ),
+        attrs: Mapping[str, object] | None = None,
+    ) -> None:
+        """``items``: (key, text), or (key, text, a hint beside it). ``submit_label``: the button that a browser
+        without the script shows.
 
-    def _commands(self):
-        return tuple(self.COMMANDS)
+        ``on_run(key)`` does the work of a command. It needs no Cap, so every visitor can run each of ``items``: a
+        command that not everybody may run checks that itself. It refuses with a ``ValidationError``. A text that it
+        returns is shown as a notice.
+        """
+        super().__init__(id=id)
+        self.items = items
+        self.trigger = trigger
+        self.title = title
+        self.filter_label = filter_label
+        self.placeholder = placeholder
+        self.submit_label = submit_label
+        self.close_label = close_label
+        self.empty = empty
+        self.on_run = on_run
+        self.class_name = class_name
+        self.class_button = class_button
+        self.class_panel = class_panel
+        self.class_title = class_title
+        self.class_input = class_input
+        self.class_items = class_items
+        self.class_item = class_item
+        self.class_hint = class_hint
+        self.class_close = class_close
+        self.attrs = attrs or {}
 
-    def _hits(self):
-        q = str(self.query or "").strip().lower()
-        rows = self._commands()
-        if not q:
-            return rows
-        return tuple(
-            row
-            for row in rows
-            if q in row[0].lower() or q in row[1].lower() or q in row[2].lower()
-        )
-
-    def _mark_dirty(self):
-        self.dirty = "b" if self.dirty == "a" else "a"
-
-    def _resting(self):
-        return [
-            span("Jump", className=self.class_kicker),
-            h2("Command palette", className=self.class_title),
-            p("Type to filter. Run is public presence.", className=self.class_lede),
+    def _command(self, key: str, text: str, hint: str = ""):
+        return li(
             button(
-                "Open palette",
+                span(text),
+                span(hint, className=self.class_hint) if hint else "",
                 type="button",
-                id=f"{self.id}-open",
-                className=self.class_btn_primary,
-                **bind(self.open_pal),
-            ),
-        ]
-
-    def render(self, *, shell=None, **slots):
-        arrange_slots(self, seams=getattr(self, '_SEAMS', {}), shell=shell, **slots)
-        is_open = bool(self.open)
-        q = str(self.query or "")
-        kids = list(self._resting()) if getattr(self, "shell", True) else []
-        if is_open:
-            hits = self._hits()
-            list_id = f"{self.id}-list"
-            title_id = f"{self.id}-title"
-            panel_id = f"{self.id}-panel"
-            dismiss_id = f"{self.id}-dismiss"
-            rows = []
-            for key, caption, hint in hits[:7]:
-                verb = bind(self.sign_out) if key == "sign-out" else bind(self.run, key=key)
-                rows.append(
-                    li(
-                        button(
-                            span(caption),
-                            span(hint, className=self.class_hint),
-                            type="button",
-                            role="option",
-                            className=self.class_row,
-                            **verb,
-                        ),
-                        id=f"cmd-{key}",
-                    )
-                )
-            listing = (
-                ul(*rows, id=list_id, className=self.class_list, role="listbox")
-                if rows
-                else p(
-                    f"No commands match “{q}”." if q else "No commands.",
-                    id=list_id,
-                    className=self.class_lede,
-                    role="status",
-                )
+                className=self.class_item,
+                **bind(self.run, key=key),
             )
-            kids.extend([
-                dialog(
-                    span("Jump", className=self.class_kicker),
-                    h2("Command palette", id=title_id, className=self.class_title),
-                    post_form(
-                        label("Filter commands", html_for=f"{self.id}-q", className=self.class_sr),
-                        input_(
-                            type="search",
-                            name="q",
-                            id=f"{self.id}-q",
-                            value=q,
-                            placeholder="Filter commands",
-                            autocomplete="off",
-                            autofocus=True,
-                            className=self.class_input,
-                            role="combobox",
-                            aria_expanded="true",
-                            aria_autocomplete="list",
-                            aria_controls=list_id,
-                            **bind(self.set_field, field="q"),
-                        ),
-                        button(
-                            "Filter",
-                            type="submit",
-                            className=self.class_btn_ghost,
-                            **bind(self.type_query),
-                        ),
-                        id="command-form",
-                        className=self.class_form,
-                    ),
-                    listing,
-                    button(
-                        "Close",
-                        type="button",
-                        id=dismiss_id,
-                        className=self.class_btn_ghost,
-                        **bind(self.close),
-                    ),
-                    id=panel_id,
-                    className=self.class_panel,
-                    open=True,
-                    closedby="any",
-                    data_channel_modal=dismiss_id,
-                    aria_labelledby=title_id,
-                ),
-            ])
-        return wrap_in_card(self,
-            *kids,
-            id=self.id,
-            className=self.class_card,
-            data_open="1" if is_open else "0",
         )
 
-    def _take_q(self, q: str = ""):
-        if q:
-            self.query = str(q)
+    def _panel(self):
+        edge = overlay(self.id, kind="dialog")
+        title_id = f"{self.id}-title"
+        text = self.query.strip().casefold()
+        found = [self._command(*item) for item in self.items if text in " ".join(item[1:]).casefold()]
+        return dialog(
+            h2(self.title, id=title_id, className=self.class_title),
+            post_form(
+                input_(
+                    type="search",
+                    name="q",
+                    id=f"{self.id}-text",
+                    value=self.query,
+                    placeholder=self.placeholder,
+                    maxlength=200,
+                    autocomplete="off",
+                    autofocus=True,
+                    aria_label=self.filter_label,
+                    className=self.class_input,
+                    data_channel_on="input delay:300",
+                    **bind(self.search),
+                ),
+                button(
+                    self.submit_label,
+                    type="submit",
+                    className="hidden min-h-11 px-4 text-sm font-medium noscript:block",
+                    **bind(self.search),
+                ),
+                role="search",
+            ),
+            ul(*found, className=self.class_items) if found else p(self.empty, role="status"),
+            button(self.close_label, type="button", id=edge.dismiss_id, className=self.class_close, **bind(self.close)),
+            className=self.class_panel,
+            aria_labelledby=title_id,
+            **edge.modal_attrs(),
+        )
 
-    @action(caps=())
-    def open_pal(self):
+    def render(self):
+        return div(
+            button(self.trigger, type="button", id=f"{self.id}-open", className=self.class_button, **bind(self.show)),
+            self._panel() if self.open else "",
+            id=self.id,
+            className=self.class_name,
+            **self.attrs,
+        )
+
+    @action
+    def show(self):
+        if not self.open:
+            self.query = ""
         self.open = True
-        self.query = ""
-        self._mark_dirty()
         return update_with(self)
 
-    @action(caps=())
+    @action
     def close(self):
         self.open = False
-        self.query = ""
-        self._mark_dirty()
         return update_with(self)
 
-    @action(caps=())
-    def type_query(self, q: str = ""):
-        self._take_q(q=q)
-        self.open = True
-        self._mark_dirty()
+    @action
+    def search(self, q: str = ""):
+        if self.open:
+            self.query = q
         return update_with(self)
 
-    @action(caps=())
-    def set_field(self, field: str = "", value: str = "", q: str = ""):
-        # The browser posts the input under its own name (q).
-        if field in ("q", "query"):
-            self.query = str(value or q or "")
-            self._mark_dirty()
+    @action
+    def run(self, key: str = ""):
+        if not self.open or key not in {item[0] for item in self.items}:
             return update_with(self)
-        return None
-
-    @action(caps=())
-    def run(self, key: str = "", q: str = ""):
-        self._take_q(q=q)
-        if key == "sign-out":
-            return update_with(self)
-        keys = {row[0] for row in self._commands() if row[0] != "sign-out"}
-        if key not in keys:
-            return update_with(self)
-        msg = self.on_run(key)
+        if self.on_run is None:
+            return notify("Not set up yet, so nothing was done.")
+        said = self.on_run(key)
         self.open = False
-        self.query = ""
-        self._mark_dirty()
-        return update_with(self, extra_ops=[notify(msg)])
-
-    @action(caps=("auth.logout",))
-    def sign_out(self, q: str = ""):
-        self._take_q(q=q)
-        msg = self.on_run("sign-out")
-        self.open = False
-        self.query = ""
-        self._mark_dirty()
-        return update_with(self, extra_ops=[notify(msg)])
+        return notify(said) if said else None

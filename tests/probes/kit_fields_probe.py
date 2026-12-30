@@ -74,8 +74,8 @@ for key in KITS:
             CODES[f.__code__] = name
     if key == "command":
         try:
-            with app.trust(): app.dispatch("command.open_pal")
-        except Exception as e: print("open_pal", e, file=sys.stderr)
+            with app.trust(): app.dispatch("command.show")
+        except Exception as e: print("command.show", e, file=sys.stderr)
     html = str(inst.render())
     p = P(); p.feed(html)
     ctrls = [n for n in p.all if n.attrs.get("data-channel-action")]

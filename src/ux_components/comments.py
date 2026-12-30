@@ -1,133 +1,193 @@
-"""Comments — Thread. Lines in RefState. Reply-to is a named MorphState.
+"""Comments on something, and a field to write one or to answer one.
 
-Ported from the ``feeds`` example module (spec §4); this module is canonical and the example imports it.
+State, for each visitor: ``to``, the key of the comment that is answered, and ``turn``, new for each one that is sent.
+The comments are data of the app.
+Caps: ``comments.post`` on ``send``, ``comments.moderate`` on ``remove``.
+A11y: the field has its label, which says who is answered. Each button says whose comment it is about.
 """
-from __future__ import annotations
+
+from collections.abc import Callable, Mapping, Sequence
+from secrets import token_hex
 
 from ux_compose import (
     Component,
+    Content,
     MorphState,
-    RefState,
+    ValidationError,
     action,
-    notify,
-    update_with,
-    div,
-    h2,
-    p,
-    header,
-    ul,
-    li,
-    span,
-    post_form,
+    bind,
     button,
-    control,
+    div,
+    label as label_,
+    li,
+    notify,
+    p,
+    post_form,
+    span,
+    textarea,
+    ul,
+    update_with,
 )
 
-from ux_compose.author import act, field, mark_dirty
+type Rows = Sequence[tuple[str, str, Content] | tuple[str, str, Content, bool]]
+
 
 class Comments(Component):
-    """Thread. Lines in RefState. Reply-to is a named MorphState.
+    to = MorphState("")
+    turn = MorphState("0")
 
-    The thread is one shared list for every visitor. Posting takes a Cap; a
-    post is clipped to ``MAX_TEXT`` characters and the thread keeps the last
-    ``MAX_ROWS`` rows. Rows carry a neutral author (``AUTHOR``).
-    Hide (moderate) is Cap-protected and also needs ``can_moderate()``,
-    which is False by default: override it with the host's moderator check.
-    """
-
-    AUTHOR = "Guest"
-    MAX_TEXT = 500
-    MAX_ROWS = 100
-
-    def can_moderate(self) -> bool:
-        """Host seam. True lets this visitor hide comments for everyone.
-
-        It runs twice: on the page GET (to paint Hide) and in ``moderate``.
-        A page GET has no verified Cap subject, so per-visitor state reads
-        its seed there. Decide from ``ux_compose.current_user()`` (bound on
-        both): ``return current_user() in MODERATORS``, with the ids you gave to
-        ``sign_in``. It is None for a visitor who is not signed in. The default
-        is False (fail-closed).
-        """
-        return False
-
-    id = "comments"
-    lines = RefState(
-        (
-            {"id": "c1", "who": "Noor", "text": "Hold the oil finish."},
-            {"id": "c2", "who": "Atelier", "text": "Noted — batch on Friday."},
+    def __init__(
+        self,
+        items: Rows | Callable[[], Rows] = (("one", "One", "Text one"), ("two", "Two", "Text two", True)),
+        label: str = "Comment",
+        reply_label: str = "Reply",
+        remove_label: str = "Remove",
+        cancel_label: Content = "Cancel",
+        submit_label: Content = "Send",
+        empty: Content = "No comments yet",
+        maximum: int = 500,
+        on_send: Callable[[str, str], str | None] | None = None,
+        on_remove: Callable[[str], str | None] | None = None,
+        *,
+        id: str = "",
+        class_name: str = "flex w-full max-w-xl flex-col gap-4 text-stone-900",
+        class_items: str = "m-0 flex list-none flex-col gap-2 p-0",
+        class_item: str = "flex flex-wrap items-center gap-x-3 rounded-2xl bg-stone-50 px-4 py-3 text-sm",
+        class_who: str = "font-medium",
+        class_text: str = "basis-full",
+        class_action: str = "min-h-11 cursor-pointer border-0 bg-transparent p-0 text-xs font-medium underline",
+        class_form: str = (
+            "flex flex-col gap-2 [&_[role=alert]]:m-0 [&_[role=alert]]:text-xs [&_[role=alert]]:text-rose-700"
         ),
-        shared=True,
-    )
-    reply_to = MorphState("", validate=lambda v: str(v)[:200])  # cap per-visitor store
-    dirty = MorphState("idle")
-    _seq = RefState(2, shared=True)
+        class_label: str = "text-sm font-medium",
+        class_input: str = (
+            "min-h-24 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 text-sm "
+            "aria-[invalid=true]:border-rose-300"
+        ),
+        class_button: str = (
+            "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
+            "border-0 bg-stone-800 px-5 text-sm font-medium text-stone-50"
+        ),
+        attrs: Mapping[str, object] | None = None,
+    ) -> None:
+        """``items``: (key, who, text), the oldest first, or a function that gives them at each paint. A comment that
+        this visitor may remove has ``True`` as the last part, (key, who, text, True): decide it from
+        ``current_user()``.
+        ``label`` is the name of the field, and before an answer ``reply_label`` stands there.
+
+        ``on_send(text, to)`` gets a text of 1 to ``maximum`` characters, and the key of the comment that it answers, or
+        ``""``. It adds the comment with the name of ``current_user()``. It needs the Cap ``comments.post``.
+        ``on_remove(key)`` needs the Cap ``comments.moderate``, and runs only for a comment with ``True``. Two visitors
+        can do both at the same time. They refuse with a ``ValidationError``. A text that they return is shown as
+        a notice.
+        """
+        super().__init__(id=id)
+        self.items = items
+        self.label = label
+        self.reply_label = reply_label
+        self.remove_label = remove_label
+        self.cancel_label = cancel_label
+        self.submit_label = submit_label
+        self.empty = empty
+        self.maximum = maximum
+        self.on_send = on_send
+        self.on_remove = on_remove
+        self.class_name = class_name
+        self.class_items = class_items
+        self.class_item = class_item
+        self.class_who = class_who
+        self.class_text = class_text
+        self.class_action = class_action
+        self.class_form = class_form
+        self.class_label = class_label
+        self.class_input = class_input
+        self.class_button = class_button
+        self.attrs = attrs or {}
+
+    def _rows(self) -> Rows:
+        return self.items() if callable(self.items) else self.items
+
+    def _button(self, label: str, who: str, does: Callable, key: str):
+        return button(
+            label, type="button", aria_label=f"{label}: {who}", className=self.class_action, **bind(does, key=key)
+        )
+
+    def _comment(self, key: str, who: str, text: Content, removable: bool = False):
+        return li(
+            span(who, className=self.class_who),
+            div(text, className=self.class_text),
+            self._button(self.reply_label, who, self.reply, key),
+            self._button(self.remove_label, who, self.remove, key) if removable is True else "",
+            className=self.class_item,
+        )
 
     def render(self):
-        rows = list(self.lines or ())
-        lis = [
-            li(
-                span(row["who"], className="bag-line-name"),
-                span(row["text"], className="muted"),
-                act("comments.reply", "Reply", kind="text", key=row["id"]),
-                id=f"cmt-{row['id']}",
-                className="bag-line",
-            )
-            for row in rows
-        ] or [li("No notes yet.", className="muted")]
-        hint = f"Replying to {self.reply_to}." if self.reply_to else "New note on this piece."
-        kids = (
-            header(
-                p("History silent · reply-to named", className="kicker"),
-                h2("Comments", className="widget-title"),
-            ),
-            ul(*lis, className="bag-lines"),
-            p(hint, className="muted"),
+        rows, field = self._rows(), f"{self.id}-text"
+        answered = next((row[1] for row in rows if row[0] == self.to), None)
+        return div(
+            ul(*(self._comment(*row) for row in rows), className=self.class_items) if rows else p(self.empty),
             post_form(
-                field("text", "", placeholder="Write a note"),
-                button("Post", type="submit", className="btn-primary", **control("comments.post")),
-                className="stack",
+                label_(
+                    self.label if answered is None else f"{self.reply_label}: {answered}",
+                    className=self.class_label,
+                    html_for=field,
+                ),
+                textarea(
+                    name="text",
+                    id=field,
+                    maxlength=self.maximum,
+                    data_ux_keep_value="1",  # a text that was not sent yet, when another button is pressed
+                    className=self.class_input,
+                ),
+                button(
+                    self.submit_label,
+                    type="submit",
+                    className=self.class_button,
+                    **bind(self.send, to="" if answered is None else self.to),
+                ),
+                id=f"{self.id}-form-{self.turn}",  # Channel keeps a text only in the same form
+                className=self.class_form,
             ),
-
-            div(
-                act("comments.post", "Post a stand-in", kind="ghost", text="Ship to the house."),
-                act("comments.moderate", "Hide last (Cap)", kind="text", key=rows[-1]["id"])
-                if rows and self.can_moderate() else "",
-                className="row-actions",
+            "" if answered is None else button(
+                self.cancel_label, type="button", className=self.class_action, **bind(self.cancel)
             ),
+            id=self.id,
+            className=self.class_name,
+            **self.attrs,
         )
-        return div(*kids, id=self.id, className="widget")
 
-    @action(caps=())
+    @action
     def reply(self, key: str = ""):
-        self.reply_to = key
+        if key in {row[0] for row in self._rows()}:
+            self.to = key
+        return update_with(self)
+
+    @action
+    def cancel(self):
+        self.to = ""
         return update_with(self)
 
     @action(caps=("comments.post",))
-    def post(self, text: str = ""):
-        text = (text or "").strip() or "…"
-        if self.reply_to:
-            text = f"↳ {text}"
-        text = text[: self.MAX_TEXT]  # after the prefix, so a reply is no longer than MAX_TEXT
-        self._seq = int(self._seq or 0) + 1
-        row = {"id": f"c{self._seq}", "who": self.AUTHOR, "text": text}
-        self.lines = (tuple(self.lines or ()) + (row,))[-self.MAX_ROWS:]
-        self.reply_to = ""
-        mark_dirty(self)
-        return update_with(self, extra_ops=[notify("posted")])
+    def send(self, text: str = "", to: str = ""):
+        """Each press counts."""
+        text = text.strip()
+        if to and to not in {row[0] for row in self._rows()}:
+            raise ValidationError("This has changed, look again.")
+        if not 0 < len(text) <= self.maximum:
+            raise ValidationError("Not sent", fields={"text": f"Write 1 to {self.maximum} characters."})
+        if self.on_send is None:
+            raise ValidationError("Not set up yet, so nothing was sent.")
+        said = self.on_send(text, to)
+        self.to = ""
+        self.turn = token_hex(4)
+        return update_with(self, extra_ops=[notify(said)] if said else [])
 
     @action(caps=("comments.moderate",))
-    def moderate(self, key: str = ""):
-        if not self.can_moderate():
-            # The thread is shared: hiding a row hides it for every visitor.
-            return update_with(self, extra_ops=[notify("Only a moderator can hide comments")])
-        rows = list(self.lines or ())
-        kept = tuple(row for row in rows if row["id"] != key)
-        if len(kept) == len(rows):
+    def remove(self, key: str = ""):
+        """The app keeps it."""
+        if key not in {row[0] for row in self._rows() if row[-1] is True}:
             return update_with(self, extra_ops=[notify("This has changed, look again.")])
-        self.lines = kept
-        mark_dirty(self)
-        return update_with(self, extra_ops=[notify("hidden")])
-
-
-__all__ = ["Comments"]
+        if self.on_remove is None:
+            return notify("Not set up yet, so nothing was done.")
+        said = self.on_remove(key)
+        return update_with(self, extra_ops=[notify(said)] if said else [])

@@ -27,7 +27,7 @@ from ux_components.tree import Tree
 def demo() -> None:
     app = App.boot("Systems")
     app.add(
-        Chat, NotifyCenter, Tree, Skeleton, Consent, Theme, Stepper, Rating, Chips, InlineEdit
+        Chat(on_send=lambda text: None), NotifyCenter, Tree, Skeleton, Consent, Theme, Stepper, Rating, Chips, InlineEdit
     )
     with app.trust():
         print("chat", app.dispatch("chat.send", text="held"))

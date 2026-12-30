@@ -58,9 +58,10 @@ def test_login_logout_is_capped_like_other_sign_outs():
         ("stockbadge", "sell", "stock.adjust"),
         ("stockbadge", "restock", "stock.adjust"),
         ("signupform", "submit", "account.create"),
-        ("comments", "post", "comments.post"),
+        ("comments", "send", "comments.post"),
+        ("comments", "remove", "comments.moderate"),
+        ("coupon", "apply", "coupons.redeem"),
         ("chat", "send", "chat.send"),
-        ("chat", "peer_done", "chat.peer"),  # writes the shared room
     ],
 )
 def test_server_state_and_user_content_actions_are_gated(stem, fn, cap):
@@ -100,14 +101,3 @@ def test_kit_synonyms_are_gone():
     assert not hasattr(registry, "ALIASES")
     with pytest.raises(KeyError):
         registry.resolve("treeview")
-
-
-def test_command_does_not_import_overlay_chrome():
-    src = (COMP / "command.py").read_text(encoding="utf-8")
-    assert "from ux_components.overlay" not in src
-    assert "overlay_chrome" not in src
-    assert "def _chrome" not in src
-    overlay = (COMP / "overlay.py").read_text(encoding="utf-8")
-    doc = overlay.split('"""', 2)[1]
-    assert "Command take ids" not in doc
-    assert "does not import this" in doc

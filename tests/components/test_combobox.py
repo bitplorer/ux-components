@@ -1,0 +1,55 @@
+import re
+
+from tests.component_inputs import check_inputs
+from ux_components.combobox import Combobox
+from ux_compose import App
+
+
+def _open(app, component):
+    app.dispatch("combobox.show")
+
+
+def _nothing(app, component):
+    app.dispatch("combobox.show")
+    app.dispatch("combobox.search", q="zzz")
+
+
+def test_inputs():
+    panel = dict.fromkeys(("filter_label", "submit_label", "class_panel", "class_input", "class_items", "class_item"))
+    items = {"items": lambda x: {"items": (("one", x),)}, "value": lambda x: {"value": "one"}}
+    check_inputs(Combobox, **{**items, "items": lambda x: {"items": (("one", x),), "value": "one"}}, empty=None, **panel)
+    check_inputs(Combobox, _open, **items, empty=None)
+    check_inputs(Combobox, _nothing, items=None, value=None, class_items=None, class_item=None)
+
+
+def _app(**inputs):
+    app = App.boot("one", strict_caps=False)
+    app.add(Combobox(**inputs))
+    return app, app.behavior.get("combobox")
+
+
+def test_it_filters_and_keeps_the_choice():
+    got = []
+    app, box = _app(items=(("oak", "Oak"), ("wool", "Wool")), on_change=lambda key: got.append(key) or "Good")
+    app.dispatch("combobox.search", q="oak")  # closed
+    app.dispatch("combobox.show")
+    assert box.query == ""
+    app.dispatch("combobox.search", q="WOO")
+    page = box.__render__()
+    assert page.count('role="option"') == 1 and "Wool" in page
+    assert "Good" in str(app.dispatch("combobox.choose", key="wool"))
+    app.dispatch("combobox.choose", key="wool")
+    app.dispatch("combobox.choose", key="clay")
+    assert got == ["wool"] and not box.open
+    app.dispatch("combobox.show")
+    page = box.__render__()
+    assert page.count('role="option"') == 2 and page.count('aria-selected="true"') == 1
+
+
+def test_the_panel_names_the_button_that_closes_it():
+    app, box = _app()
+    app.dispatch("combobox.show")
+    page = box.__render__()
+    button = re.search(r'<button[^>]*id="combobox-trigger"[^>]*>', page)[0]
+    assert 'aria-expanded="true"' in button and 'aria-controls="combobox-panel"' in button
+    assert 'data-channel-popover="combobox-trigger"' in page

@@ -15,6 +15,18 @@ from ux_components.newsletter import Newsletter
 from ux_components.otp import Otp
 from ux_components.otpgate import OtpGate
 from ux_components.signupform import SignupForm
+from ux_compose import ValidationError
+
+
+class Shop(Coupon):
+    id = "coupon"
+
+    def __init__(self):
+        super().__init__(on_apply=self.refuse)
+
+    def refuse(self, code):
+        raise ValidationError("Not applied", fields={"code": "Unknown code"})
+
 
 # component, action, what the visitor types, {field: error}, what no answer may hold
 KITS = [
@@ -25,7 +37,7 @@ KITS = [
     (OtpGate, "otpgate.verify", {"code": "91827"}, {"code": "Checking codes is not set up yet."}, "91827"),
     (Newsletter, "newsletter.subscribe", {"email": "zz-typed"}, {"email": "Enter a valid email address."}, None),
     (SignupForm, "signup.submit", {"email": "zz-typed"}, {"email": "Enter a valid email"}, None),
-    (Coupon, "coupon.check", {"code": "zz-typed"}, {"code": "Unknown code"}, None),
+    (Shop, "coupon.apply", {"code": "zz-typed"}, {"code": "Unknown code"}, None),
 ]
 
 

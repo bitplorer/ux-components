@@ -97,7 +97,7 @@ def test_protected_actions_fail_closed_offline():
     with pytest.raises(Exception):
         app.dispatch("otpgate.verify")
     with pytest.raises(Exception):
-        app.dispatch("coupon.redeem")
+        app.dispatch("coupon.apply")
     # Stepper is the canonical components/ wizard; finish spends a Cap.
     with pytest.raises(Exception):
         app.dispatch("stepper.finish")
