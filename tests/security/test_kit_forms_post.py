@@ -45,7 +45,7 @@ _TYPED = "zz77typed@x.test"
 KIT = [
     (Chat, None, "text", "chat.send"),
     (Combobox, "combobox.show", "q", "combobox.search"),
-    (Command, "command.show", "q", "command.search"),
+    (Command, "command.show", "q", "command.take"),
     (FilterBar, None, "q", "filterbar.search"),
     (Login, None, "password", "login.login"),
     (Newsletter, None, "email", "newsletter.subscribe"),
@@ -55,7 +55,7 @@ KIT = [
 ]
 _IDS = [c[0].id for c in KIT]
 OTHERS = [Autosave(on_save=lambda text: None), Comments(on_send=lambda text, to: None), InlineEdit, SpinButton]
-LIVE = (Combobox, Command)  # these send while the visitor types, so Enter only sends it sooner
+LIVE = (Combobox,)  # it sends while the visitor types, so Enter only sends it sooner
 
 
 @pytest.fixture(scope="module")

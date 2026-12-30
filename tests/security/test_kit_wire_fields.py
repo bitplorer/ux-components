@@ -74,6 +74,7 @@ _KITS = (
 _KEEPS = {
     ("combobox", "search"): frozenset({"q"}),
     ("command", "search"): frozenset({"q"}),
+    ("command", "take"): frozenset({"q"}),
     ("tagsinput", "add"): frozenset({"tag"}),
     ("tagsinput", "set_field"): frozenset({"tag"}),
     ("searchbar", "search"): frozenset({"q"}),

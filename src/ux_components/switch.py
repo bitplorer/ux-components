@@ -8,7 +8,19 @@ from collections.abc import Callable, Mapping
 from inspect import isroutine
 from typing import Literal
 
-from ux_compose import Component, Content, MorphState, action, bind, button, div, label as label_, notify, span, update_with
+from ux_compose import (
+    Component,
+    Content,
+    MorphState,
+    action,
+    bind,
+    button,
+    div,
+    label as label_,
+    notify,
+    span,
+    update_with,
+)
 
 
 class Switch(Component):
@@ -53,10 +65,14 @@ class Switch(Component):
         disabled = self._disabled()
         return div(
             div(
-                label_(self.label, html_for=button_id, className=self.classes.get(
-                    "label",
-                    "cursor-pointer text-sm font-medium",
-                )),
+                label_(
+                    self.label,
+                    html_for=button_id,
+                    className=self.classes.get(
+                        "label",
+                        "cursor-pointer text-sm font-medium",
+                    ),
+                ),
                 div(hint, id=hint_id, className=self.classes.get("hint", "text-sm text-stone-600")) if hint else "",
             ),
             button(

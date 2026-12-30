@@ -43,10 +43,14 @@ class Breadcrumb(Component):
             li(span(text, className=self.classes.get("here", "px-2 font-medium"), aria_current="page"))
             if at == last
             else li(
-                a(text, href=address, className=self.classes.get(
-                    "link",
-                    "inline-flex min-h-11 items-center px-2 font-medium text-stone-600 hover:text-stone-900",
-                )),
+                a(
+                    text,
+                    href=address,
+                    className=self.classes.get(
+                        "link",
+                        "inline-flex min-h-11 items-center px-2 font-medium text-stone-600 hover:text-stone-900",
+                    ),
+                ),
                 span(self.separator, className=self.classes.get("separator", "text-stone-400"), aria_hidden="true"),
             )
             for at, (address, text) in enumerate(items)

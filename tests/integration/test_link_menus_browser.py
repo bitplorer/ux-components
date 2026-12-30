@@ -1,4 +1,4 @@
-"""NavMenu and UserMenu in a real browser: the popover of the browser opens and closes them."""
+"""NavMenu, UserMenu and Popover(hover=True) in a real browser: the popover of the browser opens and closes them."""
 import threading
 
 import pytest
@@ -8,10 +8,11 @@ from fastapi.responses import HTMLResponse
 from tests.chrome import Chrome, free_port, wait_for
 from tests.visitor_flow import boot
 from ux_components.navmenu import NavMenu
+from ux_components.popover import Popover
 from ux_components.usermenu import UserMenu
 from ux_compose import Component, div
 
-MENUS = [NavMenu(items=[("/live?next", "Next")]), UserMenu(items=[("/live?next", "Next")])]
+MENUS = [NavMenu(items=[("/live?next", "Next")]), UserMenu(items=[("/live?next", "Next")]), Popover(hover=True)]
 
 
 class Desk(Component):
@@ -51,6 +52,24 @@ def _click(chrome, selector):
     for kind in ("mousePressed", "mouseReleased"):
         event = {"type": kind, "x": x, "y": y, "button": "left", "clickCount": 1}
         chrome.call("Input.dispatchMouseEvent", event, chrome.session)
+
+
+def test_a_pointer_or_the_focus_on_the_button_opens_a_popover(browser):
+    chrome, url = browser
+    is_open = "document.querySelector('#popover-panel').matches(':popover-open')"
+    chrome.goto(url)
+    x, y = chrome.evaluate("(() => { const r = document.querySelector('#popover-trigger').getBoundingClientRect(); return [r.x + 5, r.y + 5]; })()")
+    chrome.call("Input.dispatchMouseEvent", {"type": "mouseMoved", "x": x, "y": y}, chrome.session)
+    wait_for(chrome, is_open)
+    chrome.call("Input.dispatchMouseEvent", {"type": "mouseMoved", "x": 700, "y": 500}, chrome.session)
+    wait_for(chrome, f"!{is_open}")
+
+    chrome.evaluate("document.querySelector('#usermenu button').focus()")
+    for kind in ("rawKeyDown", "keyUp"):
+        key = {"type": kind, "key": "Tab", "code": "Tab", "windowsVirtualKeyCode": 9}
+        chrome.call("Input.dispatchKeyEvent", key, chrome.session)
+    assert chrome.evaluate("document.activeElement.id") == "popover-trigger"
+    wait_for(chrome, is_open)
 
 
 @pytest.mark.parametrize("menu", ["navmenu", "usermenu"])

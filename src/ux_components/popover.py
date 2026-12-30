@@ -76,14 +76,16 @@ class Popover(Component):
                 h2(self.title, id=title_id, className=self.classes.get("title", "m-0 text-sm font-semibold")),
                 div(self.body, className=self.classes.get("body", "mt-1 text-sm leading-relaxed text-stone-500")),
                 id=panel_id,
-                className=f"{place} {self.classes.get(
+                className=self.classes.get(
                     "panel",
-                    "w-72 rounded-2xl border border-stone-200 bg-white p-4 text-stone-900 shadow-lg",
-                )}",
+                    f"{place} w-72 rounded-2xl border border-stone-200 bg-white p-4 text-stone-900 shadow-lg",
+                ),
                 role="dialog",
                 aria_labelledby=title_id,
                 **shown,
-            ) if self.open or self.hover else "",
+            )
+            if self.open or self.hover
+            else "",
             id=self.id,
             className=self.class_name,
             **self.attrs,
