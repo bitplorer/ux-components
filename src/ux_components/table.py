@@ -10,6 +10,7 @@ import re
 from collections.abc import Callable, Mapping, Sequence
 from typing import Literal
 
+from ux_components.parts import known_parts
 from ux_compose import (
     Component,
     Content,
@@ -40,6 +41,22 @@ def _in_order(cell: Content) -> list[tuple[int, str]]:
         (len(part.lstrip("0")), part.lstrip("0")) if at % 2 else (0, part.casefold()) for at, part in enumerate(parts)
     ]
 
+Part = Literal["table", "head", "row", "cell", "check", "button"]
+TABLE = "w-full min-w-[28rem] border-separate border-spacing-y-0.5 text-left"
+HEAD = (
+    "min-h-11 border-0 bg-transparent p-0 text-left text-xs font-semibold uppercase tracking-widest "
+    "text-stone-500 enabled:cursor-pointer enabled:hover:text-stone-900"
+)
+CHECK = (
+    "flex h-5 w-5 items-center justify-center rounded-md border border-stone-400 bg-white text-xs font-semibold "
+    "text-white group-aria-checked:border-stone-800 group-aria-checked:bg-stone-800"
+)
+BUTTON = (
+    "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border-0 bg-rose-800 px-5 "
+    "text-sm font-medium text-rose-50 hover:bg-rose-700 aria-disabled:cursor-default aria-disabled:bg-stone-200 "
+    "aria-disabled:text-stone-600"
+)
+
 
 class Table(Component):
     sort = MorphState("")
@@ -63,7 +80,7 @@ class Table(Component):
         *,
         id: str = "",
         class_name: str = "flex w-full flex-col gap-4 overflow-x-auto text-stone-900",
-        classes: Mapping[Literal["table", "head", "row", "cell", "check", "button"], str] | None = None,
+        classes: Mapping[Part, str] | None = None,
         attrs: Mapping[str, object] | None = None,
     ) -> None:
         """``columns``: (key, heading). ``rows``: (key, one cell for each column).
@@ -92,7 +109,7 @@ class Table(Component):
         self.archive_label = archive_label
         self.on_archive = on_archive
         self.class_name = class_name
-        self.classes = classes or {}
+        self.classes = known_parts(classes, Part)
         self.attrs = attrs or {}
 
     def _rows(self) -> Rows:
@@ -111,11 +128,7 @@ class Table(Component):
         return button(
             span(
                 "✓" if on else "",
-                className=self.classes.get(
-                    "check",
-                    "flex h-5 w-5 items-center justify-center rounded-md border border-stone-400 bg-white text-xs "
-                    "font-semibold text-white group-aria-checked:border-stone-800 group-aria-checked:bg-stone-800",
-                ),
+                className=self.classes.get("check", CHECK),
                 aria_hidden="true",
             ),
             type="button",
@@ -163,11 +176,7 @@ class Table(Component):
         every = bool(rows) and len(chosen) == len(rows)
         all_rows = self._check(every, self.select_all_label, bind(self.select_all, on=not every))
         cell = self.classes.get("cell", "px-1.5 py-2 text-sm font-normal tabular-nums")
-        head = self.classes.get(
-            "head",
-            "min-h-11 border-0 bg-transparent p-0 text-left text-xs font-semibold uppercase tracking-widest "
-            "text-stone-500 enabled:cursor-pointer enabled:hover:text-stone-900",
-        )
+        head = self.classes.get("head", HEAD)
         body = [self._row(key, cells, key in chosen, cell) for key, cells in rows]
         nothing = tr(td(self.empty, className=cell, colspan=str(len(self.columns) + bool(self.archive_label))))
         return div(
@@ -176,12 +185,7 @@ class Table(Component):
                 button(
                     self.archive_label,
                     type="button",
-                    className=self.classes.get(
-                        "button",
-                        "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
-                        "border-0 bg-rose-800 px-5 text-sm font-medium text-rose-50 hover:bg-rose-700 "
-                        "aria-disabled:cursor-default aria-disabled:bg-stone-200 aria-disabled:text-stone-600",
-                    ),
+                    className=self.classes.get("button", BUTTON),
                     # It stays, so that it keeps the focus after its own press.
                     aria_disabled=None if chosen else "true",
                     **(bind(self.archive, shown=str(sorted(chosen))) if chosen else {}),
@@ -198,10 +202,7 @@ class Table(Component):
                     )
                 ),
                 tbody(*(body or [nothing])),
-                className=self.classes.get(
-                    "table",
-                    "w-full min-w-[28rem] border-separate border-spacing-y-0.5 text-left",
-                ),
+                className=self.classes.get("table", TABLE),
                 aria_label=self.label,
             ),
             id=self.id,

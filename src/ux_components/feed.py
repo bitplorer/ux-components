@@ -8,6 +8,7 @@ When the last ones are shown the button is gone, and the first new title has the
 from collections.abc import Callable, Mapping, Sequence
 from typing import Literal
 
+from ux_components.parts import known_parts
 from ux_compose import (
     Component,
     Content,
@@ -25,6 +26,13 @@ from ux_compose import (
 )
 
 type Items = Sequence[tuple[Content, Content]]
+
+Part = Literal["list", "item", "title", "body", "button"]
+LIST = "m-0 flex w-full list-none flex-col gap-2 p-0"
+BUTTON = (
+    "min-h-11 cursor-pointer rounded-full border border-stone-200 bg-white px-5 text-sm font-medium "
+    "text-stone-900 hover:bg-stone-100"
+)
 
 
 class Feed(Component):
@@ -45,7 +53,7 @@ class Feed(Component):
         *,
         id: str = "",
         class_name: str = "flex w-full max-w-xl flex-col items-start gap-3 text-stone-900",
-        classes: Mapping[Literal["list", "item", "title", "body", "button"], str] | None = None,
+        classes: Mapping[Part, str] | None = None,
         attrs: Mapping[str, object] | None = None,
     ) -> None:
         """``items``: (title, text), or a function that gives them at each paint, for the visitor who asks.
@@ -62,7 +70,7 @@ class Feed(Component):
         self.empty = empty
         self.end = end
         self.class_name = class_name
-        self.classes = classes or {}
+        self.classes = known_parts(classes, Part)
         self.attrs = attrs or {}
 
     def _items(self) -> Items:
@@ -87,10 +95,7 @@ class Feed(Component):
                 *shown,
                 role="list",
                 aria_label=self.label,
-                className=self.classes.get(
-                    "list",
-                    "m-0 flex w-full list-none flex-col gap-2 p-0",
-                ),
+                className=self.classes.get("list", LIST),
             )
             if items
             else self.empty,
@@ -98,11 +103,7 @@ class Feed(Component):
                 self.more_label,
                 type="button",
                 id=f"{self.id}-more",
-                className=self.classes.get(
-                    "button",
-                    "min-h-11 cursor-pointer rounded-full border border-stone-200 bg-white px-5 text-sm "
-                    "font-medium text-stone-900 hover:bg-stone-100",
-                ),
+                className=self.classes.get("button", BUTTON),
                 **bind(self.show, count=self.count + self.step),
             )
             if len(items) > self.count
