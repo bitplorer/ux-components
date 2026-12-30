@@ -34,8 +34,12 @@ class Field(NamedTuple):
     secret, such as ``"cc-number"`` or ``"one-time-code"``, a refusal does not paint what was typed.
 
     ``choices``: (value, text) for a list to choose from, in place of ``type``. The browser shows the first one if none
-    is given, so begin with ``("", "Choose one")`` if the visitor has to choose. A request can have any value: the
-    form class checks it.
+    is given, so begin with ``("", "Choose one")`` if the visitor has to choose. A request can have any value, and
+    FormLayout does not see it: the form class of your action refuses it, with
+    ``StringValidator(in_choice=("s", "l"), message="Choose one.")``. If the choices differ between visitors, the
+    action checks it.
+
+    ``hint``: a text below the field, which a screen reader reads with it.
     """
 
     name: str

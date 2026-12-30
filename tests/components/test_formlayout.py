@@ -1,4 +1,5 @@
 import re
+from dataclasses import dataclass
 
 import pytest
 
@@ -6,6 +7,7 @@ from tests.component_inputs import check_inputs, page_of
 from tests.visitor_flow import boot, browser_post, send_form, visit, without_script
 from ux_components.formlayout import Field, FormLayout
 from ux_compose import Component, MorphState, ValidationError, action, div
+from ux_valio import StringValidator
 
 
 class Contact(Component):
@@ -71,6 +73,36 @@ def test_a_field_has_its_label_and_a_box_is_checked_only_when_it_is_true():
     page = page_of(FormLayout, fields=(Field("a", "A", "checkbox"), Field("b", "B", "checkbox")), values={"a": True, "b": False})
     assert page.count(" checked") == 1
     assert 'for="formlayout-field-a"' in page and 'id="formlayout-field-a"' in page
+
+
+@dataclass
+class Sized:
+    size: str = StringValidator(in_choice=("s", "l"), message="Choose one.")
+
+
+@pytest.mark.parametrize("sent", ["xl", ""])
+def test_the_form_class_refuses_what_is_no_choice_before_the_action_runs(sent):
+    got = []
+
+    class Shirt(Component):
+        id = "shirt"
+
+        def render(self):
+            fields = (Field("size", "Size", choices=(("", "Choose one"), ("s", "Small"), ("l", "Large"))),)
+            return div(FormLayout(fields, submit=self.order), id=self.id)
+
+        @action
+        def order(self, form: Sized):
+            got.append(form.size)
+
+    _app, asgi, _ = boot(Shirt)
+    ada, _ = visit(asgi)
+    refused = browser_post(asgi, ada, "shirt.order", typed={"size": sent})
+    html = refused.json()["ops"][0]["html"]
+    assert refused.status_code == 422 and got == []
+    assert re.search(r'<select[^>]*aria-invalid="true"', html) and re.search(r'role="alert"[^>]*>Choose one\.<', html)
+    browser_post(asgi, ada, "shirt.order", typed={"size": "l"})
+    assert got == ["l"]
 
 
 @pytest.mark.parametrize("type", ["text", "password", "textarea"])
