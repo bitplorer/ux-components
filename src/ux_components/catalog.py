@@ -272,15 +272,6 @@ CATALOG: dict[str, KitEntry] = {
         "css": False,
         "page": True,
     },
-    "alertdialog": {
-        "name": "AlertDialog",
-        "module": "ux_components.alertdialog",
-        "stem": "alertdialog",
-        "exports": ["AlertDialog"],
-        "description": "Interrupting confirm. role=alertdialog. Escape keeps; the backdrop does not dismiss. Confirm spends a Cap.",
-        "css": False,
-        "page": True,
-    },
     "formlayout": {
         "name": "FormLayout",
         "module": "ux_components.formlayout",
@@ -422,15 +413,6 @@ CATALOG: dict[str, KitEntry] = {
         "stem": "badge",
         "exports": ["Badge"],
         "description": "Named status chips. aria-pressed on the selected chip.",
-        "css": False,
-        "page": True,
-    },
-    "hovercard": {
-        "name": "HoverCard",
-        "module": "ux_components.hovercard",
-        "stem": "hovercard",
-        "exports": ["HoverCard"],
-        "description": "Non-modal preview dialog. Escape dismisses.",
         "css": False,
         "page": True,
     },
@@ -713,15 +695,6 @@ CATALOG: dict[str, KitEntry] = {
         "css": False,
         "page": True,
     },
-    "attachment": {
-        "name": "Attachment",
-        "module": "ux_components.attachment",
-        "stem": "attachment",
-        "exports": ["Attachment"],
-        "description": "File name chips on RefState. Label for ↔ id. Adding is public.",
-        "css": False,
-        "page": True,
-    },
     "scrollarea": {
         "name": "ScrollArea",
         "module": "ux_components.scrollarea",
@@ -743,8 +716,7 @@ CATALOG: dict[str, KitEntry] = {
 }
 
 
-# Example ports (spec §4): addable, not bound by the kit widget contract
-# (render(shell=, **slots), DEMO_FRAMING). These modules are canonical;
+# Example ports (spec §4): addable, and listed on their own. These modules are canonical;
 # examples/ imports them (spec §4).
 from ux_components._ports import PORTS  # noqa: E402
 

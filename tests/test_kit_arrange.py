@@ -1,4 +1,4 @@
-"""Kit widgets take their data as slots, and ``shell=False`` leaves the demo card out.
+"""Every kit widget renders without an input, and no module of the kit imports ux_channel.
 
 Isolation: this file never imports ux_channel.
 """
@@ -13,98 +13,9 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from tests.component_inputs import TODO
 from ux_compose import HAS_DOM
-from ux_compose.helpers import _serialize_tree
 from ux_components.catalog import CATALOG
 from ux_compose.cli.copy_component import copy_component
-from ux_components.hovercard import HoverCard
-
-# Atelier framing that must vanish at shell=False. Empty = no demo card copy
-# on the default render (runtime-only / brand-is-unit kits).
-DEMO_FRAMING: dict[str, tuple[str, ...]] = {
-    "accordion": ("Guide",),
-    "actionsheet": ("Action sheet", "Sheet · swipe down"),
-    "alert": ("No alerts",),
-    "alertdialog": ("Alert dialog", "Interrupt"),
-    "attachment": ("On the board",),
-    "avatar": ("Portrait",),
-    "banner": ("Banner hidden", "Notice"),
-    "bottomnav": ("The bar is a landmark",),
-    "breadcrumb": ("Walking back is public",),
-    "calendar": ("Date",),
-    "card": ("Piece",),
-    "carousel": (),
-    "chart": ("Winter cuts",),
-    "chat": ("Desk",),
-    "colorpicker": ("A named swatch",),
-    "combobox": ("Search the catalog",),
-    "command": ("Type to filter. Run is public presence.",),
-    "contextmenu": ("Hold or click",),
-    "countdown": ("Until",),
-    "cta": ("Invite",),
-    "datepicker": ("Pick a day",),
-    "descriptionlist": ("Facts",),
-    "diff": ("Revise",),
-    "dropdown": ("Material",),
-    "emptystate": ("Empty",),
-    "fab": ("A new thing",),
-    "featuregrid": ("How it is made",),
-    "feed": ("Activity",),
-    "fieldset": ("Finish",),
-    "fileupload": ("Attach a note",),
-    "filterbar": ("The winter list",),
-    "footer": (),
-    "formlayout": ("Write it down",),
-    "hero": ("Studio",),
-    "hovercard": ("Who made this", "Preview"),
-    "login": (),
-    "logocloud": ("Who we keep",),
-    "menubar": ("The bar",),
-    "mockup": ("On the table",),
-    "multiselect": ("Several names. Select-all is not a row click.",),
-    "navbar": (),
-    "navmenu": ("Go somewhere",),
-    "newsletter": ("Winter list", "No spam, ever."),
-    "otp": ("Enter the code",),
-    "pagination": ("The shelf",),
-    "plans": ("Choose a desk",),
-    "popover": ("A quiet note",),
-    "pricingsection": ("Desks",),
-    "progress": ("Work",),
-    "pullrefresh": ("Pull to refresh",),
-    "rating": ("Keep",),
-    "resizable": ("Two desks",),
-    "scrollarea": ("The long note",),
-    "searchbar": ("Find",),
-    "select": ("Grouped options. The value is a name.",),
-    "separator": ("A pause", "Above the fold"),
-    "sheet": ("Edge",),
-    "sidebar": (),
-    "skeleton": ("Loading the desk",),
-    "slider": (),
-    "spinbutton": ("Count",),
-    "stats": ("Counts live on RefState",),
-    "stepper": ("Flow",),
-    "switch": (),
-    "tabs": ("Workspace",),
-    "testimonials": ("What they keep",),
-    "themeswitch": ("Look",),
-    "timeline": ("What happened",),
-    "toast": ("Notices", "notify() is the Op"),
-    "togglegroup": ("Range",),
-    "toolbar": ("The strip",),
-    "tooltip": ("What this does",),
-    "tree": ("Rooms",),
-    "typeahead": ("Typeahead",),
-    "usermenu": ("Session",),
-}
-
-
-def _html(inst) -> str:
-    if HAS_DOM:
-        return inst.__render__(pretty=False)
-    return _serialize_tree(inst.render())
 
 
 @pytest.mark.skipif(not HAS_DOM, reason="ux-dom")
@@ -117,7 +28,7 @@ def test_catalog_zero_arg_still_renders():
         inst = cls()
         tree = inst.render()
         assert tree is not None, stem
-        html = _serialize_tree(tree)
+        html = str(tree)
         assert f'id="{cls.id}"' in html, stem
 
 
@@ -131,31 +42,6 @@ def test_add_fab_unchanged(app_folder: Path):
     assert "from ux_components import" not in text
     assert "ux_channel" not in text
     assert not (app_folder / "components" / "base.py").exists()
-
-
-def test_demo_framing_covers_catalog():
-    missing = set(CATALOG) & set(TODO) - set(DEMO_FRAMING)
-    assert not missing, f"DEMO_FRAMING missing stems: {sorted(missing)}"
-
-
-@pytest.mark.skipif(not HAS_DOM, reason="ux-dom")
-@pytest.mark.parametrize("stem", sorted(set(DEMO_FRAMING) & set(TODO)))
-def test_shell_false_omits_demo_framing(stem: str):
-    meta = CATALOG[stem]
-    mod = __import__(meta["module"], fromlist=[meta["name"]])
-    cls = getattr(mod, meta["name"])
-    html = _html(cls(shell=False))
-    assert f'id="{cls.id}"' in html, stem
-    for phrase in DEMO_FRAMING.get(stem, ()):
-        assert phrase not in html, f"{stem}: {phrase!r} leaked at shell=False"
-
-
-
-def test_hovercard_render_copy():
-    card = HoverCard(title="Oak", body="Waxed board.", trigger="Open oak", kind="Maker", shell=False)
-    assert "Open oak" in _html(card)
-    with pytest.raises(TypeError, match="unexpected slots"):
-        HoverCard().render(ghost=True)
 
 
 def test_kit_modules_never_import_ux_channel():

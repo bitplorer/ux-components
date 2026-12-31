@@ -1,73 +1,51 @@
-"""Planes — Side-by-side: mutating only RefState does not morph unless we mark_dirty.
+"""The two kinds of state, side by side: one shows at once, one is only remembered.
 
-Ported from the ``foundation`` example module (spec §4); this module is canonical and the example imports it.
+State: ``shown`` (MorphState) and ``kept`` (RefState), for each visitor. Caps: none.
+A11y: a group named ``label``. A screen reader says the new numbers.
 """
-from __future__ import annotations
 
-from ux_compose import (
-    Component,
-    MorphState,
-    RefState,
-    action,
-    update_with,
-    div,
-    h2,
-    p,
-    span,
-    header,
-)
+from collections.abc import Mapping
 
-from ux_compose.author import act, mark_dirty
+from ux_compose import Component, Content, MorphState, RefState, action, bind, button, div, p
+
 
 class Planes(Component):
-    """Side-by-side: mutating only RefState does not morph unless we mark_dirty."""
+    shown = MorphState(0)
+    kept = RefState(0)
 
-    id = "planes"
-    shown = MorphState("hello")
-    silent = RefState(0)
-    dirty = MorphState("idle")
-
-    def render(self):
-        kids = (
-            header(
-                p("MorphState dirties. RefState does not.", className="kicker"),
-                h2("Two planes", className="widget-title"),
-            ),
-            p(
-                span(f"shown · {self.shown}", className="chip"),
-                span(f"silent · {int(self.silent or 0)}", className="chip"),
-                className="chip-row",
-            ),
-            div(
-                act("planes.morph_only", "Change shown", kind="secondary"),
-                act("planes.ref_only", "Bump silent (no mark_dirty)", kind="ghost"),
-                act("planes.ref_and_mark_dirty", "Bump silent + mark_dirty", kind="primary"),
-                className="row-actions",
-            ),
-            p(
-                "Without mark_dirty, RefState memory changes but the patch "
-                "may still look like the previous render if you forget to morph.",
-                className="muted",
-            ),
+    def render(
+        self,
+        label: str = "Two kinds of state",
+        show_label: Content = "Change MorphState",
+        keep_label: Content = "Change RefState",
+        class_name: str = "",
+        attrs: Mapping[str, object] | None = None,
+    ):
+        """A change of a MorphState paints the component. A change of a RefState waits for the next paint."""
+        press = (
+            "min-h-11 cursor-pointer rounded-full border border-line bg-surface px-5 text-sm font-medium "
+            "text-ink hover:bg-soft"
         )
-        return div(*kids, id=self.id, className="widget")
+        return div(
+            p(f"MorphState: {self.shown}. RefState: {self.kept}.", className="tabular-nums", role="status"),
+            div(
+                button(show_label, type="button", className=press, **bind(self.show)),
+                button(keep_label, type="button", className=press, **bind(self.keep)),
+                className="flex flex-wrap gap-3",
+            ),
+            id=self.id,
+            className=class_name or "flex flex-col gap-4 text-ink",
+            role="group",
+            aria_label=label,
+            **(attrs or {}),
+        )
 
-    @action(caps=())
-    def morph_only(self):
-        self.shown = "hello" if self.shown == "there" else "there"
-        return update_with(self)
+    @action
+    def show(self):
+        """Each press counts."""
+        self.shown += 1
 
-    @action(caps=())
-    def ref_only(self):
-        self.silent = int(self.silent or 0) + 1
-        # Intentionally no mark_dirty — teaching: view will not change.
-        return update_with(self)
-
-    @action(caps=())
-    def ref_and_mark_dirty(self):
-        self.silent = int(self.silent or 0) + 1
-        mark_dirty(self)
-        return update_with(self)
-
-
-__all__ = ["Planes"]
+    @action
+    def keep(self):
+        """Each press counts."""
+        self.kept += 1

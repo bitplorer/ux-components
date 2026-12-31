@@ -1,8 +1,7 @@
-"""Forms — field errors, a form in steps, search/typeahead.
+"""Forms — sign-in, a form in steps, typeahead.
 
 A refused value is a ValidationError: the form shows it one time.
-Attempt counters are RefState.
-The submit that *creates* an account is Cap-protected; checking an email is not.
+Signing in and making an account need a Cap each.
 
 ``InSteps`` is a component of an app: a form in more than one step. Each step has a ux-valio form of its own, so
 it cannot be left while a field is wrong. The last step checks everything again, because a request can come without
@@ -29,8 +28,8 @@ from ux_compose import (
 from ux_valio import FormErrors, StringValidator, fill
 
 from ux_components.formlayout import Field, FormLayout
-from ux_components.search import Search
-from ux_components.signupform import SignupForm
+from ux_components.login import Login
+from ux_components.typeahead import Typeahead
 
 
 @dataclass
@@ -100,20 +99,19 @@ class InSteps(Component):
 
 def demo() -> None:
     app = App.boot("Forms")
-    app.add(SignupForm, InSteps, Search)
+    app.add(Login, InSteps, Typeahead)
     with app.trust():
         try:
-            app.dispatch("signup.submit", email="nope")
+            app.dispatch("login.login", email="nope", password="long enough 1")
         except ValidationError as exc:
             print("bad", exc.message, exc.fields)
-        print("ok", app.dispatch("signup.submit", email="you@atelier.test"))
     print("who", app.dispatch("insteps.who", name="Noor"))
     print("where", app.dispatch("insteps.where", city="Oslo"))
-    print("search", app.dispatch("search.type", q="oak"))
+    print("search", app.dispatch("typeahead.search", q="on"))
     strict = App.boot("Forms", strict_caps=True)
-    strict.add(SignupForm)
+    strict.add(Login)
     try:
-        strict.dispatch("signup.create_account")
+        strict.dispatch("login.login")
         print("UNEXPECTED")
     except Exception as exc:
         print("Cap Law:", type(exc).__name__)

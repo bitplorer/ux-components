@@ -27,7 +27,6 @@ P2_D = (
     "diff",
     "countdown",
     "mockup",
-    "attachment",
     "scrollarea",
     "feed",
 )
@@ -72,17 +71,6 @@ def test_p2_d_document_trees():
         html = _serialize_tree(tree)
         assert f'id="{cls.id}"' in html, stem
         assert "ux_channel" not in html
-
-
-def test_attachment_list_refstate():
-    app = _boot(_cls("attachment"), strict_caps=False)
-    html = _html(app, "attachment")
-    assert 'for="attachment-file"' in html or 'id="attachment-file"' in html
-    app.dispatch("attachment.add", name="sketch.png")
-    inst = app.behavior.get("attachment")
-    assert "sketch.png" in tuple(inst.files or ())
-    app.dispatch("attachment.remove", name="sketch.png")
-    assert "sketch.png" not in tuple(inst.files or ())
 
 
 def test_a11y_and_caps_p2_d():
