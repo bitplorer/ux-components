@@ -39,7 +39,7 @@ def demo() -> None:
     print("Level:", int(app.level), app.level.label)
     print("inc", app.dispatch("counter.inc"))
     print("on", app.dispatch("switch.turn", on=True))
-    print("morph", app.dispatch("planes.morph_only"))
+    print("morph", app.dispatch("planes.show"))
     strict = App.boot("Foundation", strict_caps=True)
     strict.add(Counter)
     try:
