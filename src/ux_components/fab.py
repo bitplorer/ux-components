@@ -48,7 +48,7 @@ class Fab(Component):
                 id=trigger_id,
                 className=(
                     "inline-flex h-14 w-14 cursor-pointer items-center justify-center rounded-full border-0 "
-                    "bg-accent text-lg text-on-accent shadow-lg aria-expanded:rotate-45"
+                    "bg-accent text-lg text-on-accent hover:bg-accent/90 shadow-lg aria-expanded:rotate-45"
                 ),
                 aria_label=label,
                 aria_haspopup="menu",

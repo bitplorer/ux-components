@@ -33,7 +33,7 @@ class EmptyState(Component):
             h2(
                 title,
                 id=title_id,
-                className="m-0 font-serif text-2xl font-semibold tracking-tight",
+                className="m-0 wrap-anywhere font-serif text-2xl font-semibold tracking-tight",
             ),
             div(body, className="max-w-sm text-sm leading-relaxed text-muted"),
             div(

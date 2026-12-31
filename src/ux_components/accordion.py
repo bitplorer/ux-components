@@ -48,7 +48,7 @@ class Accordion(Component):
                     aria_controls=body_id,
                     className=(
                         "group flex min-h-11 w-full cursor-pointer items-center justify-between gap-4 border-0 "
-                        "bg-transparent py-3 text-left font-serif text-lg font-medium tracking-tight text-inherit"
+                        "bg-transparent py-3 text-left wrap-anywhere font-serif text-lg font-medium tracking-tight text-inherit"
                     ),
                     **bind(self.show, key=key, on=not is_open),
                 ),

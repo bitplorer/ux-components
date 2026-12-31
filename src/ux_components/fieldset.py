@@ -4,7 +4,7 @@ State: ``value``, the key of the choice, for each visitor. Caps: none.
 A11y (APG Radio Group): a radio group named by its legend. The arrow keys move and choose.
 """
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 
 from ux_compose import Component, Content, MorphState, action, fieldset, legend, notify, update_with
 from ux_components.radios import radios
@@ -16,6 +16,7 @@ class Fieldset(Component):
     def render(
         self,
         items: Sequence[tuple[str, Content]] = (("one", "One"), ("two", "Two"), ("three", "Three")),
+        disabled: Collection[str] | Callable[[], Collection[str]] = (),
         label: Content = "Choose one",
         submit_label: Content = "Choose",
         on_change: Callable[[str], str | None] | None = None,
@@ -25,6 +26,8 @@ class Fieldset(Component):
         """``items``: (key, what is shown). ``Fieldset(value=...)``: the key each visitor starts with, ``""`` for none.
         ``submit_label``: the button that a browser without the script shows.
 
+        ``disabled``: keys that cannot be chosen now. A function gives them for the visitor who asks, at each paint and
+        each choice.
         ``on_change(key)`` runs before the choice is kept. It needs no Cap, and refuses with a ``ValidationError``.
         A text that it returns is shown as a notice.
         """
@@ -43,6 +46,7 @@ class Fieldset(Component):
                     "has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"
                 ),
                 submit_label,
+                self._disabled(),
             ),
             id=self.id,
             className=class_name
@@ -52,9 +56,12 @@ class Fieldset(Component):
             **(attrs or {}),
         )
 
+    def _disabled(self) -> Collection[str]:
+        return self.disabled() if callable(self.disabled) else self.disabled
+
     @action
     def choose(self, key: str = ""):
-        if key not in {known for known, _ in self.items} or key == self.value:
+        if key == self.value or key not in {known for known, _ in self.items} or key in self._disabled():
             return update_with(self)
         said = self.on_change(key) if self.on_change else None
         self.value = key

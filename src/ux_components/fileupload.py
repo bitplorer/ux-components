@@ -165,7 +165,7 @@ class FileUpload(Component):
                 id=f"{self.id}-submit",  # keeps the focus over the paint
                 className=(
                     "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border-0 "
-                    "bg-accent px-5 text-sm font-medium text-on-accent"
+                    "bg-accent px-5 text-sm font-medium text-on-accent hover:bg-accent/90"
                 ),
                 **bind(self.upload),
             ),

@@ -58,8 +58,7 @@ class Autosave(Component):
                     name="text",
                     id=field,
                     className=(
-                        "min-h-24 w-full rounded-2xl border border-edge bg-surface px-4 py-3 text-sm "
-                        "aria-[invalid=true]:border-danger"
+                        "min-h-24 w-full rounded-2xl border border-edge bg-surface px-4 py-3 text-sm"
                     ),
                     data_channel_on="input delay:800",
                     **bind(self.save),

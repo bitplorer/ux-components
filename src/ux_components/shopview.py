@@ -52,7 +52,7 @@ class ShopView(Component):
         title, *shown = self._detail(names[self.value]) if self.value in names else self._list(names)
         title_id = f"{self.id}-title"
         return section(
-            h2(title, id=title_id, className="m-0 font-serif text-2xl font-semibold tracking-tight"),
+            h2(title, id=title_id, className="m-0 wrap-anywhere font-serif text-2xl font-semibold tracking-tight"),
             *shown,
             id=self.id,
             className=class_name or "flex w-full min-w-0 flex-col items-start gap-4 text-ink",
