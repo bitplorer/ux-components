@@ -1,8 +1,8 @@
 """Signs a visitor in for the whole app, or makes an account first.
 
-State: ``joining``, if this visitor sees the form for a new account. A password is kept nowhere: the action gets it and
+State: ``joining``, if this visitor sees the form for a new account. ``asked``, if he has asked for a link to one. A password is kept nowhere: the action gets it and
 drops it. The browser keeps what is typed when the other form comes.
-Caps: ``auth.login`` on ``login``, ``auth.signup`` on ``signup``, ``auth.logout`` on ``logout``.
+Caps: ``auth.login`` on ``login``, ``auth.signup`` on ``signup`` and ``ask``, ``auth.logout`` on ``logout``.
 A11y: each field has its label. What is refused is said at its field, and "Show" says if the password can be read.
 """
 
@@ -20,6 +20,7 @@ from ux_compose import (
     button,
     current_user,
     div,
+    focus,
     h2,
     input_,
     label as label_,
@@ -39,6 +40,11 @@ class Entering:
     password: str = StringValidator(min_length=1, max_length=256, message="Enter your password.")
 
 
+@dataclass
+class Asking:
+    email: str = EmailValidator()
+
+
 @dataclass(repr=False)  # a log must not show the password
 class Joining:
     name: str = StringValidator(pattern=r"\s*\S", max_length=200, message="Enter your name, at most 200 characters.")
@@ -50,6 +56,7 @@ class Joining:
 
 class Login(Component):
     joining = MorphState(False)
+    asked = MorphState(False)
 
     def render(
         self,
@@ -61,11 +68,13 @@ class Login(Component):
         reveal_label: Content = "Show",
         submit_label: Content = "Sign in",
         signup_label: Content = "Create an account",
+        sent: Content = "Look in your mail: a link to go on is on its way, if this address can have an account.",
         signed_in: Content | Callable[[], Content] = "You are signed in",
         sign_out_label: Content = "Sign out",
         after: str = "",
         on_login: Callable[[str, str], str | int | None] | None = None,
         on_signup: Callable[[str, str, str], str | int | None] | None = None,
+        on_signup_email: Callable[[str], object] | None = None,
         class_name: str = "",
         attrs: Mapping[str, object] | None = None,
     ):
@@ -75,6 +84,11 @@ class Login(Component):
         is no form for a new account. ``email`` comes in small letters. To refuse with a reason, raise
         ``ValidationError("...", fields={"email": "..."})``. The app limits the tries. They need the Caps
         ``auth.login`` and ``auth.signup``.
+
+        ``on_signup_email(email)`` in place of ``on_signup``: the form asks only for the address, and the app sends a link
+        to it. Nobody is signed in by that, as anybody can type the address of somebody else. The page then shows
+        ``sent``, the same for each address, and drops what the function returns. So do not refuse an address because it
+        has an account: that would tell who has one.
 
         ``after``: the address to load after that, ``""`` for this page again. Whoever is signed in sees
         ``signed_in``, or what this function returns for ``current_user()``, and a button to sign out.
@@ -138,17 +152,23 @@ class Login(Component):
         )
 
     def _signed_out(self):
-        new = self.joining and self.on_signup is not None
-        does = bind(self.signup) if new else bind(self.login)
+        by_link = self.on_signup_email is not None
+        can_join = by_link or self.on_signup is not None
+        new = self.joining and can_join
+        does = bind(self.login) if not new else bind(self.ask) if by_link else bind(self.signup)
         return (
             h2(
                 self.signup_title if new else self.title,
                 className="m-0 font-serif text-2xl font-semibold tracking-tight",
             ),
-            post_form(
-                self._field("name", self.name_label, "text", "name") if new else "",
+            p(self.sent, id=f"{self.id}-sent", tabindex="-1", className="m-0 text-sm leading-relaxed")
+            if new and by_link and self.asked
+            else post_form(
+                self._field("name", self.name_label, "text", "name") if new and not by_link else "",
                 self._field("email", self.email_label, "email", "email"),
-                self._field("password", self.password_label, "password", "new-password" if new else "current-password"),
+                self._field("password", self.password_label, "password", "new-password" if new else "current-password")
+                if not (new and by_link)
+                else "",
                 button(
                     self.signup_label if new else self.submit_label,
                     type="submit",
@@ -172,13 +192,14 @@ class Login(Component):
                 ),
                 **bind(self.show, signup=not new),
             )
-            if self.on_signup
+            if can_join
             else "",
         )
 
     @action
     def show(self, signup: bool = False):
         self.joining = signup
+        self.asked = False
         return update_with(self)
 
     @action(caps=("auth.login",))
@@ -198,6 +219,16 @@ class Login(Component):
         if user is None:
             raise ValidationError("That did not work. No account was made.")
         return sign_in(user, to=self.after)
+
+    @action(caps=("auth.signup",))
+    def ask(self, form: Asking):
+        if self.on_signup_email is None:
+            raise ValidationError("New accounts are not set up yet.")
+        if self.asked:
+            return update_with(self)
+        self.on_signup_email(form.email)
+        self.joining = self.asked = True
+        return update_with(self, extra_ops=[focus(f"{self.id}-sent")])
 
     @action(caps=("auth.logout",))
     def logout(self):

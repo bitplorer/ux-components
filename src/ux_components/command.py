@@ -7,6 +7,7 @@ commands, a listbox, and the arrow keys move between them.
 """
 
 from collections.abc import Callable, Mapping, Sequence
+from typing import Any
 
 from ux_components.overlay import overlay
 from ux_compose import (
@@ -44,7 +45,7 @@ class Command(Component):
         submit_label: Content = "Run the first one",
         close_label: Content = "Close",
         empty: Content = "Nothing found",
-        on_run: Callable[[str], str | None] | None = None,
+        on_run: Callable[[str], Any] | None = None,
         class_name: str = "",
         attrs: Mapping[str, object] | None = None,
     ):
@@ -56,6 +57,11 @@ class Command(Component):
         function, only what it gives this visitor at that moment. It refuses with a ``ValidationError``. A text that
         it returns is shown as a notice. Enter runs the first hit at once, perhaps before the visitor has seen it, so a
         command that deletes or pays opens a ``Dialog`` that asks.
+
+        A command that changes another component returns the update of that one: ``return basket.ask()``, or, if the
+        action there returns nothing, ``counter.add()`` and then ``return update_with(counter)``. Called like this, the
+        action does not check its Cap. So give a command only for what each visitor of ``items`` may do.
+        ``return sign_out()`` works too.
         """
         return div(
             button(
@@ -193,4 +199,6 @@ class Command(Component):
             return notify("Not set up yet, so nothing was done.")
         said = self.on_run(key)
         self.open = False
-        return notify(said) if said else None
+        if isinstance(said, str):
+            said = notify(said) if said else None
+        return update_with(self, extra_ops=said if isinstance(said, list) else [said])
