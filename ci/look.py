@@ -4,7 +4,7 @@
                                         # its first button), and the same of the first page of the gallery, "desk"
 
 It builds ``apps/gallery`` with the pinned Tailwind that ``uxcompose`` downloads and checks, and opens its pages in
-Chrome. A page that does not open ends it with an error. Without a NAME: the components that the pull request changes.
+Chrome. A page that does not open, or has a class without CSS, ends it with an error. Without a NAME: the components that the pull request changes.
 """
 from __future__ import annotations
 
@@ -94,7 +94,10 @@ def main(out: Path, *names: str) -> None:
                     chrome.evaluate("document.querySelector('body button').click()")
                     time.sleep(1)  # the answer and the motion
                     picture(chrome, out / f"{name}-click.png")
-                print(f"look: {name}, classes without CSS: {chrome.evaluate(NO_CSS)}", flush=True)
+                missing = chrome.evaluate(NO_CSS)
+                print(f"look: {name}, classes without CSS: {missing}", flush=True)
+                if missing != "none":
+                    broken.append(f"{name}: classes without CSS: {missing}")
             except RuntimeError as error:
                 broken.append(f"{name}: {error}")
     finally:
@@ -103,7 +106,7 @@ def main(out: Path, *names: str) -> None:
         server.terminate()
         server.wait(timeout=20)
     if broken:
-        raise SystemExit("no picture of\n" + "\n".join(broken))
+        raise SystemExit("look: broken\n" + "\n".join(broken))
 
 
 if __name__ == "__main__":
