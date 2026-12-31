@@ -48,10 +48,35 @@ uxcompose add --list
 
 Your app then needs ux-compose only, so `requirements.txt` does not name ux-components.
 
-To see them all, clone this repository and run
-`uxcompose serve dev apps.atelier_studio.server:app`.
+To see them all, in light and dark, clone this repository and run `uxcompose serve dev` in `apps/gallery`.
+
+## Colors, light and dark
+
+The components name their colors, such as `bg-surface` and `text-ink`. Each name has a light and a dark color, all in
+[`theme.css`](src/ux_components/theme.css). `uxcompose build` and `serve dev` take that file along. To set your own, write it in `assets/css/input.css`:
+
+```css
+@theme {
+  --color-accent: light-dark(#1d4ed8, #93c5fd);     /* the main button, what is chosen: light, dark */
+  --color-on-accent: light-dark(#ffffff, #0b1220);  /* the text on it */
+}
+```
+
+The file also shows when a button or field is disabled, pressed, waits for the answer or has a wrong value, also in what your app writes itself.
+CSS of your app that stands in no `@layer` wins over that.
+
+A page is dark where its `color-scheme` says so. Without one it stays light. These lines follow the device, and what the visitor chose with
+`ThemeSwitch` or `set_theme`:
+
+```css
+:root { color-scheme: light dark; }
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+```
 
 ## Browsers
+
+`light-dark()` needs Chrome and Edge 123, Safari 17.5 or Firefox 120.
 
 A menu of links, such as the one of `Navbar` on a phone, is the browser's own popover: Chrome and Edge 114, Safari 17, Firefox 125.
 It stands at its button from Chrome and Edge 129, Safari 26 and Firefox 147. Before that it stands in the middle of the window.

@@ -60,14 +60,14 @@ class SearchBar(Component):
                     value=self.query,
                     placeholder=placeholder,
                     maxlength=200,
-                    className="min-h-11 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm",
+                    className="min-h-11 w-full rounded-2xl border border-edge bg-surface px-4 text-sm",
                 ),
                 button(
                     submit_label,
                     type="submit",
                     className=(
                         "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border-0 "
-                        "bg-stone-800 px-5 text-sm font-medium text-stone-50"
+                        "bg-accent px-5 text-sm font-medium text-on-accent hover:bg-accent/90"
                     ),
                     **bind(self.search),
                 ),
@@ -82,23 +82,22 @@ class SearchBar(Component):
                     id=f"{self.id}-clear",
                     aria_disabled=None if self.query else "true",
                     className=(
-                        "min-h-11 cursor-pointer rounded-full border-0 bg-transparent px-3 font-medium text-inherit "
-                        "aria-disabled:cursor-default aria-disabled:opacity-50"
+                        "min-h-11 cursor-pointer rounded-full border-0 bg-transparent px-3 font-medium text-inherit"
                     ),
                     **(bind(self.clear) if self.query else {}),
                 )
                 if clear_label
                 else "",
-                className="flex min-h-11 items-center justify-between gap-3 text-sm text-stone-600",
+                className="flex min-h-11 items-center justify-between gap-3 text-sm text-muted",
             ),
             ul(
-                *(li(item, className="rounded-xl bg-stone-50 px-3 py-2 text-sm") for item in found),
+                *(li(item, className="rounded-xl bg-soft px-3 py-2 text-sm") for item in found),
                 className="m-0 flex list-none flex-col gap-1 p-0",
             )
             if found
             else p(empty),
             id=self.id,
-            className=class_name or "flex w-full max-w-xl flex-col gap-4 text-stone-900",
+            className=class_name or "flex w-full max-w-xl flex-col gap-4 text-ink",
             **(attrs or {}),
         )
 

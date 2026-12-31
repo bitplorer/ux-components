@@ -24,7 +24,7 @@ class Shortcuts(Component):
                 dt(
                     keys,
                     className=(
-                        "min-w-11 rounded-lg border border-stone-300 bg-stone-50 px-2 py-1 "
+                        "min-w-11 rounded-lg border border-line bg-surface px-2 py-1 "
                         "text-center font-mono text-xs"
                     ),
                 ),
@@ -38,8 +38,8 @@ class Shortcuts(Component):
                 trigger,
                 type="button",
                 className=(
-                    "min-h-11 cursor-pointer rounded-full border border-stone-200 bg-white px-5 text-sm font-medium "
-                    "text-stone-900 hover:bg-stone-100"
+                    "min-h-11 cursor-pointer rounded-full border border-line bg-surface px-5 text-sm font-medium "
+                    "text-ink hover:bg-soft"
                 ),
                 popovertarget=panel_id,
             ),
@@ -51,10 +51,10 @@ class Shortcuts(Component):
                     "m-auto w-72 max-w-[calc(100vw-2rem)] flex-col [position-anchor:auto] "
                     "[position-area:bottom_span-right] supports-[position-area:bottom]:inset-auto "
                     "supports-[position-area:bottom]:m-0 supports-[position-area:bottom]:mt-1.5 gap-1 rounded-2xl "
-                    "border border-stone-200 bg-white p-3 text-sm text-stone-900 shadow-lg open:flex"
+                    "border border-line bg-surface p-3 text-sm text-ink shadow-lg open:flex"
                 ),
             ),
             id=self.id,
-            className=class_name or "w-fit text-stone-900",
+            className=class_name or "w-fit text-ink",
             **(attrs or {}),
         )

@@ -30,7 +30,7 @@ class Counter(Component):
         """
         round_button = (
             "inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full "
-            "border border-stone-200 bg-white px-4 text-sm font-medium text-stone-900 hover:bg-stone-100"
+            "border border-line bg-surface px-4 text-sm font-medium text-ink hover:bg-soft"
         )
         return div(
             button(
@@ -57,7 +57,7 @@ class Counter(Component):
             if reset_label
             else "",
             id=self.id,
-            className=class_name or "flex items-center gap-3 text-stone-900",
+            className=class_name or "flex items-center gap-3 text-ink",
             role="group",
             aria_label=label,
             **(attrs or {}),

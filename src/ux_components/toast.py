@@ -9,7 +9,7 @@ A11y: a live region, so a screen reader says a new message. It does not take the
 from collections.abc import Mapping, Sequence
 from typing import Literal
 
-from ux_compose import Component, MorphState, action, bind, button, li, span, ul, update_with
+from ux_compose import Component, MorphState, action, bind, button, li, rise, scene, span, ul, update_with
 
 
 class Toast(Component):
@@ -33,9 +33,9 @@ class Toast(Component):
         """
         item = "flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm shadow-sm"
         colours = {
-            "success": "border-emerald-100 bg-emerald-50 text-emerald-800",
-            "info": "border-sky-200 bg-sky-50 text-sky-900",
-            "error": "border-rose-200 bg-rose-50 text-rose-900",
+            "success": "border-success/30 bg-surface text-success",
+            "info": "border-info/30 bg-surface text-info",
+            "error": "border-danger/30 bg-surface text-danger",
         }
         return ul(
             *[
@@ -46,7 +46,7 @@ class Toast(Component):
                         type="button",
                         className=(
                             "min-h-11 min-w-11 cursor-pointer rounded-full border-0 bg-transparent text-sm "
-                            "font-medium text-inherit hover:bg-black/5"
+                            "font-medium text-inherit hover:bg-soft"
                         ),
                         **bind(self.dismiss, id=number),
                     ),
@@ -75,8 +75,10 @@ class Toast(Component):
         if not message:
             return update_with(self)
         items = [*self._rows(), [str(self.count), message[:200], kind]]
+        new = f"#{self.id}-{self.count}"
         self.items = items[max(0, len(items) - self.max_items) :]
         self.count += 1
+        return update_with(self, scene(f"{self.id}-new").reduced("skip").enter(new, rise.enter(ms=180)) if self.items else None)
 
     @action
     def dismiss(self, id: str = ""):

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import os
 import secrets
+from pathlib import Path
 
 import pytest
 
@@ -43,3 +44,14 @@ def _clear_compose_live_channel():
         yield
     finally:
         register_live_channel(None)
+
+
+@pytest.fixture
+def app_folder(tmp_path: Path) -> Path:
+    """What ``uxcompose add`` needs of an app."""
+    (tmp_path / "app.py").write_text("# app\n", encoding="utf-8")
+    (tmp_path / "routes").mkdir()
+    css = tmp_path / "assets" / "css"
+    css.mkdir(parents=True)
+    (css / "input.css").write_text('@import "tailwindcss";\n', encoding="utf-8")
+    return tmp_path

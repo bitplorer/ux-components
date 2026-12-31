@@ -65,8 +65,8 @@ class Feed(Component):
                 type="button",
                 id=f"{self.id}-more",
                 className=(
-                    "min-h-11 cursor-pointer rounded-full border border-stone-200 bg-white px-5 text-sm font-medium "
-                    "text-stone-900 hover:bg-stone-100"
+                    "min-h-11 cursor-pointer rounded-full border border-line bg-surface px-5 text-sm font-medium "
+                    "text-ink hover:bg-soft"
                 ),
                 **bind(self.show, count=seen + step),
             )
@@ -75,7 +75,7 @@ class Feed(Component):
             if items
             else "",
             id=self.id,
-            className=class_name or "flex w-full max-w-xl flex-col items-start gap-3 text-stone-900",
+            className=class_name or "flex w-full max-w-xl flex-col items-start gap-3 text-ink",
             **(attrs or {}),
         )
 
@@ -90,9 +90,9 @@ class Feed(Component):
         return li(
             article(
                 h3(title, id=title_id, tabindex="-1", className="m-0 text-sm font-semibold"),
-                div(body, className="text-sm leading-relaxed text-stone-600"),
+                div(body, className="text-sm leading-relaxed text-muted"),
                 aria_labelledby=title_id,
-                className="rounded-2xl bg-stone-50 px-4 py-3",
+                className="rounded-2xl bg-soft px-4 py-3",
             )
         )
 

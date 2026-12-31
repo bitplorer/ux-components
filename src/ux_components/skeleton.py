@@ -29,7 +29,7 @@ class Skeleton(Component):
             shown = (
                 div(
                     *(
-                        div(className=f"{'h-3 rounded-full bg-stone-200'} {width}")
+                        div(className=f"{'h-3 rounded-full bg-line'} {width}")
                         for width in ("w-2/3", "w-full", "w-5/6")
                     ),
                     aria_hidden="true",
@@ -39,8 +39,8 @@ class Skeleton(Component):
                     load_label,
                     type="button",
                     className=(
-                        "min-h-11 cursor-pointer rounded-full border border-stone-200 bg-white px-5 text-sm "
-                        "font-medium text-stone-900 hover:bg-stone-100"
+                        "min-h-11 cursor-pointer rounded-full border border-line bg-surface px-5 text-sm "
+                        "font-medium text-ink hover:bg-soft"
                     ),
                     **bind(self.load),
                 ),
@@ -50,7 +50,7 @@ class Skeleton(Component):
         return div(
             *shown,
             id=self.id,
-            className=class_name or "flex w-full max-w-xl flex-col items-start gap-4 text-stone-900",
+            className=class_name or "flex w-full max-w-xl flex-col items-start gap-4 text-ink",
             role="region",
             aria_label=label,
             **(attrs or {}),

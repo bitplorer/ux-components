@@ -33,7 +33,7 @@ class Navbar(Component):
                 type="button",
                 className=(
                     "inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full border "
-                    "border-stone-200 bg-white px-4 text-sm sm:hidden"
+                    "border-line bg-surface px-4 text-sm sm:hidden"
                 ),
                 popovertarget=menu_id,
             ),
@@ -41,8 +41,8 @@ class Navbar(Component):
                 *self._links(),
                 id=menu_id,
                 className=(
-                    "m-auto w-64 max-w-[calc(100vw-2rem)] flex-col gap-1 rounded-2xl border border-stone-200 "
-                    "bg-white p-2 text-stone-900 shadow-lg open:flex sm:hidden [position-anchor:auto] "
+                    "m-auto w-64 max-w-[calc(100vw-2rem)] flex-col gap-1 rounded-2xl border border-line "
+                    "bg-surface p-2 text-ink shadow-lg open:flex sm:hidden [position-anchor:auto] "
                     "[position-area:bottom_span-left] supports-[position-area:bottom]:m-0 "
                     "supports-[position-area:bottom]:mt-1.5"
                 ),
@@ -51,8 +51,8 @@ class Navbar(Component):
             id=self.id,
             className=class_name
             or (
-                "flex w-full items-center justify-between gap-3 border-b border-stone-200 bg-white px-4 py-3 "
-                "text-stone-900"
+                "flex w-full items-center justify-between gap-3 border-b border-line bg-surface px-4 py-3 "
+                "text-ink"
             ),
             aria_label=label,
             **(attrs or {}),
@@ -64,9 +64,9 @@ class Navbar(Component):
                 shown,
                 href=href,
                 className=(
-                    "inline-flex min-h-11 items-center rounded-full px-3 text-sm text-stone-600 no-underline "
-                    "hover:bg-stone-100 aria-[current=page]:bg-stone-900 aria-[current=page]:font-medium "
-                    "aria-[current=page]:text-stone-50"
+                    "inline-flex min-h-11 items-center rounded-full px-3 text-sm text-muted no-underline "
+                    "hover:bg-soft aria-[current=page]:bg-accent aria-[current=page]:font-medium "
+                    "aria-[current=page]:text-on-accent"
                 ),
                 aria_current="page" if href == self.value else None,
             )

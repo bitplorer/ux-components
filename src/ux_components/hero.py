@@ -28,14 +28,14 @@ class Hero(Component):
         title_id = f"{self.id}-title"
         return section(
             h1(title, id=title_id, className="m-0 max-w-lg font-serif text-4xl font-semibold tracking-tight"),
-            div(body, className="max-w-md text-sm leading-relaxed text-stone-300"),
+            div(body, className="max-w-md text-sm leading-relaxed text-muted"),
             div(
                 a(
                     link[1],
                     href=link[0],
                     className=(
-                        "inline-flex min-h-11 items-center justify-center rounded-full bg-stone-50 px-5 text-sm "
-                        "font-medium text-stone-900 hover:bg-white"
+                        "inline-flex min-h-11 items-center justify-center rounded-full bg-accent px-5 text-sm "
+                        "font-medium text-on-accent hover:bg-accent/90"
                     ),
                 )
                 if link
@@ -44,7 +44,7 @@ class Hero(Component):
                 className="mt-1 flex flex-wrap items-center gap-3",
             ),
             id=self.id,
-            className=class_name or "flex w-full flex-col gap-4 rounded-3xl bg-stone-900 px-8 py-12 text-stone-50",
+            className=class_name or "flex w-full flex-col gap-4 rounded-3xl bg-surface px-8 py-12 text-ink scheme-dark",
             aria_labelledby=title_id,
             **(attrs or {}),
         )

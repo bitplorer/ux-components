@@ -69,10 +69,8 @@ def test_product_b_caps():
 
 
 @pytest.mark.skipif(not HAS_DOM, reason="ux-dom")
-def test_copy_product_b(tmp_path: Path):
-    (tmp_path / "app.py").write_text("# app\n", encoding="utf-8")
-    (tmp_path / "routes").mkdir()
+def test_copy_product_b(app_folder: Path):
     for stem in PRODUCT_B:
-        written = copy_component(stem, root=tmp_path)
+        written = copy_component(stem, root=app_folder)
         ast.parse(written["py"].read_text(encoding="utf-8"))
         assert "ux_channel" not in written["py"].read_text(encoding="utf-8")

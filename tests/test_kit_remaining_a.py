@@ -173,11 +173,9 @@ def test_kit_capped_actions_fail_closed_at_runtime():
 
 
 @pytest.mark.skipif(not HAS_DOM, reason="ux-dom")
-def test_copy_presence_a_stems(tmp_path: Path):
-    (tmp_path / "app.py").write_text("# app\n", encoding="utf-8")
-    (tmp_path / "routes").mkdir()
+def test_copy_presence_a_stems(app_folder: Path):
     for stem in CHROME_A:
-        written = copy_component(stem, root=tmp_path)
+        written = copy_component(stem, root=app_folder)
         assert written["py"].is_file(), stem
         ast.parse(written["py"].read_text(encoding="utf-8"))
         assert "from ux_components import" not in written["py"].read_text(encoding="utf-8")

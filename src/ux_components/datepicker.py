@@ -61,7 +61,7 @@ class DatePicker(Component):
         return div(
             label_(label, html_for=trigger_id, id=label_id, className="text-sm font-medium"),
             button(
-                day_name(chosen, months) if chosen else span(placeholder, className="text-stone-600"),
+                day_name(chosen, months) if chosen else span(placeholder, className="text-muted"),
                 type="button",
                 id=trigger_id,
                 aria_labelledby=f"{label_id} {trigger_id}",
@@ -69,14 +69,14 @@ class DatePicker(Component):
                 aria_expanded="true" if self.open else "false",
                 aria_controls=f"{self.id}-panel" if self.open else None,
                 className=(
-                    "flex min-h-11 w-full cursor-pointer items-center rounded-2xl border border-stone-400 bg-white "
-                    "px-4 text-left text-sm text-inherit aria-expanded:border-stone-800"
+                    "flex min-h-11 w-full cursor-pointer items-center rounded-2xl border border-edge bg-surface "
+                    "px-4 text-left text-sm text-inherit aria-expanded:border-accent"
                 ),
                 **bind(self.show, on=not self.open),
             ),
             self._panel() if self.open else "",
             id=self.id,
-            className=class_name or "relative flex max-w-80 flex-col gap-2 text-stone-900",
+            className=class_name or "relative flex max-w-80 flex-col gap-2 text-ink",
             **(attrs or {}),
         )
 
@@ -92,8 +92,8 @@ class DatePicker(Component):
                         shown,
                         type="button",
                         className=(
-                            "min-h-11 cursor-pointer rounded-full border border-stone-200 bg-white px-4 text-sm "
-                            "text-inherit enabled:hover:bg-stone-100 disabled:cursor-default disabled:text-stone-400"
+                            "min-h-11 cursor-pointer rounded-full border border-line bg-surface px-4 text-sm "
+                            "text-inherit enabled:hover:bg-soft"
                         ),
                         **(bind(self.choose, day=day.isoformat()) if self._can(day) else {"disabled": True}),
                     )
@@ -121,14 +121,13 @@ class DatePicker(Component):
                 "min-w-0 flex-1 text-center font-serif text-xl font-semibold tracking-tight",
                 (
                     "inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border "
-                    "border-stone-200 bg-white text-inherit hover:bg-stone-100 disabled:cursor-default "
-                    "disabled:opacity-40"
+                    "border-line bg-surface text-inherit hover:bg-soft"
                 ),
-                "py-2 text-center text-xs font-medium text-stone-500",
+                "py-2 text-center text-xs font-medium text-muted",
                 (
                     "min-h-11 w-full cursor-pointer rounded-xl border-0 bg-transparent text-sm text-inherit "
-                    "enabled:hover:bg-stone-100 aria-pressed:bg-stone-800 aria-pressed:font-medium "
-                    "aria-pressed:text-stone-50 disabled:cursor-default disabled:text-stone-400 disabled:line-through"
+                    "enabled:hover:bg-soft aria-pressed:bg-accent aria-pressed:font-medium "
+                    "aria-pressed:text-on-accent disabled:line-through"
                 ),
                 self.available,
             ),
@@ -138,7 +137,7 @@ class DatePicker(Component):
             data_channel_popover=f"{self.id}-trigger",
             className=(
                 "absolute left-0 right-0 top-[calc(100%+0.35rem)] z-30 flex flex-col gap-2 rounded-2xl border "
-                "border-stone-200 bg-white p-3 shadow-lg"
+                "border-line bg-surface p-3 shadow-lg"
             ),
         )
 

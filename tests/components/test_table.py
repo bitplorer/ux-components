@@ -1,3 +1,4 @@
+import re
 from datetime import date
 from decimal import Decimal
 
@@ -101,3 +102,10 @@ def test_an_empty_cell_shows_nothing_and_comes_after_the_others(way):
 def test_a_row_with_too_few_cells_is_named():
     with pytest.raises(ValueError, match="table: the row 'b' has 1 cells for 2 columns"):
         page_of(Table, rows=[("a", ("A", 1)), ("b", ("B",))], sort="amount")
+
+
+def test_the_part_that_scrolls_sideways_has_a_name_and_the_focus():
+    page = page_of(Table, label="Orders")
+    assert re.search(r'<div[^>]*role="region"[^>]*>', page)[0].count('aria-label="Orders"') == 1
+    assert re.search(r'<div[^>]*role="region"[^>]*>', page)[0].count('tabindex="0"') == 1
+    assert page.count('id="orders--scroll"') + page.count('id="table--scroll"') == 1

@@ -20,6 +20,7 @@ from ux_compose import (
     p,
     post_form,
     select,
+    span,
     textarea,
 )
 
@@ -39,6 +40,11 @@ class Field(NamedTuple):
     action checks it.
 
     ``hint``: a text below the field, which a screen reader reads with it.
+
+    ``required``: a star at the label, and a screen reader says it. Your form class refuses an empty value, with
+    ``StringValidator(required=True)``: with the script the form is sent without one.
+    ``disabled``: the visitor cannot change it, and the browser does not send it. A request can still have it, so your
+    action uses no value for a field that it shows as disabled.
     """
 
     name: str
@@ -47,6 +53,8 @@ class Field(NamedTuple):
     autocomplete: str | None = None
     choices: Sequence[tuple[str, str]] = ()
     hint: Content = ""
+    required: bool = False
+    disabled: bool = False
 
 
 class FormLayout(Component):
@@ -78,17 +86,16 @@ class FormLayout(Component):
                     type="submit",
                     className=(
                         "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border-0 "
-                        "bg-stone-800 px-5 text-sm font-medium text-stone-50 disabled:cursor-default "
-                        "disabled:bg-stone-200 disabled:text-stone-600"
+                        "bg-accent px-5 text-sm font-medium text-on-accent hover:bg-accent/90"
                     ),
                     **does,
                 ),
                 className=(
-                    "flex flex-col gap-4 [&_[role=alert]]:m-0 [&_[role=alert]]:text-xs [&_[role=alert]]:text-rose-700"
+                    "flex flex-col gap-4 [&_[role=alert]]:m-0 [&_[role=alert]]:text-xs [&_[role=alert]]:text-danger"
                 ),
             ),
             id=self.id,
-            className=class_name or "w-full max-w-xl text-stone-900",
+            className=class_name or "w-full max-w-xl text-ink",
             **(attrs or {}),
         )
 
@@ -96,11 +103,18 @@ class FormLayout(Component):
         value, type = (self.values or {}).get(field.name), field.type.lower()  # as HTML reads it
         shown = "" if value is None else str(value)
         id, hint_id = f"{self.id}-field-{field.name}", f"{self.id}-hint-{field.name}"
-        hint = p(field.hint, id=hint_id, className="m-0 basis-full text-xs text-stone-600") if field.hint else ""
-        said = label_(field.label, className="text-sm font-medium", html_for=id)
-        same = {"name": field.name, "id": id, "aria_describedby": hint_id if field.hint else None}
+        hint = p(field.hint, id=hint_id, className="m-0 basis-full text-xs text-muted") if field.hint else ""
+        star = span(" *", aria_hidden="true") if field.required else ""
+        said = label_(field.label, star, className="text-sm font-medium", html_for=id)
+        same = {
+            "name": field.name,
+            "id": id,
+            "aria_describedby": hint_id if field.hint else None,
+            "required": field.required,
+            "disabled": field.disabled,
+        }
         if type == "checkbox" and not field.choices:
-            box = input_(type=type, checked=bool(value), className="h-5 w-5 accent-stone-800", **same)
+            box = input_(type=type, checked=bool(value), className="h-5 w-5 accent-accent", **same)
             return div(
                 box,
                 said,
@@ -113,8 +127,7 @@ class FormLayout(Component):
         same |= {
             "autocomplete": field.autocomplete,
             "className": (
-                "min-h-11 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-2 text-sm "
-                "aria-[invalid=true]:border-rose-300"
+                "min-h-11 w-full rounded-2xl border border-edge bg-surface px-4 py-2 text-sm"
             ),
         }
         if field.choices:

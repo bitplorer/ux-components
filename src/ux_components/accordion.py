@@ -26,7 +26,7 @@ class Accordion(Component):
         return div(
             *(self._item(*item) for item in items),
             id=self.id,
-            className=class_name or "flex w-full flex-col text-stone-900",
+            className=class_name or "flex w-full flex-col text-ink",
             **(attrs or {}),
         )
 
@@ -39,7 +39,7 @@ class Accordion(Component):
                     heading,
                     span(
                         "▾",
-                        className="text-stone-500 transition-transform group-aria-expanded:rotate-180",
+                        className="text-muted transition-transform group-aria-expanded:rotate-180",
                         aria_hidden="true",
                     ),
                     type="button",
@@ -48,7 +48,7 @@ class Accordion(Component):
                     aria_controls=body_id,
                     className=(
                         "group flex min-h-11 w-full cursor-pointer items-center justify-between gap-4 border-0 "
-                        "bg-transparent py-3 text-left font-serif text-lg font-medium tracking-tight text-inherit"
+                        "bg-transparent py-3 text-left wrap-anywhere font-serif text-lg font-medium tracking-tight text-inherit"
                     ),
                     **bind(self.show, key=key, on=not is_open),
                 ),
@@ -60,9 +60,9 @@ class Accordion(Component):
                 role="region",
                 aria_labelledby=heading_id,
                 hidden=not is_open,
-                className="pb-4 text-sm leading-relaxed text-stone-600",
+                className="pb-4 text-sm leading-relaxed text-muted",
             ),
-            className="border-t border-stone-200 first:border-t-0",
+            className="border-t border-line first:border-t-0",
         )
 
     @action

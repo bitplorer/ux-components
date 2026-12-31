@@ -47,8 +47,8 @@ class Rating(Component):
                 self.value,
                 (
                     "inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full text-lg "
-                    "text-stone-900 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 "
-                    "has-focus-visible:outline-stone-900"
+                    "text-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 "
+                    "has-focus-visible:outline-ink"
                 ),
                 submit_label,
             ),

@@ -31,7 +31,7 @@ class Toolbar(Component):
         for name, buttons in items:
             if parts:
                 parts.append(
-                    span("", className="mx-1 h-6 w-px bg-stone-300", role="separator", aria_orientation="vertical")
+                    span("", className="mx-1 h-6 w-px bg-line", role="separator", aria_orientation="vertical")
                 )
             parts.append(
                 div(
@@ -41,7 +41,7 @@ class Toolbar(Component):
                             type="button",
                             className=(
                                 "inline-flex min-h-11 cursor-pointer items-center rounded-xl border-0 bg-transparent "
-                                "px-3 text-sm font-medium text-stone-700 hover:bg-white"
+                                "px-3 text-sm font-medium text-muted hover:bg-surface"
                             ),
                             **bind(self.run, key=key),
                         )
@@ -55,7 +55,7 @@ class Toolbar(Component):
         return div(
             *parts,
             id=self.id,
-            className=class_name or "flex flex-wrap items-center gap-1 rounded-2xl bg-stone-100 p-1 text-stone-900",
+            className=class_name or "flex flex-wrap items-center gap-1 rounded-2xl bg-soft p-1 text-ink",
             role="toolbar",
             aria_label=label,
             data_channel_keys=True,

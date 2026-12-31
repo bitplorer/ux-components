@@ -67,8 +67,7 @@ class Typeahead(Component):
                     maxlength=200,
                     autocomplete="off",
                     className=(
-                        "min-h-11 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm "
-                        "aria-[invalid=true]:border-rose-300"
+                        "min-h-11 w-full rounded-2xl border border-edge bg-surface px-4 text-sm"
                     ),
                     data_channel_on="input delay:300",
                     **bind(self.search),
@@ -82,7 +81,7 @@ class Typeahead(Component):
                 className="flex flex-col gap-2",
                 role="search",
             ),
-            p(f"{results_label}: {len(found)}", role="status", className="m-0 text-xs text-stone-500"),
+            p(f"{results_label}: {len(found)}", role="status", className="m-0 text-xs text-muted"),
             ul(
                 *(
                     li(
@@ -91,8 +90,8 @@ class Typeahead(Component):
                             type="button",
                             className=(
                                 "flex min-h-11 w-full cursor-pointer items-center rounded-xl border-0 bg-transparent "
-                                "px-3 text-left text-sm text-inherit hover:bg-stone-100 "
-                                f"{'ring-1 ring-inset ring-stone-400' if item == first else ''}"
+                                "px-3 text-left text-sm text-inherit hover:bg-soft "
+                                f"{'ring-1 ring-inset ring-ink' if item == first else ''}"
                             ),
                             **bind(self.choose, key=item),
                         )
@@ -104,7 +103,7 @@ class Typeahead(Component):
             if found
             else "",
             id=self.id,
-            className=class_name or "flex w-full max-w-xl flex-col gap-2 text-stone-900",
+            className=class_name or "flex w-full max-w-xl flex-col gap-2 text-ink",
             **(attrs or {}),
         )
 

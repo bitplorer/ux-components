@@ -27,15 +27,15 @@ class Cta(Component):
         """
         title_id = f"{self.id}-title"
         return section(
-            h2(title, id=title_id, className="m-0 font-serif text-2xl font-semibold tracking-tight"),
-            div(body, className="text-sm leading-relaxed text-stone-600"),
+            h2(title, id=title_id, className="m-0 wrap-anywhere font-serif text-2xl font-semibold tracking-tight"),
+            div(body, className="text-sm leading-relaxed text-muted"),
             div(
                 a(
                     link[1],
                     href=link[0],
                     className=(
-                        "inline-flex min-h-11 items-center justify-center rounded-full bg-stone-800 px-5 text-sm "
-                        "font-medium text-stone-50 hover:bg-stone-700"
+                        "inline-flex min-h-11 items-center justify-center rounded-full bg-accent px-5 text-sm "
+                        "font-medium text-on-accent hover:bg-accent/90"
                     ),
                 )
                 if link
@@ -46,7 +46,7 @@ class Cta(Component):
             id=self.id,
             className=class_name
             or (
-                "flex w-full flex-col items-start gap-3 rounded-3xl border border-stone-200 bg-white p-8 text-stone-900"
+                "flex w-full flex-col items-start gap-3 rounded-3xl border border-line bg-surface p-8 text-ink"
             ),
             aria_labelledby=title_id,
             **(attrs or {}),

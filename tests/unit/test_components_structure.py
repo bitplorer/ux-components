@@ -57,19 +57,17 @@ def test_widgets_use_build_heading_not_inline_preface():
     assert offenders == []
 
 
-def test_add_copies_from_components_without_kit_imports(tmp_path):
+def test_add_copies_from_components_without_kit_imports(app_folder):
     from ux_compose.cli.copy_component import copy_component
 
-    (tmp_path / "app.py").write_text("", encoding="utf-8")
-    (tmp_path / "routes").mkdir()
-    written = copy_component("tabs", root=tmp_path)
+    written = copy_component("tabs", root=app_folder)
     text = written["py"].read_text(encoding="utf-8")
     import re
 
     assert not re.search(r"ux_compose\.kit", text)
 
 
-def test_add_copy_imports_match_canonical_component(tmp_path):
+def test_add_copy_imports_match_canonical_component(app_folder):
     """components/ is canonical (Q13): the copy imports exactly what the
     canonical component imports, and never the removed
     kit/ package or kit_construct.
@@ -78,9 +76,7 @@ def test_add_copy_imports_match_canonical_component(tmp_path):
 
     from ux_compose.cli.copy_component import copy_component
 
-    (tmp_path / "app.py").write_text("", encoding="utf-8")
-    (tmp_path / "routes").mkdir()
-    text = copy_component("tabs", root=tmp_path)["py"].read_text(encoding="utf-8")
+    text = copy_component("tabs", root=app_folder)["py"].read_text(encoding="utf-8")
     canonical = (SRC / "tabs.py").read_text(encoding="utf-8")
 
     def imports(src):
@@ -91,14 +87,12 @@ def test_add_copy_imports_match_canonical_component(tmp_path):
     assert "kit_construct" not in text
 
 
-def test_a_copied_toast_page_says_how_its_message_is_signed(tmp_path):
+def test_a_copied_toast_page_says_how_its_message_is_signed(app_folder):
     """``uxcompose add toast --page`` adds this text for ``toast`` alone."""
     from ux_components.catalog import CATALOG
     from ux_compose.cli.copy_component import copy_component
 
-    (tmp_path / "app.py").write_text("", encoding="utf-8")
-    (tmp_path / "routes").mkdir()
-    written = copy_component("toast", root=tmp_path, as_page=True)
+    written = copy_component("toast", root=app_folder, as_page=True)
     page = written["page"].read_text(encoding="utf-8")
     assert "from components.toast import Toast as ToastCard" in page
     assert "data-channel-args" in page

@@ -42,8 +42,7 @@ class Dropdown(Component):
                 role="option",
                 className=(
                     "flex min-h-11 cursor-pointer items-center justify-between rounded-xl border-0 bg-transparent "
-                    "px-3.5 text-left text-sm text-inherit hover:bg-stone-100 aria-selected:bg-stone-100 "
-                    "aria-disabled:cursor-default aria-disabled:opacity-50"
+                    "px-3.5 text-left text-sm text-inherit hover:bg-soft aria-selected:bg-soft"
                 ),
                 aria_selected="true" if key == self.value else "false",
                 aria_disabled="true" if key in disabled else None,
@@ -56,16 +55,15 @@ class Dropdown(Component):
                 span(dict(items).get(self.value, label)),
                 span(
                     "▾",
-                    className="inline-block text-stone-400 transition-transform group-aria-expanded:rotate-180",
+                    className="inline-block text-muted transition-transform group-aria-expanded:rotate-180",
                     aria_hidden="true",
                 ),
                 type="button",
                 id=trigger_id,
                 className=(
                     "group flex min-h-11 w-full cursor-pointer items-center justify-between gap-4 rounded-2xl "
-                    "border border-stone-200 bg-stone-50 px-4 text-sm text-inherit focus-visible:outline-none "
-                    "focus-visible:ring-2 focus-visible:ring-stone-900/15 "
-                    "aria-expanded:border-stone-400 aria-expanded:bg-white"
+                    "border border-edge bg-surface px-4 text-sm text-inherit "
+                    "aria-expanded:border-accent"
                 ),
                 aria_expanded="true" if self.open else "false",
                 aria_haspopup="listbox",
@@ -77,7 +75,7 @@ class Dropdown(Component):
                 id=menu_id,
                 className=(
                     "absolute left-0 right-0 top-[calc(100%+0.35rem)] z-30 flex "
-                    "flex-col rounded-2xl border border-stone-200 bg-white p-1.5 shadow-lg"
+                    "flex-col rounded-2xl border border-line bg-surface p-1.5 shadow-lg"
                 ),
                 role="listbox",
                 data_channel_keys=True,
@@ -87,7 +85,7 @@ class Dropdown(Component):
             if self.open
             else "",
             id=self.id,
-            className=class_name or "relative z-20 w-full max-w-72 text-stone-900",
+            className=class_name or "relative z-20 w-full max-w-72 text-ink",
             **(attrs or {}),
         )
 

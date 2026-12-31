@@ -43,7 +43,7 @@ class Tabs(Component):
                 aria_controls=f"{self.id}-p-{key}",
                 className=(
                     "min-h-11 flex-1 cursor-pointer whitespace-nowrap rounded-full border-0 bg-transparent px-4 "
-                    "text-sm font-medium text-stone-600 aria-selected:bg-white aria-selected:text-stone-900 "
+                    "text-sm font-medium text-muted aria-selected:bg-surface aria-selected:text-ink "
                     "aria-selected:shadow-sm"
                 ),
                 **bind(self.select, key=key),
@@ -57,21 +57,21 @@ class Tabs(Component):
                 role="tabpanel",
                 aria_labelledby=f"{self.id}-tab-{key}",
                 hidden=key != chosen,
-                className="rounded-2xl bg-stone-50 px-5 py-5 text-sm leading-relaxed",
+                className="rounded-2xl bg-soft px-5 py-5 text-sm leading-relaxed",
             )
             for key, _, panel in items
         ]
         return div(
             div(
                 *tabs,
-                className="flex min-w-0 gap-1 overflow-x-auto rounded-full bg-stone-100 p-1",
+                className="flex min-w-0 gap-1 overflow-x-auto rounded-full bg-soft p-1",
                 role="tablist",
                 aria_label=label,
                 data_channel_keys=True,
             ),
             *panels,
             id=self.id,
-            className=class_name or "flex w-full min-w-0 flex-col gap-4 text-stone-900",
+            className=class_name or "flex w-full min-w-0 flex-col gap-4 text-ink",
             **(attrs or {}),
         )
 

@@ -24,17 +24,17 @@ class CopyClip(Component):
         """
         text = text() if callable(text) else text
         return div(
-            span(text, className="min-w-0 select-all break-all rounded-xl bg-stone-100 px-3 py-2 font-mono text-sm"),
+            span(text, className="min-w-0 select-all break-all rounded-xl bg-soft px-3 py-2 font-mono text-sm"),
             button(
                 copy_label,
                 type="button",
                 className=(
-                    "min-h-11 shrink-0 cursor-pointer rounded-full border border-stone-200 bg-white px-5 text-sm "
-                    "font-medium text-stone-900 hover:bg-stone-100"
+                    "min-h-11 max-w-full shrink-0 cursor-pointer rounded-full border border-line bg-surface px-5 text-sm "
+                    "font-medium text-ink hover:bg-soft"
                 ),
                 data_channel_copy=text,
             ),
             id=self.id,
-            className=class_name or "flex w-fit max-w-full items-center gap-3 text-stone-900",
+            className=class_name or "flex w-fit max-w-full flex-wrap items-center gap-3 text-ink",
             **(attrs or {}),
         )

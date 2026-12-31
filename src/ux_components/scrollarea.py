@@ -26,8 +26,8 @@ class ScrollArea(Component):
                 shown,
                 href=f"#{self.id}-{key}",
                 className=(
-                    "inline-flex min-h-11 items-center rounded-full bg-stone-100 px-4 text-sm text-inherit "
-                    "no-underline hover:bg-stone-200"
+                    "inline-flex min-h-11 items-center rounded-full bg-soft px-4 text-sm text-inherit "
+                    "no-underline hover:bg-line"
                 ),
             )
             for key, shown, _ in items
@@ -38,7 +38,7 @@ class ScrollArea(Component):
             div(
                 *parts,
                 className=(
-                    "max-h-48 overflow-y-auto rounded-2xl border border-stone-200 bg-stone-50 p-4 text-sm "
+                    "max-h-48 overflow-y-auto rounded-2xl border border-line bg-surface p-4 text-sm "
                     "leading-relaxed motion-safe:scroll-smooth"
                 ),
                 role="region",
@@ -46,6 +46,6 @@ class ScrollArea(Component):
                 tabindex="0",
             ),
             id=self.id,
-            className=class_name or "flex w-full min-w-0 flex-col gap-3 text-stone-900",
+            className=class_name or "flex w-full min-w-0 flex-col gap-3 text-ink",
             **(attrs or {}),
         )

@@ -57,11 +57,11 @@ class TagsInput(Component):
                 button(
                     "×",
                     type="button",
-                    className="min-h-0 cursor-pointer border-0 bg-transparent p-0 text-stone-500",
+                    className="size-8 cursor-pointer border-0 bg-transparent p-0 text-muted hover:text-ink",
                     aria_label=f"{remove_label} {name}",
                     **bind(self.remove, tag=name),
                 ),
-                className="inline-flex min-h-8 items-center gap-1 rounded-full bg-stone-100 px-3 text-xs font-medium",
+                className="inline-flex min-h-8 items-center rounded-full bg-soft ps-3 text-xs font-medium",
             )
             for name in self.items
         ]
@@ -76,7 +76,7 @@ class TagsInput(Component):
                     value=self.draft,
                     placeholder=placeholder,
                     maxlength=LONGEST,
-                    className="min-h-11 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm",
+                    className="min-h-11 w-full rounded-2xl border border-edge bg-surface px-4 text-sm",
                     **bind(self.set_field),
                 ),
                 button(
@@ -84,14 +84,14 @@ class TagsInput(Component):
                     type="submit",
                     className=(
                         "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
-                        "border-0 bg-stone-800 px-5 text-sm font-medium text-stone-50"
+                        "border-0 bg-accent px-5 text-sm font-medium text-on-accent hover:bg-accent/90"
                     ),
                     **bind(self.add),
                 ),
                 className="flex flex-col gap-2",
             ),
             id=self.id,
-            className=class_name or "flex w-full max-w-xl flex-col gap-4 text-stone-900",
+            className=class_name or "flex w-full max-w-xl flex-col gap-4 text-ink",
             **(attrs or {}),
         )
 

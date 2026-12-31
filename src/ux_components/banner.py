@@ -32,13 +32,14 @@ class Banner(Component):
             div(
                 h2(title, id=title_id, className="m-0 font-serif text-xl font-semibold tracking-tight"),
                 div(body, className="text-sm leading-relaxed"),
+                className="min-w-0 flex-1 basis-24",
             ),
             button(
                 dismiss_label,
                 type="button",
                 className=(
-                    "min-h-11 shrink-0 cursor-pointer rounded-full border-0 bg-transparent px-3 text-sm font-medium "
-                    "text-inherit hover:bg-sky-100"
+                    "min-h-11 max-w-full shrink-0 cursor-pointer rounded-full border-0 bg-transparent px-3 text-sm font-medium "
+                    "text-inherit hover:bg-info/20"
                 ),
                 **bind(self.dismiss),
             )
@@ -47,8 +48,8 @@ class Banner(Component):
             id=self.id,
             className=class_name
             or (
-                "flex w-full items-start justify-between gap-4 rounded-3xl border border-sky-200 bg-sky-50 px-6 py-5 "
-                "text-sky-950"
+                "flex w-full flex-wrap items-start justify-between gap-4 rounded-3xl border border-info/30 bg-info/10 px-6 py-5 "
+                "text-ink"
             ),
             role="region",
             aria_labelledby=title_id,

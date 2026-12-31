@@ -58,8 +58,7 @@ class Autosave(Component):
                     name="text",
                     id=field,
                     className=(
-                        "min-h-24 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 text-sm "
-                        "aria-[invalid=true]:border-rose-300"
+                        "min-h-24 w-full rounded-2xl border border-edge bg-surface px-4 py-3 text-sm"
                     ),
                     data_channel_on="input delay:800",
                     **bind(self.save),
@@ -71,16 +70,16 @@ class Autosave(Component):
                     **bind(self.save),
                 ),
                 className=(
-                    "flex flex-col gap-2 [&_[role=alert]]:m-0 [&_[role=alert]]:text-xs [&_[role=alert]]:text-rose-700"
+                    "flex flex-col gap-2 [&_[role=alert]]:m-0 [&_[role=alert]]:text-xs [&_[role=alert]]:text-danger"
                 ),
             ),
             p(
                 saved_label if self.saved else "",
                 role="status",
-                className="m-0 min-h-5 text-xs text-stone-500 group-has-[[role=alert]]:hidden",
+                className="m-0 min-h-5 text-xs text-muted group-has-[[role=alert]]:hidden",
             ),
             id=self.id,
-            className=class_name or "group w-full max-w-xl text-stone-900",
+            className=class_name or "group w-full max-w-xl text-ink",
             **(attrs or {}),
         )
 
