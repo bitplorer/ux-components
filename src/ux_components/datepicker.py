@@ -50,7 +50,7 @@ class DatePicker(Component):
         ``weekdays``: from Monday to Sunday. ``shortcuts``: (text, day) for days that are chosen often, such as
         ``("Tomorrow", ...)``. Give a function for these: it runs at each paint, and tomorrow is another day then.
 
-        ``available(day)``: whether this day can be chosen, such as ``lambda day: day.weekday() < 5``. It runs for each
+        ``available(day)``: ``True`` if this day can be chosen, such as ``lambda day: day.weekday() < 5``. It runs for each
         day of the month at each paint, and once more at the choice, so let it look into data that is at hand.
 
         ``on_change(day)`` runs at a choice, which needs no Cap, and gets only a day that is ``available``. It refuses
@@ -81,7 +81,7 @@ class DatePicker(Component):
         )
 
     def _can(self, day: date) -> bool:
-        return self.available is None or self.available(day)
+        return self.available is None or self.available(day) is True
 
     def _shortcuts(self):
         shortcuts = self.shortcuts() if callable(self.shortcuts) else self.shortcuts
