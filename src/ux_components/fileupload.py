@@ -18,6 +18,7 @@ from ux_compose import (
     action,
     bind,
     button,
+    current_user,
     div,
     focus,
     input_,
@@ -46,6 +47,7 @@ class FileUpload(Component):
         max_files: int = 5,
         max_items: int | None = None,
         full: Content = "No more files can be added",
+        closed: Content = "Sign in to add files",
         submit_label: Content = "Upload",
         progress_label: str = "Upload",
         cancel_label: Content = "Cancel",
@@ -53,6 +55,7 @@ class FileUpload(Component):
         remove_all_label: Content = "Remove all",
         count_label: str = "Files",
         empty: Content = "Nothing here yet",
+        can_upload: Callable[[], bool] | None = None,
         on_upload: Callable[[list[UploadFile]], str | None] | None = None,
         on_remove: Callable[[str], str | None] | None = None,
         on_remove_all: Callable[[tuple[str, ...]], str | None] | None = None,
@@ -63,8 +66,12 @@ class FileUpload(Component):
         for each file, ``max_files`` for one upload. The browser checks these before it sends, and the server again.
         They are made once, when the component is added to the app. Say them in ``hint``.
 
+        ``can_upload()``: may this visitor send files? Only ``True`` counts. Without it, who is signed in may. Everybody
+        else reads ``closed`` and has no field, and the server refuses their files before it reads them. For everybody
+        write ``can_upload=lambda: True``, and limit in the app how much one visitor can send.
+
         ``on_upload(files)`` keeps a copy, under a name of its own and never ``file.filename``: the files are gone after
-        it. It needs no Cap, so it checks who sends. The ending is only what the visitor says, so it checks what is in a
+        it. The ending is only what the visitor says, so it checks what is in a
         file. It refuses with ``ValidationError("...", fields={"files": "..."})``, and then no file may be kept. A text
         that it returns is shown as a notice. Without the script of Channel there is no bar, and all files of one upload
         have to fit ``max_request_bytes``.
@@ -102,7 +109,9 @@ class FileUpload(Component):
         ]
         left = None if max_items is None else max_items - len(files)
         return div(
-            p(full, id=f"{self.id}-full", tabindex="-1", className="m-0")  # takes the focus from the button that was here
+            p(closed, className="m-0")
+            if not self._may_upload()
+            else p(full, id=f"{self.id}-full", tabindex="-1", className="m-0")  # takes the focus from the button that was here
             if left is not None and left < 1
             else self._form(quiet, several=max_files > 1 and left != 1),
             div(
@@ -122,6 +131,9 @@ class FileUpload(Component):
             className=class_name or "flex w-full flex-col gap-4 text-ink",
             **(attrs or {}),
         )
+
+    def _may_upload(self) -> bool:
+        return current_user() is not None if self.can_upload is None else self.can_upload() is True
 
     def _files(self):
         return self.items() if callable(self.items) else self.items
@@ -179,6 +191,8 @@ class FileUpload(Component):
     )
     def upload(self, files: list[UploadFile]):
         """Each press counts."""
+        if not self._may_upload():
+            raise ValidationError("You cannot add files here.")
         if not files:
             raise ValidationError("Not sent", fields={"files": "Choose a file."})
         if self.on_upload is None:

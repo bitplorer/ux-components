@@ -8,6 +8,7 @@ import ux_components
 from ux_components.alert import Alert
 from ux_components.command import Command
 from ux_components.dialog import Dialog
+from ux_components.fileupload import FileUpload
 from ux_components.stats import Stats
 from ux_components.switch import Switch
 from ux_components.table import Table
@@ -30,7 +31,7 @@ def _component(name: str) -> Component:
 
 
 NAMES = sorted(path.stem for path in Path(ux_components.__file__).parent.glob("*.py") if path.stem not in NO_COMPONENT | OLD)
-SHOWN = {name: _component(name) for name in NAMES}
+SHOWN = {name: _component(name) for name in NAMES} | {"fileupload": FileUpload(can_upload=lambda: True)}  # nobody signs in here
 
 theme = ThemeSwitch(id="theme")
 find = Command(

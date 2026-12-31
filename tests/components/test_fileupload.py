@@ -5,22 +5,29 @@ import pytest
 from starlette.testclient import TestClient
 
 from tests.component_inputs import check_inputs, page_of
-from tests.visitor_flow import ORIGIN, Forms, boot, page_controls, visit, without_script
+from tests.visitor_flow import ORIGIN, Forms, boot, browser_post, next_cookie, page_controls, visit, without_script
 from ux_components.fileupload import FileUpload
-from ux_compose import App, ValidationError
+from ux_compose import App, Component, ValidationError, action, bind, button, div, sign_in
+
+
+def anybody():
+    return True
 
 
 def test_inputs():
+    names = ("label", "hint", "submit_label", "progress_label", "cancel_label")  # seen only with the field
     check_inputs(
         FileUpload,
         items=lambda x: {"items": lambda: [("one", x)]},
-        max_items=lambda x: {"max_items": 1},
-        full=lambda x: {"max_items": 1, "full": x},
-        empty=lambda x: {"items": (), "empty": x},
-        types=lambda x: {"types": (".txt",)},
+        types=lambda x: {"types": (".txt",), "can_upload": anybody},
         max_bytes=None,
-        max_files=lambda x: {"max_files": 1},
+        max_files=lambda x: {"max_files": 1, "can_upload": anybody},
+        max_items=lambda x: {"max_items": 1, "can_upload": anybody},
+        full=lambda x: {"max_items": 1, "full": x, "can_upload": anybody},
+        empty=lambda x: {"items": (), "empty": x},
+        can_upload=lambda x: {"can_upload": anybody},
         on_remove_all=lambda keys: None,
+        **{name: lambda x, name=name: {name: x, "can_upload": anybody} for name in names},
     )
 
 
@@ -31,7 +38,7 @@ class Shop:
         self.kept = dict.fromkeys(kept, "")
         self.upload = FileUpload(
             items=lambda: tuple((name, name) for name in self.kept),
-            **{"on_upload": self.keep, "types": (".txt",), "max_bytes": 10, "max_files": 2} | inputs,
+            **{"on_upload": self.keep, "types": (".txt",), "max_bytes": 10, "max_files": 2, "can_upload": anybody} | inputs,
         )
 
     def keep(self, files):
@@ -108,6 +115,39 @@ def test_no_more_files_than_there_is_place_for():
 def test_a_file_with_an_address_is_a_link():
     page = page_of(FileUpload, items=[("a", "Linen.pdf", "/files/a"), ("b", "Oak.pdf")])
     assert re.search(r'<a [^>]*href="/files/a"[^>]*>Linen.pdf</a>', page) and page.count("<a ") == 1
+
+
+upload = FileUpload()
+
+
+class Desk(Component):
+    id = "desk"
+
+    def render(self):
+        return div(button("Enter", type="button", **bind(self.enter)), upload, id=self.id)
+
+    @action
+    def enter(self):
+        return sign_in("ada")
+
+
+def test_only_who_is_signed_in_can_upload_if_the_app_says_nothing():
+    app, asgi, _ = boot(Desk)
+    app.add(upload)
+    cookie, page = visit(asgi)
+    assert "Sign in to add files" in page and "<form" not in page and "fileupload.upload" not in page
+    cookie = next_cookie(cookie, browser_post(asgi, cookie, "desk.enter"))
+    page = visit(asgi, cookie)[1]
+    assert "Sign in to add files" not in page and "fileupload.upload" in page
+
+def test_the_server_asks_again_who_may_upload():
+    may = [True]
+    shop = Shop(can_upload=lambda: may[0]).open()
+    for no in (False, "no", None):
+        may[0] = no
+        assert shop.send("a.txt").status_code == 422 and shop.kept == {}
+    may[0] = True
+    assert shop.send("a.txt").json()["ok"]
 
 
 def test_without_on_upload_nothing_was_saved():
