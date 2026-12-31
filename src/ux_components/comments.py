@@ -3,8 +3,8 @@
 State, for each visitor: ``to``, the key of the comment that is answered, and ``turn``, new for each one that is sent.
 The comments are data of the app.
 Caps: ``comments.post`` on ``send``, ``comments.moderate`` on ``remove``.
-A11y: the field has its label, which says who is answered. Each button says whose comment it is about. After a remove
-the focus is on the comment beside it.
+A11y: the field has its label, which says who is answered. Each button says whose comment it is about. After
+sending the focus is in the field, and after a remove on the comment beside it.
 """
 
 from collections.abc import Callable, Mapping, Sequence
@@ -162,7 +162,8 @@ class Comments(Component):
         new = next((f"{self.id}-item-{row[0]}" for row in reversed(self._rows()) if row[0] not in before), "")
         self.to = ""
         self.turn = token_hex(4)
-        return update_with(self, rows_plan(f"#{self.id}-list > li", new), extra_ops=[notify(said)] if said else [])
+        ops = [focus(f"{self.id}-text")]  # the form is a new one
+        return update_with(self, rows_plan(f"#{self.id}-list > li", new), extra_ops=[*ops, notify(said)] if said else ops)
 
     @action(caps=("comments.moderate",))
     def remove(self, key: str = ""):

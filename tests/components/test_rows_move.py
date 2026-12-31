@@ -3,6 +3,7 @@ import re
 
 import pytest
 
+from tests.component_inputs import page_of
 from ux_components.chat import Chat
 from ux_components.comments import Comments
 from ux_components.comparetray import CompareTray
@@ -57,7 +58,7 @@ def _press(component, *presses):
     ("component", "presses", "expected"),
     [
         (_chat(), [("send", {"text": "Hi"})], (True, "chat-item-two")),
-        (_comments(), [("send", {"text": "Hi"})], (True, "comments-item-new")),
+        (_comments(), [("send", {"text": "Hi"})], (True, "comments-item-new", "comments-text")),
         (_comments(), [("remove", {"key": "one"})], (True, None, "comments-reply-two")),
         (_comments(), [("remove", {"key": "three"})], (True, None, "comments-reply-two")),
         (_comments(), [("remove", {"key": key}) for key in ("one", "two", "three")], (True, None, "comments-text")),
@@ -88,3 +89,9 @@ def _press(component, *presses):
 )
 def test_a_press_moves_the_rows_and_keeps_the_focus(component, presses, expected):
     assert _press(component, *presses) == expected
+
+
+def test_each_button_of_a_table_is_found_again():
+    """What it sends changes with each press, so only its id says that it is the same one."""
+    ids = re.findall(r'<button[^>]*?\bid="([^"]+)"', page := page_of(Table))
+    assert len({*ids}) == page.count("<button") == 7
