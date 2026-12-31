@@ -88,6 +88,9 @@ def test_what_is_chosen_shows_in_the_colors_of_the_visitor(chrome):
     ids = ("pressed", "choice", "unpressed", "around-list")
     chosen, choice, *others = (look(chrome, id, "background-color") for id in ids)
     assert chosen == choice and chosen not in others
+    grey = {look(chrome, id, "color") for id in ("off", "stays", "off-choice")}
+    assert len(grey) == 1 and look(chrome, "free", "color") not in grey
+    assert pale(chrome, "off", "stays", "off-choice") == []  # the grey of the visitor is enough
 
 
 def test_a_field_on_a_phone_has_text_that_safari_does_not_zoom(chrome):

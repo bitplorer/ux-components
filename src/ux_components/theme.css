@@ -25,7 +25,7 @@
   body { overflow-wrap: anywhere; }                 /* a long word breaks */
   :is(button, table) { overflow-wrap: break-word; } /* but does not make these narrower */
 
-  :is(button, input, select, textarea):disabled:not(label > *), [aria-disabled="true"], label:has(> :disabled) { opacity: 0.5; cursor: default; }
+  :is(button, input, select, textarea):disabled:not(:where(label > *)), [aria-disabled="true"], label:has(> :disabled) { opacity: 0.5; cursor: default; }
   :is(button, a[href], label:has(> [type="radio"], > [type="checkbox"])):not(:disabled, [aria-disabled="true"], :has(> :disabled)):active { opacity: 0.7; }
   [aria-invalid="true"] { border-color: var(--color-danger); }
 
@@ -42,10 +42,12 @@
   /* The colors of the visitor take the backgrounds away, and with them what is chosen. */
   @media (forced-colors: active) {
     button { border: 1px solid; }
+    :is(button, input, select, textarea):disabled, [aria-disabled="true"], label:has(> :disabled) { opacity: 1; border-color: GrayText; color: GrayText; }
     :is([aria-pressed="true"], [aria-checked="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"])), label:has(> .sr-only:checked) {
       forced-color-adjust: none;
       background: SelectedItem;
       color: SelectedItemText;
+      &:is(:disabled, [aria-disabled="true"], :has(> :disabled)) { opacity: 0.5; }
     }
     :is([aria-pressed="true"], [aria-checked="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"])) * { color: inherit; }
   }
