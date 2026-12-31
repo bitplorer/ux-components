@@ -159,7 +159,6 @@ class FileUpload(Component):
                 ),
                 required=True,
                 multiple=several,
-                **({"accept": ",".join(self.types)} if self.types else {}),
                 aria_describedby=f"{hint} {wrong}" if self.hint else wrong,
             ),
             p(self.hint, id=hint, className="m-0 text-xs text-muted") if self.hint else "",
@@ -190,7 +189,7 @@ class FileUpload(Component):
         )
 
     @action(
-        uploads=lambda self: Uploads("files", max_bytes=self.max_bytes, max_files=self.max_files, types=self.types)
+        uploads=lambda self: Uploads(max_bytes=self.max_bytes, max_files=self.max_files, types=self.types)
     )
     def upload(self, files: list[UploadFile]):
         """Each press counts."""
