@@ -5,12 +5,11 @@ from pathlib import Path
 import pytest
 
 import ux_components
-from tests.component_inputs import TODO
 
 ROOT = Path(ux_components.__file__).parent
 CSS = (ROOT / "theme.css").read_text(encoding="utf-8")
 COLORS = {name: pair for name, *pair in re.findall(r"^  --color-([a-z-]+): light-dark\((#\w{6}), (#\w{6})\);", CSS, re.M)}
-FILES = sorted(path for path in ROOT.glob("*.py") if path.stem not in TODO)
+FILES = sorted(ROOT.glob("*.py"))
 KINDS = r"(?:bg|text|border(?:-[trblxyse])?|ring|outline|fill|stroke|accent|caret|divide|from|via|to|shadow|decoration|placeholder)"
 PALETTE = (
     "white|black|slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|"

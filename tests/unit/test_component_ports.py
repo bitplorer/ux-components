@@ -3,7 +3,7 @@
 Every catalogued example class whose name does not clash with an existing kit
 class has a module ``ux_components/<name.lower()>.py`` and a PORTS
 entry, so ``uxcompose add <slug>`` drops an ownable copy that runs anywhere —
-no ``examples`` import. The 16 name clashes resolved to the kit class (spec Q3):
+no ``examples`` import. A name that is in the kit already is the kit class (spec Q3):
 components/ is canonical and examples/ import every class from it.
 """
 from __future__ import annotations
@@ -30,15 +30,12 @@ EXAMPLE_CLASSES = sorted(
     {c.__name__ for c in all_components() if not c.__module__.startswith("apps.")}
 )
 KIT_NAMES = {n for n in kit.__all__ if isinstance(getattr(kit, n), type)}
-CLASHES = sorted(set(EXAMPLE_CLASSES) & KIT_NAMES)
 PORTS = [n for n in EXAMPLE_CLASSES if n not in KIT_NAMES]
 
 
-def test_inventory_is_69_examples_16_clashes():  # GUARD
-    assert len(EXAMPLE_CLASSES) == 69
+def test_every_port_is_in_an_example():  # GUARD
+    assert {row["name"] for row in PORT_ROWS.values()} == set(PORTS)
     assert not [c for c in all_components() if c.__module__.startswith("examples.")]
-    assert len(CLASHES) == 16
-    assert len(PORTS) == 53
 
 
 def test_kit_modules_never_import_examples():  # GUARD

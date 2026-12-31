@@ -1,4 +1,4 @@
-"""What the gallery shows: each component as it is without inputs, and the desk of a small shop."""
+"""What the gallery shows: each component with its defaults, but links that exist here, and the desk of a small shop."""
 import importlib
 from datetime import date
 from decimal import Decimal
@@ -16,8 +16,11 @@ from ux_components.toast import Toast
 from ux_compose import Component
 
 NO_COMPONENT = {"__init__", "_ports", "catalog", "overlay", "radios", "months"}
-# shortcut: the older components have no colors by name. This goes when they go.
-OLD = set((Path(__file__).parents[2] / "tests" / "to_convert.txt").read_text(encoding="utf-8").split("\n"))
+# Their sample links lead to pages that the gallery does not have.
+LINKS = {
+    "breadcrumb": {"items": (("/", "All components"), ("/show/breadcrumb", "Breadcrumb"))},
+    "footer": {"items": (("/", "All components"), ("/show/footer", "Footer"))},
+}
 
 
 def _component(name: str) -> Component:
@@ -26,10 +29,10 @@ def _component(name: str) -> Component:
         cls for cls in vars(module).values()
         if isinstance(cls, type) and issubclass(cls, Component) and cls.__module__ == module.__name__
     ]
-    return cls()
+    return cls(**LINKS.get(name, {}))
 
 
-NAMES = sorted(path.stem for path in Path(ux_components.__file__).parent.glob("*.py") if path.stem not in NO_COMPONENT | OLD)
+NAMES = sorted(path.stem for path in Path(ux_components.__file__).parent.glob("*.py") if path.stem not in NO_COMPONENT)
 SHOWN = {name: _component(name) for name in NAMES}
 
 theme = ThemeSwitch(id="theme")
