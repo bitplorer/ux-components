@@ -4,6 +4,7 @@ State, for each visitor: ``sort``, the key of the column, ``descending``, and ``
 Never a copy of a row. Caps: ``items.archive`` on ``archive``. Sorting and selecting need none.
 A11y (APG Sortable Table): a native ``<table>`` named ``label``, ``aria-sort`` on the sorted column, the first cell
 as the heading of its row, and a checkbox of its own for each row and for all of them, which works from the keyboard.
+On a narrow screen the table scrolls sideways, also with the arrow keys, and a shadow shows the side with more.
 """
 
 import re
@@ -89,7 +90,7 @@ class Table(Component):
         chosen = self._selected(rows)
         every = bool(rows) and len(chosen) == len(rows)
         all_rows = self._check(every, select_all_label, bind(self.select_all, on=not every))
-        cell = "px-1.5 py-2 text-sm font-normal tabular-nums"
+        cell = "px-3 py-2 text-sm font-normal tabular-nums"
         head = (
             "min-h-11 border-0 bg-transparent p-0 text-left text-xs font-semibold uppercase tracking-widest "
             "text-muted enabled:cursor-pointer enabled:hover:text-ink"
@@ -115,19 +116,32 @@ class Table(Component):
             )
             if archive_label
             else "",
-            table(
-                thead(
-                    tr(
-                        th(all_rows, scope="col") if archive_label else "",
-                        *(self._head(*column[:2], head) for column in columns),
-                    )
+            div(
+                table(
+                    thead(
+                        tr(
+                            th(all_rows, scope="col", className="w-11 p-0") if archive_label else "",
+                            *(self._head(*column[:2], head) for column in columns),
+                        )
+                    ),
+                    tbody(*(body or [nothing])),
+                    className="w-full min-w-[28rem] border-collapse text-left",
+                    aria_label=label,
                 ),
-                tbody(*(body or [nothing])),
-                className="w-full min-w-[28rem] border-separate border-spacing-y-0.5 text-left",
+                role="region",
                 aria_label=label,
+                tabindex="0",  # the arrow keys scroll it
+                # The first two layers move with the table and cover the shadow of a side where it ends.
+                className=(
+                    "overflow-x-auto rounded-2xl border border-line bg-surface bg-no-repeat "
+                    "bg-[linear-gradient(to_right,var(--color-surface)_1rem,transparent),linear-gradient(to_left,var(--color-surface)_1rem,transparent),linear-gradient(to_right,color-mix(in_srgb,var(--color-edge)_50%,transparent),transparent),linear-gradient(to_left,color-mix(in_srgb,var(--color-edge)_50%,transparent),transparent)] "
+                    "bg-[length:3rem_100%,3rem_100%,0.75rem_100%,0.75rem_100%] bg-[position:left,right,left,right] "
+                    "[background-attachment:local,local,scroll,scroll] "
+                    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink"
+                ),
             ),
             id=self.id,
-            className=class_name or "flex w-full flex-col gap-4 overflow-x-auto text-ink",
+            className=class_name or "flex w-full min-w-0 flex-col gap-4 text-ink",
             **(attrs or {}),
         )
 
@@ -171,7 +185,7 @@ class Table(Component):
 
     def _head(self, key: str, heading: Content, look: str):
         if not self._sorts(key):
-            return th(span(heading, className=look), scope="col")
+            return th(span(heading, className=look), scope="col", className="px-3 py-0")
         on = key == self.sort
         return th(
             button(
@@ -182,6 +196,7 @@ class Table(Component):
                 **bind(self.sort_by, key=key, descending=on and not self.descending),
             ),
             scope="col",
+            className="px-3 py-0",
             aria_sort=("descending" if self.descending else "ascending") if on else "none",
         )
 
@@ -200,7 +215,7 @@ class Table(Component):
             *(th(cell, scope="row", className=look) for cell in cells[:1]),
             *(td(cell, className=look) for cell in cells[1:]),
             id=f"{self.id}-{key}",
-            className="rounded-xl hover:bg-soft aria-selected:bg-soft",
+            className="border-0 border-t border-solid border-line hover:bg-soft aria-selected:bg-soft",
             aria_selected=("true" if on else "false") if self.archive_label else None,
         )
 

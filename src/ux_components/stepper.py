@@ -80,7 +80,7 @@ class Stepper(Component):
         steps = []
         for at, (key, name, _) in enumerate(self.items):
             if at:
-                steps.append(span("", className="h-px min-w-4 flex-1 bg-soft"))
+                steps.append(span("", className="h-px min-w-4 flex-1 bg-line"))
             steps.append(
                 button(
                     str(at + 1),
@@ -90,7 +90,7 @@ class Stepper(Component):
                     data_done="1" if at < now else None,
                     className=(
                         "flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border "
-                        "border-line bg-surface text-xs font-semibold text-muted data-done:bg-soft "
+                        "border-line bg-surface text-xs font-semibold text-muted data-done:bg-line "
                         "aria-[current=step]:border-accent aria-[current=step]:bg-accent "
                         "aria-[current=step]:text-on-accent"
                     ),

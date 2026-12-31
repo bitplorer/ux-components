@@ -75,7 +75,6 @@ A page is dark where its `color-scheme` says so. Without one it stays light. The
 
 `light-dark()` needs Chrome and Edge 123, Safari 17.5 or Firefox 120.
 
-
 A menu of links, such as the one of `Navbar` on a phone, is the browser's own popover: Chrome and Edge 114, Safari 17, Firefox 125.
 It stands at its button from Chrome and Edge 129, Safari 26 and Firefox 147. Before that it stands in the middle of the window.
 
