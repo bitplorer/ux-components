@@ -6,8 +6,10 @@ must observe a refusal builds a child process with the variable removed.
 """
 from __future__ import annotations
 
+import importlib
 import os
 import secrets
+import sys
 from pathlib import Path
 
 import pytest
@@ -44,6 +46,18 @@ def _clear_compose_live_channel():
         yield
     finally:
         register_live_channel(None)
+
+
+@pytest.fixture
+def gallery(monkeypatch):
+    """A browser in ``apps/gallery``. https: it sends the Secure __Host- cookie of the visitor back."""
+    from starlette.testclient import TestClient
+
+    monkeypatch.setenv("UX_CHANNEL_ENV", "development")
+    monkeypatch.syspath_prepend(str(Path(__file__).parents[1] / "apps" / "gallery"))
+    for name in ("app", "document", "settings", "shown"):
+        monkeypatch.delitem(sys.modules, name, raising=False)
+    return TestClient(importlib.import_module("app").asgi, base_url="https://testserver")
 
 
 @pytest.fixture

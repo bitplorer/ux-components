@@ -16,6 +16,11 @@ from ux_components.toast import Toast
 from ux_compose import Component
 
 NO_COMPONENT = {"__init__", "_ports", "catalog", "overlay", "radios", "months"}
+# Their sample links lead to pages that the gallery does not have.
+LINKS = {
+    "breadcrumb": {"items": (("/", "All components"), ("/show/breadcrumb", "Breadcrumb"))},
+    "footer": {"items": (("/", "All components"), ("/show/footer", "Footer"))},
+}
 
 
 def _component(name: str) -> Component:
@@ -24,7 +29,7 @@ def _component(name: str) -> Component:
         cls for cls in vars(module).values()
         if isinstance(cls, type) and issubclass(cls, Component) and cls.__module__ == module.__name__
     ]
-    return cls()
+    return cls(**LINKS.get(name, {}))
 
 
 NAMES = sorted(path.stem for path in Path(ux_components.__file__).parent.glob("*.py") if path.stem not in NO_COMPONENT)
