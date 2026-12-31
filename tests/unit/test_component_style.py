@@ -180,6 +180,9 @@ TYPED = {
 # It takes the place of another ``on_...``. The test of the component has these cases for it.
 INSTEAD = {"login": "on_signup_email"}
 
+# Its buttons are the app's own, anywhere on the page.
+ELSEWHERE = {"motionbox": [("motionbox.show", {"key": "two"})]}
+
 # sign_in() and sign_out() need the request of a visitor, and run after ``on_...``.
 REFUSED = (ValidationError, RuntimeError)
 
@@ -225,6 +228,7 @@ def _buttons(component, all=False):
 
     Four of each action are enough: the 31 days of a month, each pressed after each other one, take minutes.
     """
+    yield from ELSEWHERE.get(component.id, ())
     seen = Counter()
     for control in page_controls(component.__render__()):
         seen[control["action"]] += 1

@@ -31,7 +31,7 @@ from ux_components.shareseat import ShareSeat
 def demo() -> None:
     app = App.boot("Motion")
     app.add(MotionBox, ShareSeat)
-    print("hop", app.dispatch("motionbox.hop"))
+    print("show", app.dispatch("motionbox.show", key="two"))
     print("share", app.dispatch("shareseat.move", key="two"))
 
 
