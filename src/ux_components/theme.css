@@ -35,9 +35,9 @@
     transition: opacity 0s 0.2s;
   }
 
-  /* What the browser itself opens and closes comes in and goes like the panels that a request opens. */
+  /* Of our components, what the browser itself opens and closes comes in and goes like the panels that a request opens. */
   @media (prefers-reduced-motion: no-preference) {
-    [popover="auto"] {
+    .ux-popover {
       opacity: 0;
       transition: opacity 0.12s, translate 0.12s, display 0.12s allow-discrete, overlay 0.12s allow-discrete;
       &:popover-open {

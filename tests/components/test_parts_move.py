@@ -1,19 +1,26 @@
 """Parts of a component that open, close or change: what moves, and only at the press that does it."""
 import re
+from pathlib import Path
 
 import pytest
 
+import ux_components
+from tests.component_inputs import page_of
 from ux_components.accordion import Accordion
 from ux_components.alert import Alert
 from ux_components.appshell import AppShell
 from ux_components.banner import Banner
 from ux_components.carousel import Carousel
 from ux_components.consent import Consent
+from ux_components.navbar import Navbar
+from ux_components.navmenu import NavMenu
 from ux_components.popover import Popover
+from ux_components.shortcuts import Shortcuts
 from ux_components.switch import Switch
 from ux_components.tabs import Tabs
 from ux_components.tooltip import Tooltip
 from ux_components.tree import Tree
+from ux_components.usermenu import UserMenu
 from ux_compose import App
 
 
@@ -86,3 +93,12 @@ def test_after_dismiss_the_focus_is_where_it_was(cls):
     component = cls()
     assert _presses(component)("dismiss")[:2] == ([], [component.id])
     assert 'tabindex="-1"' in component.__render__()
+
+
+@pytest.mark.parametrize(("cls", "given"), [(Navbar, {}), (NavMenu, {}), (Popover, {"hover": True}), (Shortcuts, {}), (UserMenu, {})])
+def test_what_the_browser_opens_has_the_class_of_theme_css(cls, given):
+    """Only ours: a popover of the app does not change."""
+    css = Path(ux_components.__file__).with_name("theme.css").read_text(encoding="utf-8")
+    assert ".ux-popover {" in css and "[popover" not in css
+    (tag,) = re.findall(r'<[^>]*popover="auto"[^>]*>', page_of(cls, **given))
+    assert re.search(r'class="[^"]*\bux-popover\b', tag)

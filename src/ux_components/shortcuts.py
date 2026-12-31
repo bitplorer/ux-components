@@ -48,7 +48,7 @@ class Shortcuts(Component):
                 id=panel_id,
                 popover="auto",
                 className=(
-                    "m-auto w-72 max-w-[calc(100vw-2rem)] flex-col [position-anchor:auto] "
+                    "ux-popover m-auto w-72 max-w-[calc(100vw-2rem)] flex-col [position-anchor:auto] "
                     "[position-area:bottom_span-x-end] supports-[position-area:bottom]:inset-auto "
                     "supports-[position-area:bottom]:m-0 supports-[position-area:bottom]:mt-1.5 gap-1 rounded-2xl "
                     "border border-line bg-surface p-3 text-sm text-ink shadow-lg open:flex"
