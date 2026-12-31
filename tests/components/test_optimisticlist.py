@@ -28,7 +28,7 @@ def test_inputs():
 
 
 def test_new_lines_are_kept_or_taken_back(tmp_path, monkeypatch):
-    monkeypatch.setenv("UXCOMPOSE_STATE_STORE", str(tmp_path / "state.sqlite"))
+    monkeypatch.setenv("UX_CHANNEL_STATE_FILE", str(tmp_path / "state.sqlite"))
     got = []
     _app, asgi, _ = boot(OptimisticList(on_confirm=lambda keys: got.append(keys) or "Kept"))
     ada, _ = visit(asgi)
@@ -62,7 +62,7 @@ def test_keep_takes_also_the_line_that_was_just_added_and_take_back_only_what_it
 )
 def test_only_what_the_app_got_counts_as_kept(meanwhile, tmp_path, monkeypatch):
     # Two workers with one store. In one worker the actions of a visitor wait for each other.
-    monkeypatch.setenv("UXCOMPOSE_STATE_STORE", str(tmp_path / "state.sqlite"))
+    monkeypatch.setenv("UX_CHANNEL_STATE_FILE", str(tmp_path / "state.sqlite"))
     got = []
 
     def on_confirm(keys):

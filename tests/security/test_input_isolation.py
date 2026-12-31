@@ -134,7 +134,7 @@ def test_the_title_and_the_confirm_get_the_target_of_this_visitor():
 
 def test_another_process_paints_what_was_asked_with_the_apps_inputs(tmp_path, monkeypatch):
     """serve dev: one process runs the action, another one paints the page. They share the state store only."""
-    monkeypatch.setenv("UXCOMPOSE_STATE_STORE", str(tmp_path / "state.sqlite"))
+    monkeypatch.setenv("UX_CHANNEL_STATE_FILE", str(tmp_path / "state.sqlite"))
     monkeypatch.delenv("REDIS_URL", raising=False)
 
     def process():

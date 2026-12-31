@@ -33,7 +33,7 @@ def test_each_question_is_a_group_of_its_own():
 
 
 def test_a_visitor_answers_and_sends_once(tmp_path, monkeypatch):
-    monkeypatch.setenv("UXCOMPOSE_STATE_STORE", str(tmp_path / "state.sqlite"))
+    monkeypatch.setenv("UX_CHANNEL_STATE_FILE", str(tmp_path / "state.sqlite"))
     got = []
     _app, asgi, _ = boot(Questionnaire(on_submit=lambda answers: got.append(answers) or "Got it"))
     ada, _ = visit(asgi)

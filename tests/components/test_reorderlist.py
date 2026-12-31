@@ -15,7 +15,7 @@ def _order(page):
 
 
 def test_each_press_moves_one_place(tmp_path, monkeypatch):
-    monkeypatch.setenv("UXCOMPOSE_STATE_STORE", str(tmp_path / "state.sqlite"))
+    monkeypatch.setenv("UX_CHANNEL_STATE_FILE", str(tmp_path / "state.sqlite"))
     got = []
     _app, asgi, _ = boot(ReorderList(on_change=lambda keys: got.append(keys) or "Moved"))
     ada, _ = visit(asgi)
