@@ -97,7 +97,7 @@ class NotifyCenter(Component):
             id=f"{self.id}-panel",
             data_channel_popover=f"{self.id}-trigger",
             className=(
-                "absolute left-0 top-[calc(100%+0.35rem)] z-30 flex w-80 max-w-[calc(100vw-2rem)] flex-col "
+                "absolute start-0 top-[calc(100%+0.35rem)] z-30 flex w-80 max-w-[calc(100vw-2rem)] flex-col "
                 "items-start gap-2 rounded-2xl border border-line bg-surface p-3 text-sm shadow-lg"
             ),
         )

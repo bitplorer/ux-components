@@ -63,7 +63,7 @@ class Sidebar(Component):
             id=self.id,
             className=class_name
             or (
-                "group flex min-h-full w-52 shrink-0 flex-col gap-1 border-r border-line bg-soft p-3 "
+                "group flex min-h-full w-52 shrink-0 flex-col gap-1 border-e border-line bg-soft p-3 "
                 "text-ink data-folded:w-18"
             ),
             aria_label=label,

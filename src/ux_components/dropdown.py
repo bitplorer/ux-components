@@ -42,7 +42,7 @@ class Dropdown(Component):
                 role="option",
                 className=(
                     "flex min-h-11 cursor-pointer items-center justify-between rounded-xl border-0 bg-transparent "
-                    "px-3.5 text-left text-sm text-inherit hover:bg-soft aria-selected:bg-soft"
+                    "px-3.5 text-start text-sm text-inherit hover:bg-soft aria-selected:bg-soft"
                 ),
                 aria_selected="true" if key == self.value else "false",
                 aria_disabled="true" if key in disabled else None,
@@ -74,7 +74,7 @@ class Dropdown(Component):
                 *options,
                 id=menu_id,
                 className=(
-                    "absolute left-0 right-0 top-[calc(100%+0.35rem)] z-30 flex "
+                    "absolute start-0 end-0 top-[calc(100%+0.35rem)] z-30 flex "
                     "flex-col rounded-2xl border border-line bg-surface p-1.5 shadow-lg"
                 ),
                 role="listbox",

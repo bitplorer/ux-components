@@ -52,7 +52,7 @@ class ThemeSwitch(Component):
                 current_theme(),
                 (
                     "flex min-h-20 cursor-pointer flex-col items-start justify-center rounded-2xl border "
-                    "border-line bg-surface px-4 text-left text-ink "
+                    "border-line bg-surface px-4 text-start text-ink "
                     "has-checked:border-accent has-checked:shadow-sm "
                     "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"
                 ),
