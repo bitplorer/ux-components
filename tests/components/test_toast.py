@@ -41,7 +41,8 @@ def test_only_the_new_message_moves():
     app.dispatch("toast.push", message="One")
     plan = str(app.dispatch("toast.push", message="Two")[1:])
     assert "#toast-1" in plan and "#toast-0" not in plan and "start0" not in plan and "'reduced': 'skip'" in plan
-    assert "#toast-1" not in str(app.dispatch("toast.dismiss", id="0")[1:])
+    gone = str(app.dispatch("toast.dismiss", id="0")[1:])
+    assert "#toast-1" not in gone and "#toast > li" in gone  # it fades out, the others close its gap
 
 
 def test_an_unknown_kind_of_message_is_refused():
