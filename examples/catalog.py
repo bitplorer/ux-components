@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from examples.foundation import Counter, Switch
+from examples.foundation import Counter, Switch, Planes
 from examples.presence import Tabs, Accordion, Dropdown, Sheet
 from examples.shell import AppShell, BottomNav, Breadcrumb, Fab, Popover
 from examples.overlays import Banner, Command, Lightbox, Toast
@@ -50,7 +50,7 @@ from examples.ops import (
     Shortcuts,
     Stats,
 )
-from examples.motion_xor import ShareSeat
+from examples.motion_xor import MotionBox, ShareSeat
 from examples.live_caps import LiveOrder
 from examples.modal import Dialog
 
@@ -104,6 +104,19 @@ PATTERNS: list[dict[str, Any]] = [
         "The button carries what the visitor wants, so a second press changes nothing. on_change gives the "
         "app the new value before it is kept.",
         Switch,
+        file="examples/foundation.py",
+    ),
+    _p(
+        "planes",
+        "Foundation",
+        "Morph vs Ref",
+        "What dirties a unit",
+        "RefState memory is silent. Without mark_dirty the view will not change.",
+        ("Ops-as-data",),
+        "Three verbs: change shown (MorphState), bump silent without mark_dirty, bump "
+        "silent and mark_dirty. This is the most common authoring bug — lists and "
+        "counters must mark_dirty when their payload lives in RefState.",
+        Planes,
         file="examples/foundation.py",
     ),
     _p(
@@ -647,6 +660,18 @@ PATTERNS: list[dict[str, Any]] = [
         "Intent.",
         LiveOrder,
         file="examples/live_caps.py",
+    ),
+    _p(
+        "motion-box",
+        "Motion",
+        "Morph-then-Play",
+        "XOR-safe hop",
+        "Plan has no html=. Patch is live render().",
+        ("XOR", "Morph-then-Play"),
+        "update_with(self, scene(...).enter(#id, rise.enter())). Morph lands at L1; "
+        "attach Motion for the Plan. Zero rewrite at L3.",
+        MotionBox,
+        file="examples/motion_xor.py",
     ),
     _p(
         "share",

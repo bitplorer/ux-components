@@ -29,15 +29,17 @@ from ux_compose import (
 )
 
 from ux_components.counter import Counter
+from ux_components.planes import Planes
 from ux_components.switch import Switch
 
 
 def demo() -> None:
     app = App.boot("Foundation")
-    app.add(Counter, Switch)
+    app.add(Counter, Switch, Planes)
     print("Level:", int(app.level), app.level.label)
     print("inc", app.dispatch("counter.inc"))
     print("on", app.dispatch("switch.turn", on=True))
+    print("morph", app.dispatch("planes.morph_only"))
     strict = App.boot("Foundation", strict_caps=True)
     strict.add(Counter)
     try:

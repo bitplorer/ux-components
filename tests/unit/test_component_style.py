@@ -1,4 +1,4 @@
-"""The style of CONTRIBUTING.md, for every component."""
+"""The style of CONTRIBUTING.md, for every component but two lessons."""
 from __future__ import annotations
 
 import ast
@@ -23,7 +23,8 @@ from ux_compose import App, Component, Content, MorphState, RefState, Validation
 ROOT = Path(ux_components.__file__).parent
 STEMS = sorted({path.stem for path in ROOT.glob("*.py")} - {"__init__", "_ports", "catalog", "overlay", "radios", "months"})
 OLD = {"control", "act", "ui", "field", "status", "mark_dirty", "optional_plan", "arrange_slots", "wrap_in_card", "build_heading"}
-each = pytest.mark.parametrize("stem", STEMS)
+LESSONS = {"motionbox", "planes"}  # in the old style, and no newer component does what they show
+each = pytest.mark.parametrize("stem", [stem for stem in STEMS if stem not in LESSONS])
 
 
 def _class(stem):

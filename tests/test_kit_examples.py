@@ -55,6 +55,7 @@ def test_each_pattern_renders_and_public_dispatch():
         ("typeahead.search", {"q": "wool"}),
         ("stepper.goto", {"key": "two"}),
         ("shareseat.move", {"key": "two"}),
+        ("motionbox.hop", {}),
         ("appshell.go", {"key": "two"}),
         ("fieldset.choose", {"key": "two"}),
         ("carousel.goto", {"key": "two"}),
