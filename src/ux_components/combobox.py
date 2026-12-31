@@ -2,7 +2,8 @@
 
 State, for each visitor: ``open``, ``query``, the text in the field, and ``value``, the key of the choice. Caps: none.
 A11y: the button is named by its label and by the choice, and says whether the panel is open. Escape and a click
-outside close it. The field gets the focus. Tab goes on to the choices, and the arrow keys move between them.
+outside close it. The field gets the focus. Enter in it takes the first choice it finds, the one with
+a line around it. Tab goes on to the choices, and the arrow keys move between them.
 """
 
 from collections.abc import Callable, Mapping, Sequence
@@ -37,14 +38,15 @@ class Combobox(Component):
         label: Content = "Choose one",
         placeholder: Content = "Nothing chosen",
         filter_label: str = "Filter",
-        submit_label: Content = "Filter",
+        submit_label: Content = "Take the first one",
         empty: Content = "Nothing found",
         on_change: Callable[[str], str | None] | None = None,
         class_name: str = "",
         attrs: Mapping[str, object] | None = None,
     ):
         """``items``: (key, text). ``Combobox(value=...)``: the key each visitor starts with, ``""`` for none, which
-        shows ``placeholder``. ``submit_label``: the button that a browser without the script shows.
+        shows ``placeholder``. ``submit_label``: the button that a browser without the script shows. It does
+        the same as Enter.
 
         ``on_change(key)`` runs before the choice is kept. It needs no Cap, and refuses with a ``ValidationError``.
         A text that it returns is shown as a notice.
@@ -73,7 +75,12 @@ class Combobox(Component):
             **(attrs or {}),
         )
 
-    def _choice(self, key: str, text: str):
+    def _found(self) -> list[tuple[str, str]]:
+        text = self.query.strip().casefold()
+        found = [item for item in self.items if text in item[1].casefold()]
+        return sorted(found, key=lambda item: item[1].casefold() != text)  # "One" before "Everyone"
+
+    def _choice(self, first: bool, key: str, text: str):
         return button(
             text,
             type="button",
@@ -81,14 +88,15 @@ class Combobox(Component):
             aria_selected="true" if key == self.value else "false",
             className=(
                 "flex min-h-11 w-full shrink-0 cursor-pointer items-center rounded-xl border-0 bg-transparent px-3.5 "
-                "text-left text-sm hover:bg-stone-100 aria-selected:bg-stone-100 aria-selected:font-medium"
+                "text-left text-sm hover:bg-stone-100 aria-selected:bg-stone-100 aria-selected:font-medium "
+                f"{'ring-1 ring-inset ring-stone-400' if first else ''}"
             ),
             **bind(self.choose, key=key),
         )
 
     def _panel(self):
-        text = self.query.strip().casefold()
-        found = [self._choice(*item) for item in self.items if text in item[1].casefold()]
+        typed = bool(self.query.strip())
+        found = [self._choice(typed and not at, *item) for at, item in enumerate(self._found())]
         return div(
             post_form(
                 input_(
@@ -111,7 +119,7 @@ class Combobox(Component):
                     self.submit_label,
                     type="submit",
                     className="hidden min-h-11 px-4 text-sm font-medium noscript:block",
-                    **bind(self.search),
+                    **bind(self.take),  # Enter in the field, too
                 ),
                 role="search",
             ),
@@ -146,7 +154,19 @@ class Combobox(Component):
         return update_with(self)
 
     @action
+    def take(self, q: str = ""):
+        """Enter in the field: the first choice for the text that was sent, also if the page shows older ones."""
+        if not self.open:
+            return update_with(self)
+        self.query = q
+        found = self._found()
+        return self._choose(found[0][0]) if found and self.query.strip() else update_with(self)
+
+    @action
     def choose(self, key: str = ""):
+        return self._choose(key)
+
+    def _choose(self, key: str):
         if key not in {known for known, _ in self.items}:
             return update_with(self)
         if key == self.value:

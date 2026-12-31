@@ -32,6 +32,7 @@ from ux_components.searchbar import SearchBar
 from ux_components.slider import Slider
 from ux_components.spinbutton import SpinButton
 from ux_components.tagsinput import TagsInput
+from ux_components.typeahead import Typeahead
 from ux_compose.wire.caps import register_live_channel
 
 
@@ -44,7 +45,7 @@ _TYPED = "zz77typed@x.test"
 # component, opener action, field to press Enter in, main action
 KIT = [
     (Chat, None, "text", "chat.send"),
-    (Combobox, "combobox.show", "q", "combobox.search"),
+    (Combobox, "combobox.show", "q", "combobox.take"),
     (Command, "command.show", "q", "command.take"),
     (FilterBar, None, "q", "filterbar.search"),
     (Login, None, "password", "login.login"),
@@ -52,10 +53,10 @@ KIT = [
     (Otp, None, "code", "otp.verify"),
     (SearchBar, None, "q", "searchbar.search"),
     (TagsInput, None, "tag", "tagsinput.add"),
+    (Typeahead, None, "q", "typeahead.take"),
 ]
 _IDS = [c[0].id for c in KIT]
 OTHERS = [Autosave(on_save=lambda text: None), Comments(on_send=lambda text, to: None), InlineEdit, SpinButton]
-LIVE = (Combobox,)  # it sends while the visitor types, so Enter only sends it sooner
 
 
 @pytest.fixture(scope="module")
@@ -154,7 +155,7 @@ def _address_is_clean(chrome, site, path: str) -> None:
     assert [a for _, a, _ in site["seen"] if "zz77" in a] == []
 
 
-@pytest.mark.parametrize("component,opener,field,action", [row for row in KIT if row[0] not in LIVE], ids=lambda v: getattr(v, "id", ""))
+@pytest.mark.parametrize("component,opener,field,action", KIT, ids=lambda v: getattr(v, "id", ""))
 def test_enter_runs_the_action_once(chrome, site, component, opener, field, action):
     _open(chrome, site, component, opener)
     site["seen"].clear()

@@ -1,7 +1,8 @@
 """A field that suggests texts while the visitor types.
 
 State, for each visitor: ``query``, the text in the field, and ``value``, the suggestion chosen last. Caps: none.
-A11y: the field has its label. Tab reaches each suggestion, and a screen reader says how many there are.
+A11y: the field has its label. Enter in it takes the first suggestion, the one with a line around it. Tab reaches
+each suggestion, and a screen reader says how many there are.
 """
 
 from collections.abc import Callable, Mapping, Sequence
@@ -36,7 +37,7 @@ class Typeahead(Component):
         items: Sequence[str] | Callable[[str], Sequence[str]] = ("One", "Two", "Three"),
         label: Content = "Search",
         placeholder: str = "",
-        submit_label: Content = "Search",
+        submit_label: Content = "Take the first one",
         results_label: str = "Suggestions",
         on_change: Callable[[str], str | None] | None = None,
         class_name: str = "",
@@ -45,13 +46,15 @@ class Typeahead(Component):
         """``items``: the texts to suggest from, or a function that finds them: it gets the text of the visitor, at
         most 200 characters, and none at the first paint. It also gets the text when one is chosen, and
         only what it gives then can be chosen. The first 8 are shown.
-        ``submit_label``: the button that a browser without the script shows.
+        ``submit_label``: the button that a browser without the script shows. It does the same as Enter.
 
         ``on_change(text)`` gets the suggestion that was chosen. It needs no Cap, and refuses with a
         ``ValidationError``. A text that it returns is shown as a notice.
         """
         field = f"{self.id}-text"
-        found = [item for item in self._found() if item != self.query]
+        found = self._found()
+        first = found[0] if found and self.query.strip() else None
+        found = [item for item in found if item != self.query]
         return div(
             post_form(
                 label_(label, className="text-sm font-medium", html_for=field),
@@ -74,7 +77,7 @@ class Typeahead(Component):
                     submit_label,
                     type="submit",
                     className="hidden min-h-11 px-4 text-sm font-medium noscript:block",
-                    **bind(self.search),
+                    **bind(self.take),  # Enter in the field, too
                 ),
                 className="flex flex-col gap-2",
                 role="search",
@@ -88,7 +91,8 @@ class Typeahead(Component):
                             type="button",
                             className=(
                                 "flex min-h-11 w-full cursor-pointer items-center rounded-xl border-0 bg-transparent "
-                                "px-3 text-left text-sm text-inherit hover:bg-stone-100"
+                                "px-3 text-left text-sm text-inherit hover:bg-stone-100 "
+                                f"{'ring-1 ring-inset ring-stone-400' if item == first else ''}"
                             ),
                             **bind(self.choose, key=item),
                         )
@@ -107,8 +111,10 @@ class Typeahead(Component):
     def _found(self) -> Sequence[str]:
         text = self.query.strip()
         if callable(self.items):
-            return self.items(text)[:MOST]
-        return [item for item in self.items if text.casefold() in item.casefold()][:MOST]
+            found = self.items(text)
+        else:
+            found = [item for item in self.items if text.casefold() in item.casefold()]
+        return sorted(found, key=lambda item: item.casefold() != text.casefold())[:MOST]  # "One" before "Everyone"
 
     @action
     def search(self, q: str = ""):
@@ -116,8 +122,18 @@ class Typeahead(Component):
         return update_with(self)
 
     @action
+    def take(self, q: str = ""):
+        """Enter in the field: the first suggestion for the text that was sent, also if the page shows older ones."""
+        self.query = q
+        found = self._found()
+        return self._choose(found[0]) if found and self.query.strip() else update_with(self)
+
+    @action
     def choose(self, key: str = ""):
-        if key == self.value == self.query or key not in self._found():
+        return self._choose(key) if key in self._found() else update_with(self)
+
+    def _choose(self, key: str):
+        if key == self.value == self.query:
             return update_with(self)
         said = self.on_change(key) if self.on_change else None
         self.value = key

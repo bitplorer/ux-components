@@ -6,7 +6,7 @@ A11y (APG Breadcrumb): a navigation named ``label``, and the last one has ``aria
 
 from collections.abc import Callable, Mapping, Sequence
 
-from ux_compose import Component, Content, a, li, nav, span, ul
+from ux_compose import Component, Content, a, li, nav, ol, span
 
 type Items = Sequence[tuple[str, Content]]
 
@@ -40,7 +40,7 @@ class Breadcrumb(Component):
             for at, (address, text) in enumerate(items)
         ]
         return nav(
-            ul(*crumbs, className="m-0 flex list-none flex-wrap items-center gap-1.5 p-0"),
+            ol(*crumbs, className="m-0 flex list-none flex-wrap items-center gap-1.5 p-0"),
             id=self.id,
             className=class_name or "text-sm text-stone-900",
             aria_label=label,

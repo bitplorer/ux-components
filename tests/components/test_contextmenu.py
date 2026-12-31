@@ -8,7 +8,15 @@ def _open(app, component):
 
 
 def test_inputs():
-    check_inputs(ContextMenu, _open, items=lambda x: {"items": [("one", x)]})
+    check_inputs(
+        ContextMenu,
+        _open,
+        items=lambda x: {"items": [("one", x)]},
+        disabled=lambda x: {"disabled": ["two"]},
+        small=lambda x: {"small": True},
+    )
+    small = page_of(ContextMenu, small=True, trigger="⋯", label="More of this row")
+    assert 'aria-label="More of this row"' in small
 
 
 def test_only_the_button_takes_a_long_press():
