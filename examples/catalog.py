@@ -1,7 +1,6 @@
 """Pattern catalog — 99% use-case map.
 
-Isolation-safe. Importing this module loads example Components only;
-the studio host attaches Document / Channel and registers every class once.
+Isolation-safe. Importing this module loads example Components only.
 """
 from __future__ import annotations
 
@@ -375,7 +374,7 @@ PATTERNS: list[dict[str, Any]] = [
         "Magnitude in RefState",
         "Percent is silent. Named band (empty/low/mid/full) is derived.",
         ("Ops-as-data",),
-        "Never MorphState(40). Studio uses stepped buttons because native range "
+        "Never MorphState(40). It uses stepped buttons because native range "
         "still posts a quantity — the action writes RefState, not MorphState.",
         SliderField,
         file="examples/fields.py",
@@ -632,7 +631,7 @@ PATTERNS: list[dict[str, Any]] = [
         "Checking is public. Redeeming changes the payable — authority.",
         ("Cap Law",),
         "code MorphState (string). off RefState. redeem requires coupons.redeem. "
-        "Studio stand-ins: HOUSE10, LINEN. Fail-closed without a mint.",
+        "Stand-ins: HOUSE10, LINEN. Fail-closed without a mint.",
         Coupon,
         file="examples/commerce_more.py",
     ),

@@ -1,3 +1,5 @@
+import pytest
+
 from tests.component_inputs import check_inputs, page_of
 from ux_components.resizable import Resizable
 from ux_compose import App
@@ -28,3 +30,9 @@ def test_a_choice_is_kept_and_on_change_gets_its_key():
 def test_the_choices_are_a_named_group():
     page = page_of(Resizable)
     assert 'role="radiogroup"' in page and 'aria-label="Widths"' in page and page.count('type="radio"') == 3
+
+
+@pytest.mark.parametrize("widths", ["1fr 3fr", "60%", 60])
+def test_widths_that_are_no_class_are_refused(widths):
+    with pytest.raises(ValueError, match=r"the widths of 'one' are .*grid-cols-\[3fr_1fr\]"):
+        page_of(Resizable, items=[("one", "One", widths)])

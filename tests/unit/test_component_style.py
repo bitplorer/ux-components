@@ -62,6 +62,20 @@ def test_the_list_only_gets_shorter():
     assert len(TODO) <= 129
 
 
+CALLBACKS = [(stem, name) for stem in DONE for name in inspect.signature(_class(stem)).parameters if name.startswith("on_")]
+
+
+@pytest.mark.parametrize(("stem", "name"), CALLBACKS)
+def test_an_async_callback_is_refused(stem, name):
+    """No action awaits it. It would not run, and the page would say that all went well."""
+
+    async def later(*args):
+        pass
+
+    with pytest.raises(TypeError, match=rf"\({name}=...\) is async"):
+        _class(stem)(**{name: later})
+
+
 @each
 def test_it_uses_none_of_the_old_forms(stem):
     tree = _tree(stem)
