@@ -7,6 +7,7 @@ and says if it is shown.
 
 from collections.abc import Callable, Mapping, Sequence
 
+from ux_components.overlay import list_plan
 from ux_compose import Component, Content, MorphState, action, bind, button, div, nav, notify, section, update_with
 
 
@@ -39,6 +40,7 @@ class AppShell(Component):
             button(
                 shown,
                 type="button",
+                id=f"{self.id}-item-{key}",
                 className=(
                     "flex min-h-11 cursor-pointer items-center rounded-xl border-0 bg-transparent px-3 text-start "
                     "text-sm hover:bg-soft aria-[current=true]:bg-accent aria-[current=true]:text-on-accent"
@@ -68,10 +70,10 @@ class AppShell(Component):
                         "text-muted hover:text-ink"
                     ),
                     aria_expanded="false" if self.folded else "true",
-                    aria_controls=list_id,
+                    aria_controls=None if self.folded else list_id,
                     **bind(self.fold, on=not self.folded),
                 ),
-                div(*choices if not self.folded else [], id=list_id, className="flex flex-col gap-1"),
+                "" if self.folded else div(*choices, id=list_id, className="flex flex-col gap-1"),
                 className="flex shrink-0 flex-col gap-2 sm:w-52",
                 aria_label=label,
             ),
@@ -95,5 +97,5 @@ class AppShell(Component):
 
     @action
     def fold(self, on: bool = True):
-        self.folded = on
-        return update_with(self)
+        was, self.folded = self.folded, on
+        return update_with(self, list_plan(f"{self.id}-list", not was, not on))

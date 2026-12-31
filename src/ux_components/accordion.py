@@ -6,6 +6,7 @@ A11y (APG Accordion): each heading holds a button that says whether its text is 
 
 from collections.abc import Mapping, Sequence
 
+from ux_components.overlay import list_plan
 from ux_compose import Component, Content, MorphState, action, bind, button, div, h3, span, update_with
 
 
@@ -39,7 +40,7 @@ class Accordion(Component):
                     heading,
                     span(
                         "▾",
-                        className="text-muted transition-transform group-aria-expanded:rotate-180",
+                        className="text-muted motion-safe:transition-transform group-aria-expanded:rotate-180",
                         aria_hidden="true",
                     ),
                     type="button",
@@ -67,5 +68,6 @@ class Accordion(Component):
 
     @action
     def show(self, key: str = "", on: bool = True):
+        was = key in self.open
         self.open = tuple(known for known, _, _ in self.items if (on if known == key else known in self.open))
-        return update_with(self)
+        return update_with(self, list_plan(f"{self.id}-p-{key}", was, key in self.open))

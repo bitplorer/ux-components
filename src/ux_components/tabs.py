@@ -7,7 +7,7 @@ panels are in the page, but hidden. The arrow keys go from tab to tab.
 
 from collections.abc import Callable, Mapping, Sequence
 
-from ux_compose import Component, Content, MorphState, action, bind, button, div, notify, update_with
+from ux_compose import Component, Content, MorphState, action, bind, button, div, notify, scene, span, update_with
 
 
 class Tabs(Component):
@@ -36,15 +36,22 @@ class Tabs(Component):
         tabs = [
             button(
                 shown,
+                # Behind the text of all tabs. It glides from the old one to the new one.
+                span(
+                    id=f"{self.id}-mark",
+                    className="absolute inset-0 -z-10 rounded-full bg-surface shadow-sm forced-colors:hidden",
+                    aria_hidden="true",
+                )
+                if key == chosen
+                else "",
                 type="button",
                 id=f"{self.id}-tab-{key}",
                 role="tab",
                 aria_selected="true" if key == chosen else "false",
                 aria_controls=f"{self.id}-p-{key}",
                 className=(
-                    "min-h-11 flex-1 cursor-pointer whitespace-nowrap rounded-full border-0 bg-transparent px-4 "
-                    "text-sm font-medium text-muted aria-selected:bg-surface aria-selected:text-ink "
-                    "aria-selected:shadow-sm"
+                    "relative min-h-11 flex-1 cursor-pointer whitespace-nowrap rounded-full border-0 bg-transparent px-4 "
+                    "text-sm font-medium text-muted aria-selected:text-ink"
                 ),
                 **bind(self.select, key=key),
             )
@@ -64,7 +71,7 @@ class Tabs(Component):
         return div(
             div(
                 *tabs,
-                className="flex min-w-0 gap-1 overflow-x-auto rounded-full bg-soft p-1",
+                className="isolate flex min-w-0 gap-1 overflow-x-auto rounded-full bg-soft p-1",
                 role="tablist",
                 aria_label=label,
                 data_channel_keys=True,
@@ -81,4 +88,5 @@ class Tabs(Component):
             return update_with(self)
         said = self.on_change(key) if self.on_change else None
         self.value = key
-        return notify(said) if said else None
+        plan = scene(f"{self.id}-select").reduced("skip").move(f"#{self.id}-mark")
+        return update_with(self, plan, extra_ops=[notify(said)] if said else [])

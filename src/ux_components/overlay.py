@@ -121,6 +121,15 @@ def list_plan(panel_id: str, was: object, now: object, *, y: float = -8) -> Any:
     return scene(f"{panel_id}-open").reduced("skip").enter(f"#{panel_id}", rise.enter(y=y, ms=180))
 
 
+def slide_plan(target: str, forward: bool) -> Any:
+    """What stands later comes from the end of the line, what stands earlier from its start."""
+    x = 24 if forward else -24
+    # Only the browser knows which way the page runs, so one of the two finds the target.
+    plan = scene(f"{target} slides").reduced("skip")
+    plan = plan.enter(f"{target}:dir(ltr)", slide.enter(x=x, ms=180))
+    return plan.enter(f"{target}:dir(rtl)", slide.enter(x=-x, ms=180))
+
+
 def overlay(root_id: str, *, kind: Optional[str] = None, edge: Optional[str] = None) -> OverlayEdge:
     """Factory. ``kind`` picks the default edge when ``edge`` is omitted."""
     resolved_kind = (kind or root_id or "modal").lower().strip()
@@ -128,4 +137,4 @@ def overlay(root_id: str, *, kind: Optional[str] = None, edge: Optional[str] = N
     return OverlayEdge(root_id=root_id, kind=resolved_kind, edge=resolved_edge)
 
 
-__all__ = ["OverlayEdge", "list_plan", "overlay"]
+__all__ = ["OverlayEdge", "list_plan", "overlay", "slide_plan"]

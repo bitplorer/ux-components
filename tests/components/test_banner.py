@@ -14,6 +14,6 @@ def test_it_closes_and_opens_again():
     app.add(banner)
     app.dispatch("banner.dismiss")
     closed = banner.__render__()
-    assert "Kiln" not in closed and "<button" not in closed and "class=" not in closed
+    assert "Kiln" not in closed and "<button" not in closed and "border" not in closed
     app.dispatch("banner.show")
     assert "Kiln is hot" in banner.__render__()

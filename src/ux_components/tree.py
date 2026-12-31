@@ -7,6 +7,7 @@ It is no ``role="tree"``: that promises arrow keys. Tab reaches each button.
 
 from collections.abc import Callable, Mapping, Sequence
 
+from ux_components.overlay import list_plan
 from ux_compose import Component, Content, MorphState, action, bind, button, div, li, notify, span, ul, update_with
 
 type Items = Sequence[tuple[str, str, Content]]
@@ -49,7 +50,7 @@ class Tree(Component):
     def _item(self, inside: dict[str, list[tuple[str, Content]]], key: str, shown: Content):
         item_id, list_id, is_open = f"{self.id}-item-{key}", f"{self.id}-in-{key}", key in self.open
         toggle = button(
-            span("▸", className="transition-transform group-aria-expanded:rotate-90 rtl:group-aria-[expanded=false]:rotate-180", aria_hidden="true"),
+            span("▸", className="motion-safe:transition-transform group-aria-expanded:rotate-90 rtl:group-aria-[expanded=false]:rotate-180", aria_hidden="true"),
             type="button",
             id=f"{self.id}-toggle-{key}",
             aria_labelledby=item_id,
@@ -80,10 +81,11 @@ class Tree(Component):
 
     @action
     def show(self, key: str = "", on: bool = True):
+        was = key in self.open
         if key in {parent for _, parent, _ in self._items()} - {""}:
             others = [known for known in self.open if known != key]
             self.open = (*others, key) if on else tuple(others)
-        return update_with(self)
+        return update_with(self, list_plan(f"{self.id}-in-{key}", was, key in self.open))
 
     @action
     def choose(self, key: str = ""):

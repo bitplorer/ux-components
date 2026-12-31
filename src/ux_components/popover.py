@@ -8,6 +8,7 @@ With ``hover`` it is the browser's own popover, without a request.
 
 from collections.abc import Mapping
 
+from ux_components.overlay import list_plan
 from ux_compose import Component, Content, MorphState, action, bind, button, div, h2, update_with
 
 
@@ -77,5 +78,5 @@ class Popover(Component):
 
     @action
     def show(self, on: bool = True):
-        self.open = on
-        return update_with(self)
+        was, self.open = self.open, on
+        return update_with(self, list_plan(f"{self.id}-panel", was, self.open))
