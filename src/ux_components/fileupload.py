@@ -130,7 +130,7 @@ class FileUpload(Component):
         return str(sorted(key for key, *_ in self._files()))
 
     def _form(self, quiet: str, several: bool):
-        field, hint = f"{self.id}-file", f"{self.id}-hint"
+        field, hint, wrong = f"{self.id}-file", f"{self.id}-hint", f"{self.id}-wrong"
         return post_form(
             label_(self.label, className="text-sm font-medium", html_for=field),
             input_(  # a browser takes files that are dropped on it, so it is large
@@ -145,18 +145,24 @@ class FileUpload(Component):
                 required=True,
                 multiple=several,
                 **({"accept": ",".join(self.types)} if self.types else {}),
-                **({"aria_describedby": hint} if self.hint else {}),
+                aria_describedby=f"{hint} {wrong}" if self.hint else wrong,
             ),
             p(self.hint, id=hint, className="m-0 text-xs text-muted") if self.hint else "",
+            p(id=wrong, data_channel_error="files", role="alert", hidden=True),  # what the browser refuses before it sends
             progress(
                 data_channel_upload_progress=True,
                 aria_label=self.progress_label,
-                className="h-2 w-full accent-accent",
+                className=(
+                    "h-2 w-full appearance-none overflow-hidden rounded-full bg-line forced-color-adjust-none "
+                    "forced-colors:border [&::-webkit-progress-bar]:bg-line [&::-webkit-progress-value]:bg-accent "
+                    "[&::-moz-progress-bar]:bg-accent"
+                ),
                 hidden=True,
             ),
             button(
                 self.submit_label,
                 type="submit",
+                id=f"{self.id}-submit",  # keeps the focus over the paint
                 className=(
                     "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border-0 "
                     "bg-accent px-5 text-sm font-medium text-on-accent"

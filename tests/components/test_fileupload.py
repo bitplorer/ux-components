@@ -75,7 +75,8 @@ def test_a_wrong_file_is_refused_at_the_field(names, data):
 def test_the_field_says_what_the_server_takes():
     page = Shop(hint="At most 5 MB").open().page
     field = re.search(r'<input[^>]*type="file"[^>]*>', page)[0]
-    assert 'accept=".txt"' in field and " multiple=" in field and 'aria-describedby="fileupload-hint"' in field
+    assert 'accept=".txt"' in field and " multiple=" in field and 'aria-describedby="fileupload-hint fileupload-wrong"' in field
+    assert 'data-channel-error="files"' in re.search(r'<p[^>]*id="fileupload-wrong"[^>]*>', page)[0]
     assert "data-channel-upload-progress" in page and "data-channel-upload-cancel" in page
     assert " multiple=" not in re.search(r'<input[^>]*type="file"[^>]*>', Shop(max_files=1).open().page)[0]
 

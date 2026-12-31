@@ -448,7 +448,7 @@ CATALOG: dict[str, KitEntry] = {
         "module": "ux_components.fileupload",
         "stem": "fileupload",
         "exports": ["FileUpload"],
-        "description": "Sends files to a route of the app, chosen or dropped, and lists the ones that are there.",
+        "description": "Sends files to the app, chosen or dropped, and lists the ones that are there.",
         "css": False,
         "page": True,
     },
