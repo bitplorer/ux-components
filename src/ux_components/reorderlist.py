@@ -37,10 +37,10 @@ class ReorderList(Component):
         keys = [*items, ""]  # before "" is the end
         rows = [
             li(
-                div(shown, id=f"{self.id}-item-{key}", className="min-w-0 flex-1"),
+                div(shown, id=f"{self.id}-item-{key}", className="min-w-0 flex-1 basis-16"),
                 self._button("up", up_label, key, keys[at - 1] if at else None),
                 self._button("down", down_label, key, keys[at + 2] if at + 2 < len(keys) else None),
-                className="flex min-w-0 items-center gap-2 rounded-2xl bg-soft px-4 py-2 text-sm",
+                className="flex min-w-0 flex-wrap items-center gap-2 rounded-2xl bg-soft px-4 py-2 text-sm",
             )
             for at, (key, shown) in enumerate(items.items())
         ]
@@ -65,9 +65,8 @@ class ReorderList(Component):
             aria_labelledby=f"{button_id} {self.id}-item-{key}",
             aria_disabled="true" if before is None else None,
             className=(
-                "inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center rounded-full border "
-                "border-line bg-surface px-4 text-sm font-medium text-ink hover:bg-soft "
-                "aria-disabled:cursor-default aria-disabled:bg-soft aria-disabled:text-muted"
+                "inline-flex min-h-11 max-w-full shrink-0 cursor-pointer items-center justify-center rounded-full border "
+                "border-line bg-surface px-4 text-sm font-medium text-ink hover:bg-soft"
             ),
             **({} if before is None else bind(self.move, key=key, before=before)),
         )

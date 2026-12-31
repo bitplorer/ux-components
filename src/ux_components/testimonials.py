@@ -38,7 +38,7 @@ class Testimonials(Component):
                 ),
                 aria_live="polite",
             ),
-            div(self._go(previous_label, at - 1), self._go(next_label, at + 1), className="flex gap-2")
+            div(self._go(previous_label, at - 1), self._go(next_label, at + 1), className="flex flex-wrap gap-2")
             if len(items) > 1
             else "",
             id=self.id,

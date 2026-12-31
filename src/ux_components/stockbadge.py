@@ -74,8 +74,7 @@ class StockBadge(Component):
             aria_disabled=None if wiring else "true",
             className=(
                 "inline-flex min-h-11 cursor-pointer items-center rounded-full border border-line bg-surface px-4 "
-                "text-sm font-medium text-ink hover:bg-soft "
-                "aria-disabled:cursor-default aria-disabled:bg-soft aria-disabled:text-muted"
+                "text-sm font-medium text-ink hover:bg-soft"
             ),
             **(wiring or {}),
         )

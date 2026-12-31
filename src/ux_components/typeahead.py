@@ -67,8 +67,7 @@ class Typeahead(Component):
                     maxlength=200,
                     autocomplete="off",
                     className=(
-                        "min-h-11 w-full rounded-2xl border border-edge bg-surface px-4 text-sm "
-                        "aria-[invalid=true]:border-danger"
+                        "min-h-11 w-full rounded-2xl border border-edge bg-surface px-4 text-sm"
                     ),
                     data_channel_on="input delay:300",
                     **bind(self.search),

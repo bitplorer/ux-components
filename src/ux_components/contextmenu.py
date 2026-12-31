@@ -41,9 +41,7 @@ class ContextMenu(Component):
                 role="menuitem",
                 className=(
                     "flex min-h-11 w-full cursor-pointer items-center rounded-xl border-0 "
-                    "bg-transparent px-3 text-left text-sm text-ink hover:bg-soft "
-                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink "
-                    "aria-disabled:cursor-default aria-disabled:opacity-50"
+                    "bg-transparent px-3 text-left text-sm text-ink hover:bg-soft"
                 ),
                 aria_disabled="true" if key in disabled else None,
                 **({} if key in disabled else bind(self.run, key=key)),

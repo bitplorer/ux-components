@@ -57,7 +57,7 @@ class Switch(Component):
             button(
                 span(
                     "",
-                    className="block h-6 w-6 rounded-full bg-surface shadow group-aria-checked:ml-auto",
+                    className="block h-6 w-6 rounded-full bg-surface shadow group-aria-checked:ml-auto forced-colors:border",
                 ),
                 type="button",
                 id=button_id,
@@ -67,8 +67,7 @@ class Switch(Component):
                 aria_disabled="true" if disabled else None,
                 className=(
                     "group relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full border-0 "
-                    "bg-edge p-0.5 aria-checked:bg-accent aria-disabled:cursor-default "
-                    "aria-disabled:opacity-50"
+                    "bg-edge p-0.5 aria-checked:bg-accent"
                 ),
                 **({} if disabled else bind(self.turn, on=not self.value)),
             ),

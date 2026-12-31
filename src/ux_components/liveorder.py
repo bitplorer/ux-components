@@ -84,7 +84,7 @@ class LiveOrder(Component):
     def _open(self):
         items, total = self._order()
         rows = [
-            li(span(what), span(amount), className="flex justify-between gap-3 text-sm tabular-nums")
+            li(span(what, className="wrap-anywhere"), span(amount), className="flex justify-between gap-3 text-sm tabular-nums")
             for what, amount in items
         ]
         yield ul(*rows, role="list", className="m-0 flex list-none flex-col gap-2 p-0")

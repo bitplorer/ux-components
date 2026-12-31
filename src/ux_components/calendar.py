@@ -46,8 +46,7 @@ class Calendar(Component):
                 "min-w-0 flex-1 text-center font-serif text-xl font-semibold tracking-tight",
                 (
                     "inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border "
-                    "border-line bg-surface text-inherit hover:bg-soft disabled:cursor-default "
-                    "disabled:opacity-40"
+                    "border-line bg-surface text-inherit hover:bg-soft"
                 ),
                 "py-2 text-center text-xs font-medium text-muted",
                 (

@@ -65,8 +65,7 @@ class Newsletter(Component):
                     autocomplete="email",
                     data_ux_keep_value="1",
                     className=(
-                        "min-h-11 w-full rounded-2xl border border-edge bg-surface px-4 text-sm "
-                        "aria-[invalid=true]:border-danger"
+                        "min-h-11 w-full rounded-2xl border border-edge bg-surface px-4 text-sm"
                     ),
                 ),
                 button(
@@ -74,7 +73,7 @@ class Newsletter(Component):
                     type="submit",
                     className=(
                         "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
-                        "border-0 bg-accent px-5 text-sm font-medium text-on-accent"
+                        "border-0 bg-accent px-5 text-sm font-medium text-on-accent hover:bg-accent/90"
                     ),
                     **bind(self.subscribe),
                 ),

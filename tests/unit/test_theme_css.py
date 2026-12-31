@@ -21,7 +21,7 @@ READ = ["ink", "muted", "danger", "success", "warning", "info"]
 
 def test_the_app_wins():
     assert set(re.findall(r"^@theme[^{]*", CSS, re.M)) == {"@theme default "}
-    assert len(COLORS) == CSS.count("--color-") - 2 == 13  # two stand in the comment
+    assert len(COLORS) == len(re.findall("--color-[a-z-]+:", CSS)) - 2 == 13  # two stand in the comment
 
 
 @pytest.mark.parametrize("path", FILES, ids=lambda path: path.stem)
@@ -44,6 +44,12 @@ def test_text_on_a_color_has_its_partner(path):
     for name in ("accent", "danger"):
         assert (f"text-on-{name}" in source) <= bool(re.search(rf"(?<!on-)bg-{name}\b", source)), name
 
+
+@pytest.mark.parametrize("path", FILES, ids=lambda path: path.stem)
+def test_the_look_of_disabled_and_focus_is_the_same_everywhere(path):
+    """theme.css has the one for disabled, the browser the ring. Only a line through it says more."""
+    own = re.findall(r"[\w-]*disabled:[^\s\"']+|[\w-]*focus[\w-]*:(?:outline-none|ring[^\s\"']*)", path.read_text(encoding="utf-8"))
+    assert [name for name in own if name != "disabled:line-through"] == []
 
 def _rgb(color):
     return [int(color[at : at + 2], 16) / 255 for at in (1, 3, 5)]

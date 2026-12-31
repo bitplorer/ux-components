@@ -75,8 +75,7 @@ class Pagination(Component):
             aria_disabled=None if there else "true",  # it stays, so that it keeps the focus after its own press
             className=(
                 "inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border "
-                "border-line bg-surface text-ink hover:bg-soft aria-disabled:cursor-default "
-                "aria-disabled:opacity-40 aria-disabled:hover:bg-surface"
+                "border-line bg-surface text-ink hover:bg-soft"
             ),
             **(bind(self.goto, page=page) if there else {}),
         )

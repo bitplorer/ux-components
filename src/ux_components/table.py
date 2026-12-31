@@ -105,8 +105,7 @@ class Table(Component):
                     type="button",
                     className=(
                         "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border-0 "
-                        "bg-danger px-5 text-sm font-medium text-on-danger hover:bg-danger/90 "
-                        "aria-disabled:cursor-default aria-disabled:bg-soft aria-disabled:text-muted"
+                        "bg-danger px-5 text-sm font-medium text-on-danger hover:bg-danger/90"
                     ),
                     # It stays, so that it keeps the focus after its own press.
                     aria_disabled=None if chosen else "true",
@@ -128,6 +127,7 @@ class Table(Component):
                     className="w-full min-w-[28rem] border-collapse text-left",
                     aria_label=label,
                 ),
+                id=f"{self.id}--scroll",  # Channel keeps where it is scrolled to. Two dashes: no row has this id
                 role="region",
                 aria_label=label,
                 tabindex="0",  # the arrow keys scroll it
@@ -215,7 +215,7 @@ class Table(Component):
             *(th(cell, scope="row", className=look) for cell in cells[:1]),
             *(td(cell, className=look) for cell in cells[1:]),
             id=f"{self.id}-{key}",
-            className="border-0 border-t border-solid border-line hover:bg-soft aria-selected:bg-soft",
+            className="border-0 border-t border-solid border-line hover:bg-ink/5 aria-selected:bg-ink/5",
             aria_selected=("true" if on else "false") if self.archive_label else None,
         )
 

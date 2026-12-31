@@ -63,7 +63,7 @@ class Slider(Component):
                     min=minimum,
                     max=maximum,
                     step=step,
-                    className="w-full accent-accent",
+                    className="h-11 w-full cursor-pointer accent-accent",
                     data_channel_on="change",  # an arrow key makes a change and no click
                     **bind(self.set_value),
                 ),

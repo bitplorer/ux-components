@@ -44,7 +44,7 @@ class ToggleGroup(Component):
                     "flex min-h-11 flex-1 cursor-pointer items-center justify-center whitespace-nowrap rounded-full "
                     "px-4 text-sm font-medium text-muted has-checked:bg-surface has-checked:text-ink "
                     "has-checked:shadow-sm has-focus-visible:outline-2 has-focus-visible:outline-offset-2 "
-                    "has-focus-visible:outline-ink has-disabled:cursor-default has-disabled:opacity-50"
+                    "has-focus-visible:outline-ink"
                 ),
                 submit_label,
                 self._disabled(),

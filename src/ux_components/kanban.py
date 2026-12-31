@@ -52,8 +52,7 @@ class Kanban(Component):
             aria_disabled="true" if here else None,
             className=(
                 "inline-flex min-h-11 cursor-pointer items-center rounded-full border border-line bg-surface px-3 "
-                "text-xs font-medium text-ink hover:bg-soft "
-                "aria-disabled:cursor-default aria-disabled:bg-soft aria-disabled:text-muted"
+                "text-xs font-medium text-ink hover:bg-soft"
             ),
             **({} if here else bind(self.move, key=key, to=to)),
         )

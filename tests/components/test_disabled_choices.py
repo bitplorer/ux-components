@@ -2,9 +2,12 @@
 
 import pytest
 
+from ux_components.combobox import Combobox
 from ux_components.contextmenu import ContextMenu
 from ux_components.dropdown import Dropdown
+from ux_components.fieldset import Fieldset
 from ux_components.multiselect import MultiSelect
+from ux_components.select import Select
 from ux_components.togglegroup import ToggleGroup
 from ux_compose import App
 
@@ -15,7 +18,10 @@ from ux_compose import App
         (ContextMenu, "open_menu", "run", "on_run"),
         (Dropdown, "show", "choose", "on_change"),
         (MultiSelect, "show", "choose", "on_change"),
+        (Select, "show", "choose", "on_change"),
+        (Combobox, "show", "choose", "on_change"),
         (ToggleGroup, None, "choose", "on_change"),
+        (Fieldset, None, "choose", "on_change"),
     ],
 )
 @pytest.mark.parametrize("two", [["two"], "two"], ids=["list", "text"])  # a text is easily written for ("two",)
@@ -34,7 +40,7 @@ def test_a_disabled_choice(component, opens, chooses, tells, two):
     # A native radio button has its own way.
     assert page.count('aria-disabled="true"') + page.count('disabled="disabled"') == 1
     actions = "data-channel-action="
-    assert page.count(actions) == before.count(actions) - (component is not ToggleGroup)
+    assert page.count(actions) == before.count(actions) - (component not in (ToggleGroup, Fieldset))
     disabled = []
     app.dispatch(f"{unit.id}.{chooses}", key="two")
     assert len(got) == 1

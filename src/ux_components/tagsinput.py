@@ -57,11 +57,11 @@ class TagsInput(Component):
                 button(
                     "×",
                     type="button",
-                    className="min-h-0 cursor-pointer border-0 bg-transparent p-0 text-muted",
+                    className="size-8 cursor-pointer border-0 bg-transparent p-0 text-muted hover:text-ink",
                     aria_label=f"{remove_label} {name}",
                     **bind(self.remove, tag=name),
                 ),
-                className="inline-flex min-h-8 items-center gap-1 rounded-full bg-soft px-3 text-xs font-medium",
+                className="inline-flex min-h-8 items-center rounded-full bg-soft ps-3 text-xs font-medium",
             )
             for name in self.items
         ]
@@ -84,7 +84,7 @@ class TagsInput(Component):
                     type="submit",
                     className=(
                         "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
-                        "border-0 bg-accent px-5 text-sm font-medium text-on-accent"
+                        "border-0 bg-accent px-5 text-sm font-medium text-on-accent hover:bg-accent/90"
                     ),
                     **bind(self.add),
                 ),

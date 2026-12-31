@@ -26,7 +26,7 @@ class Alert(Component):
         ``dismiss_label=""``: it cannot be closed.
         """
         shown = (
-            h2(title, className="m-0 font-serif text-xl font-semibold tracking-tight"),
+            h2(title, className="m-0 wrap-anywhere font-serif text-xl font-semibold tracking-tight"),
             div(body, className="text-sm leading-relaxed"),
             button(
                 dismiss_label,

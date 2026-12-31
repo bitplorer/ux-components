@@ -5,7 +5,7 @@ A11y (APG Listbox): the button is named by its label and by the choice, and says
 Escape and a click outside close it. The arrow keys go from choice to choice.
 """
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from itertools import groupby
 
 from ux_compose import (
@@ -34,6 +34,7 @@ class Select(Component):
             ("two", "Two"),
             ("three", "Three"),
         ),
+        disabled: Collection[str] | Callable[[], Collection[str]] = (),
         label: Content = "Choose one",
         placeholder: Content = "Nothing chosen",
         on_change: Callable[[str], str | None] | None = None,
@@ -43,6 +44,8 @@ class Select(Component):
         """``items``: (key, what is shown), or (key, what is shown, its group). The items of a group stand together.
 
         ``Select(value=...)``: the key each visitor starts with, ``""`` for none, which shows ``placeholder``.
+        ``disabled``: keys that cannot be chosen now. A function gives them for the visitor who asks, at each paint and
+        each choice.
         ``on_change(key)`` runs before the choice is kept. It needs no Cap, and refuses with a ``ValidationError``.
         A text that it returns is shown as a notice.
         """
@@ -71,7 +74,10 @@ class Select(Component):
             **(attrs or {}),
         )
 
-    def _choice(self, key: str, shown: Content, *_group: Content):
+    def _disabled(self) -> Collection[str]:
+        return self.disabled() if callable(self.disabled) else self.disabled
+
+    def _choice(self, disabled: bool, key: str, shown: Content, *_group: Content):
         on = key == self.value
         return button(
             span(shown),
@@ -84,13 +90,14 @@ class Select(Component):
                 "bg-transparent px-3.5 text-left text-sm hover:bg-soft aria-selected:bg-soft "
                 "aria-selected:font-medium"
             ),
-            **bind(self.choose, key=key),
+            aria_disabled="true" if disabled else None,
+            **({} if disabled else bind(self.choose, key=key)),
         )
 
     def _menu(self):
-        parts = []
+        parts, disabled = [], self._disabled()
         for at, (group, items) in enumerate(groupby(self.items, key=lambda item: item[2] if len(item) > 2 else "")):
-            choices = [self._choice(*item) for item in items]
+            choices = [self._choice(item[0] in disabled, *item) for item in items]
             group_id = f"{self.id}-group-{at}"
             parts += (
                 [
@@ -128,7 +135,7 @@ class Select(Component):
 
     @action
     def choose(self, key: str = ""):
-        if key not in {item[0] for item in self.items}:
+        if key not in {item[0] for item in self.items} or key in self._disabled():
             return update_with(self)
         if key == self.value:
             self.open = False
