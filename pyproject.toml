@@ -12,12 +12,12 @@ license = {text = "MIT"}
 authors = [{name = "bitplorer"}]
 dependencies = [
     # One commit: ux-compose brings ux-dom, ux-behavior, ux-motion and ux-channel.
-    "ux-compose @ git+https://github.com/bitplorer/ux-compose.git@732bc4e1468ed35cc1004f4709efbba6de153bf0",
+    "ux-compose @ git+https://github.com/bitplorer/ux-compose.git@46f367ddc4ca02b0a5f2f25fd5cceca64a77699f",
 ]
 
 [project.optional-dependencies]
 # The same commit as above, or pip refuses.
-serve = ["ux-compose[serve] @ git+https://github.com/bitplorer/ux-compose.git@732bc4e1468ed35cc1004f4709efbba6de153bf0"]
+serve = ["ux-compose[serve] @ git+https://github.com/bitplorer/ux-compose.git@46f367ddc4ca02b0a5f2f25fd5cceca64a77699f"]
 dev = ["pytest", "httpx", "uvicorn", "websockets", "ruff==0.17.7"]
 
 [tool.setuptools.packages.find]
