@@ -21,10 +21,8 @@ from tests.visitor_flow import PageTree, page_controls
 from ux_components.login import Login
 from ux_compose import current_user
 from ux_components.otp import Otp
-from ux_components.otpgate import OtpGate
 from ux_components.passwordfield import PasswordField
 from ux_components.slider import Slider
-from ux_components.sliderfield import SliderField
 from ux_components.spinbutton import SpinButton
 
 _CHANNEL = "application/ux-channel+json"
@@ -133,7 +131,6 @@ def test_other_visitor_does_not_see_posted_kit_fields():
         *_KITS,
         ("passwordfield", PasswordField, None),
         ("slider", Slider, None),
-        ("sliderfield", SliderField, None),
     )
     for kit, component, prelude in kits:
         *_listing, listed_html = _visited(component, prelude)
@@ -202,8 +199,6 @@ def test_numeric_values_stay_with_their_visitor():
         # component, action, posted name, A's number, B's number, where the value paints
         (SpinButton, "spinbutton.set_value", "value", _NUMBER_A, _NUMBER_B, lambda m: f'value="{m}"'),
         (Slider, "slider.set_value", "value", _NUMBER_A, _NUMBER_B, lambda m: f'value="{m}"'),
-        # SliderField's steps are sealed in each button (0, 25, 50, 75, 100).
-        (SliderField, "slider.set", "n", "75", "25", lambda m: f">{m}%<"),
     )
     for component, action, name, number_a, number_b, painted in cases:
         _app, asgi, _inst = _boot(component, None)
@@ -277,47 +272,6 @@ def test_accepted_otp_code_is_not_stored():
     with _as(app, _CLIENT_A):
         assert bool(inst.ok)
     assert digits not in _stored(app, inst)
-
-
-def _stored_values(app, inst) -> list:
-    """Every leaf value the process keeps for *inst* (``__dict__`` and every visitor's bag).
-
-    Compared by equality, so a random Cap token or visitor id that happens
-    to contain the digits cannot match.
-    """
-    leaves, todo = [], [vars(inst), *_visitor_bags(app)]
-    while todo:
-        item = todo.pop()
-        if isinstance(item, dict):
-            todo.extend(item.values())
-        elif isinstance(item, (list, tuple, set, frozenset)):
-            todo.extend(item)
-        else:
-            leaves.append(item)
-    return leaves
-
-
-class _FourDigits(OtpGate):
-    id = "otpgate"
-
-    def on_verify(self, code):
-        return None if code == "2468" else "Code does not match"
-
-
-def test_otpgate_digits_are_not_stored_or_shown_to_the_next_visitor():
-    """OtpGate.verify reads the posted digits only: refused or accepted, they are kept nowhere."""
-    for digits, status, outcome in (("1357", 422, "Code does not match"), ("2468", 200, "Gate open.")):
-        app, asgi, inst = _boot(_FourDigits, None)
-        verify = next(c for c in page_controls(_get(asgi, _CLIENT_A).text) if c["action"] == "otpgate.verify")
-        posted = _post(asgi, verify, {"code": digits}, _CLIENT_A)
-        assert posted.status_code == status, posted.text
-        assert outcome in _html(posted)
-        assert digits not in [str(v) for v in _stored_values(app, inst)], digits
-        b_page = _get(asgi, _CLIENT_B).text
-        assert outcome not in b_page  # A's result is A's
-        typed = _inputs(b_page, "code")
-        assert typed
-        assert all(node.get("value") in (None, "") for node in typed), typed
 
 
 def _boot_login():

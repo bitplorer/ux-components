@@ -1,14 +1,13 @@
-"""Ops / product systems — calendar, progress, copy, settings, offline, presence, KPI, shortcuts.
+"""Ops / product systems — calendar, progress, copy, settings, presence, stats, shortcuts.
 
 The last mile of the 99%: operational presence every working house grows.
 
     calendar     month is a name; day magnitude in RefState; book is a Cap
-    progress     pct RefState; phase named MorphState
+    progress     the number is data of the app
     copy         copied bool MorphState; text RefState
     settings     density / motion names; wipe is a Cap
-    offline      online bool
     presence     peers list silent; self named
-    KPI          values silent; dirty MorphState dirties
+    stats        the numbers are data of the app
     shortcuts    same shape as the command palette
 
 No new framework verbs. Morph / Ref / @action / update_with.
@@ -24,32 +23,27 @@ from ux_compose import (
 
 from ux_components.calendar import Calendar
 from ux_components.copyclip import CopyClip
-from ux_components.kpistrip import KpiStrip
-from ux_components.offlinebanner import OfflineBanner
 from ux_components.presence import Presence
-from ux_components.progressmeter import ProgressMeter
+from ux_components.progress import Progress
 from ux_components.settings import Settings
 from ux_components.shortcuts import Shortcuts
+from ux_components.stats import Stats
 
 
 def demo() -> None:
     app = App.boot("Ops")
     app.add(
         Calendar,
-        ProgressMeter,
+        Progress,
         CopyClip,
         Settings,
-        OfflineBanner,
         Presence,
-        KpiStrip,
         Shortcuts,
+        Stats,
     )
     print("cal", app.dispatch("calendar.choose", day="2026-08-21"))
-    print("prog", app.dispatch("progress.bump"))
     print("set", app.dispatch("settings.choose", setting="size", key="large"))
-    print("off", app.dispatch("offline.flip"))
     print("pre", app.dispatch("presence.choose", key="away"))
-    print("kpi", app.dispatch("kpi.tick_up"))
     strict = App.boot("Ops", strict_caps=True)
     strict.add(Settings)
     try:

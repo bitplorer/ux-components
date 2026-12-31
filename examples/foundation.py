@@ -1,4 +1,4 @@
-"""Foundation — Counter, Toggle, MorphState vs RefState.
+"""Foundation — Counter, Switch, MorphState vs RefState.
 
 Read this file first. Every later example is this shape:
 
@@ -30,16 +30,16 @@ from ux_compose import (
 
 from ux_components.counter import Counter
 from ux_components.planes import Planes
-from ux_components.toggle import Toggle
+from ux_components.switch import Switch
 
 
 def demo() -> None:
     app = App.boot("Foundation")
-    app.add(Counter, Toggle, Planes)
+    app.add(Counter, Switch, Planes)
     print("Level:", int(app.level), app.level.label)
     print("inc", app.dispatch("counter.inc"))
-    print("flip", app.dispatch("toggle.flip"))
-    print("morph", app.dispatch("planes.morph_only"))
+    print("on", app.dispatch("switch.turn", on=True))
+    print("morph", app.dispatch("planes.show"))
     strict = App.boot("Foundation", strict_caps=True)
     strict.add(Counter)
     try:

@@ -60,6 +60,22 @@ def test_only_a_checked_form_gets_as_far_as_the_app():
     assert "analytical 1" not in repr(vars(login))
 
 
+@pytest.mark.parametrize("action", ["login", "signup", "ask"])
+@pytest.mark.parametrize("email", [
+    "ada@example.com" + "m" * 1000,
+    " ada@example.com" + "m" * 1000,  # without the space it is still too long
+    "ada@example.com" + "m" * 239 + " " + "m" * 1000,  # cut at 254 or 255 it would look right
+    "ada@example.com" + "m" * 239 + "\u00a0" + "m" * 1000,
+], ids=["long", "leading-space", "space-at-255", "nbsp-at-255"])
+def test_a_too_long_address_is_refused_and_not_cut(action, email):
+    got = []
+    ways = {"ask": {"on_signup_email": got.append}, "signup": {"on_signup": lambda *given: got.append(given)}}
+    app, login = _app(on_login=lambda *given: got.append(given), **ways.get(action, {}))
+    typed = {"email": email} if action == "ask" else {**ADA, "email": email}
+    assert set(_refused(app, action, **typed, **({"name": "Ada"} if action == "signup" else {})).fields) == {"email"}
+    assert got == [] and not login.asked
+
+
 def test_an_address_alone_signs_nobody_in_and_the_page_says_the_same_for_each():
     got = []
 

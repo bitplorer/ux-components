@@ -3,10 +3,10 @@
 Signup / a form in steps / typeahead live in ``forms.py``. This file is every other
 control a product actually ships:
 
-    radio / checkbox set     names in MorphState (per visitor)
+    one choice, several      keys in MorphState (per visitor)
     combobox                 open, query and value MorphState
-    date                     named window MorphState; ISO string MorphState
-    file drop                filenames MorphState (per visitor)
+    date                     a day such as 2026-08-26 in MorphState
+    files                    sent to a route of the app, never held here
     slider                   value MorphState (per visitor)
     OTP                      posted digits, never stored; verify is a Cap
     password reveal          in the browser alone; password never stored
@@ -29,41 +29,43 @@ from ux_compose import (
 )
 
 from ux_components.autosave import Autosave
-from ux_components.choicegroup import ChoiceGroup
 from ux_components.combobox import Combobox
-from ux_components.datefield import DateField
-from ux_components.filedrop import FileDrop
+from ux_components.datepicker import DatePicker
+from ux_components.fieldset import Fieldset
+from ux_components.fileupload import FileUpload
 from ux_components.limitednote import LimitedNote
-from ux_components.otpgate import OtpGate
+from ux_components.multiselect import MultiSelect
+from ux_components.otp import Otp
 from ux_components.passwordfield import PasswordField
-from ux_components.sliderfield import SliderField
+from ux_components.slider import Slider
 
 
 def demo() -> None:
     app = App.boot("Fields")
     app.add(
-        ChoiceGroup,
+        Fieldset,
+        MultiSelect,
         Combobox,
-        DateField,
-        FileDrop,
-        SliderField,
-        OtpGate,
+        DatePicker,
+        FileUpload,
+        Slider,
+        Otp,
         PasswordField(on_save=lambda password: None),
         Autosave(on_save=lambda text: None),
         LimitedNote(on_save=lambda text: None),
     )
-    print("finish", app.dispatch("choices.set_finish", key="wax"))
+    print("one", app.dispatch("fieldset.choose", key="two"))
+    print("several", app.dispatch("multiselect.choose", key="two"))
     print("combo", app.dispatch("combobox.choose", key="two"))
-    print("date", app.dispatch("datefield.set_window", key="week"))
-    print("file", app.dispatch("filedrop.add", name="linen.jpg"))
-    print("slider", app.dispatch("slider.set", n="75"))
+    print("date", app.dispatch("datepicker.choose", day="2026-08-26"))
+    print("slider", app.dispatch("slider.set_value", value=75))
     print("pass", app.dispatch("passwordfield.save", password="held for the app"))
     print("auto", app.dispatch("autosave.save", text="draft"))
     print("note", app.dispatch("limitednote.save", text="hello"))
     strict = App.boot("Fields", strict_caps=True)
-    strict.add(OtpGate)
+    strict.add(Otp)
     try:
-        strict.dispatch("otpgate.verify")
+        strict.dispatch("otp.verify")
         print("UNEXPECTED verify")
     except Exception as exc:
         print("Cap Law:", type(exc).__name__)

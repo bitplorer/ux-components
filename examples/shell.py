@@ -1,6 +1,6 @@
-"""The frame — app frame, breadcrumbs, bottom nav, popover, overflow.
+"""The frame — app frame, breadcrumb, bottom nav, popover, the menu of a row.
 
-BottomNav is links to pages, without a state. AppShell shows one of its regions and keeps which one.
+BottomNav and Breadcrumb are links to pages, without a state. AppShell shows one of its regions and keeps which one.
 
 A shell is **not** a second Document. One HTML shell, many units. Opening a
 route is public. Spending money / deleting / changing identity is a Cap on
@@ -17,8 +17,8 @@ from ux_compose import (
 
 from ux_components.appshell import AppShell
 from ux_components.bottomnav import BottomNav
-from ux_components.breadcrumbs import Breadcrumbs
-from ux_components.overflowmenu import OverflowMenu
+from ux_components.breadcrumb import Breadcrumb
+from ux_components.contextmenu import ContextMenu
 from ux_components.popover import Popover
 
 
@@ -32,11 +32,10 @@ ROUTES = (
 
 def demo() -> None:
     app = App.boot("Shell")
-    app.add(AppShell, Breadcrumbs, BottomNav, Popover, OverflowMenu)
+    app.add(AppShell, Breadcrumb, BottomNav, Popover, ContextMenu(small=True, trigger="⋯"))
     print("go", app.dispatch("appshell.go", key="two"))
-    print("crumb", app.dispatch("crumbs.go", key="linen"))
     print("pop", app.dispatch("popover.show"))
-    print("over", app.dispatch("overflow.choose", key="duplicate"))
+    print("menu", app.dispatch("contextmenu.run", key="one"))
 
 
 if __name__ == "__main__":
