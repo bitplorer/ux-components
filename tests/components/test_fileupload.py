@@ -1,8 +1,13 @@
+import json
 import re
 
+import pytest
+from starlette.testclient import TestClient
+
 from tests.component_inputs import check_inputs, page_of
+from tests.visitor_flow import ORIGIN, Forms, boot, page_controls, visit, without_script
 from ux_components.fileupload import FileUpload
-from ux_compose import App
+from ux_compose import App, ValidationError
 
 
 def test_inputs():
@@ -12,31 +17,91 @@ def test_inputs():
         max_items=lambda x: {"max_items": 1},
         full=lambda x: {"max_items": 1, "full": x},
         empty=lambda x: {"items": (), "empty": x},
-        multiple=lambda x: {"multiple": False},
+        types=lambda x: {"types": (".txt",)},
+        max_bytes=None,
+        max_files=lambda x: {"max_files": 1},
         on_remove_all=lambda keys: None,
     )
 
 
-def test_the_files_go_to_the_route_of_the_app_and_not_to_channel():
-    page = page_of(FileUpload, to="/files", hint="At most 5 MB")
-    form = re.search(r"<form.*?</form>", page, re.S)[0]
-    tag = re.search(r"<form[^>]*>", form)[0]
-    assert all(part in tag for part in ('action="/files"', 'method="post"', 'enctype="multipart/form-data"'))
-    assert "data-channel-action" not in form and " disabled=" not in form
-    assert 'aria-describedby="fileupload-hint"' in form and 'id="fileupload-hint"' in form
+class Shop:
+    """An app that keeps names, and one visitor of it."""
+
+    def __init__(self, *kept, **inputs):
+        self.kept = dict.fromkeys(kept, "")
+        self.upload = FileUpload(
+            items=lambda: tuple((name, name) for name in self.kept),
+            **{"on_upload": self.keep, "types": (".txt",), "max_bytes": 10, "max_files": 2} | inputs,
+        )
+
+    def keep(self, files):
+        if any(file.filename == "bad.txt" for file in files):
+            raise ValidationError("Not sent", fields={"files": "Not a text."})
+        self.kept |= {file.filename: file.file.read() for file in files}
+        return "Saved"
+
+    def open(self):
+        _, asgi, _ = boot(self.upload)
+        cookie, self.page = visit(asgi)
+        self.client = TestClient(asgi, raise_server_exceptions=False)
+        self.head = {**ORIGIN, "X-Channel": "1", "Cookie": cookie}
+        return self
+
+    def send(self, *names, data=b"A"):
+        control = next(c for c in page_controls(self.page) if c["action"] == "fileupload.upload")
+        intent = json.dumps({
+            "action": control["action"], "args": control["sealed"], "cap": control["cap"], "form": {},
+            "files": [{"name": name, "size": len(data)} for name in names],
+        }).encode()
+        body = len(intent).to_bytes(4) + intent + data * len(names)
+        head = {**self.head, "Content-Type": "application/ux-channel+upload"}
+        return self.client.post("/ux-channel/upload", headers=head, content=body)
 
 
-def test_the_field_goes_when_there_are_as_many_files_as_may_be():
-    files = [("a", "Linen.pdf"), ("b", "Oak.pdf")]
-    page = page_of(FileUpload, to="/files", items=files, max_items=2)
-    assert 'type="file"' not in page and "No more files" in page and "Linen.pdf" in page
-    assert 'type="file"' in page_of(FileUpload, to="/files", items=files[:1], max_items=2)
+def test_the_files_arrive_and_the_page_shows_them():
+    shop = Shop().open()
+    said = shop.send("a.txt", "b.txt")
+    assert said.json()["ok"] and shop.kept == {"a.txt": b"A", "b.txt": b"A"}
+    assert "Files: 2" in said.text and "Saved" in said.text
 
 
-def test_the_last_place_takes_one_file():
-    files = [("a", "Linen.pdf"), ("b", "Oak.pdf")]
-    assert " multiple=" in page_of(FileUpload, items=files, max_items=4)
-    assert " multiple=" not in page_of(FileUpload, items=files, max_items=3)
+@pytest.mark.parametrize("names, data", [(["a.exe"], b"A"), (["a.txt"], b"A" * 11), (["a.txt"] * 3, b"A"), (["bad.txt"], b"A"), ([], b"")])
+def test_a_wrong_file_is_refused_at_the_field(names, data):
+    shop = Shop().open()
+    refused = shop.send(*names, data=data)
+    assert refused.status_code == 422 and list(refused.json()["error"]["fields"]) == ["files"] and shop.kept == {}
+
+
+def test_the_field_says_what_the_server_takes():
+    page = Shop(hint="At most 5 MB").open().page
+    field = re.search(r'<input[^>]*type="file"[^>]*>', page)[0]
+    assert 'accept=".txt"' in field and " multiple=" in field and 'aria-describedby="fileupload-hint"' in field
+    assert "data-channel-upload-progress" in page and "data-channel-upload-cancel" in page
+    assert " multiple=" not in re.search(r'<input[^>]*type="file"[^>]*>', Shop(max_files=1).open().page)[0]
+
+
+@pytest.mark.parametrize("name, said", [("a.txt", None), ("bad.txt", "Not a text."), ("a.exe", "only .txt")])
+def test_it_works_without_the_script(name, said):
+    shop = Shop()
+    client = without_script(shop.upload)
+    form = Forms(client.get("/").text).of("fileupload.upload")
+    fields = {key: value for key, value in form["fields"].items() if key != "files"}
+    answer = client.post(form["to"], data=fields, files=[("files", (name, b"AAA"))])
+    if said is None:
+        assert answer.status_code == 303 and shop.kept == {"a.txt": b"AAA"}
+    else:
+        assert answer.status_code == 422 and said in answer.text and shop.kept == {}
+        assert re.search(r'<input[^>]*aria-invalid="true"', answer.text)
+
+
+def test_no_more_files_than_there_is_place_for():
+    shop = Shop("a", "b", max_items=3).open()
+    assert " multiple=" not in re.search(r'<input[^>]*type="file"[^>]*>', shop.page)[0]  # one place is left
+    refused = shop.send("c.txt", "d.txt")
+    assert "1 more can be added" in refused.text and len(shop.kept) == 2
+    said = shop.send("c.txt")
+    assert "No more files" in said.text and 'type=\\"file' not in said.text and "fileupload-full" in said.text.split("focus")[-1]
+    assert "0 more can be added" in shop.send("d.txt").text and len(shop.kept) == 3  # the button of an old page
 
 
 def test_a_file_with_an_address_is_a_link():
@@ -44,9 +109,17 @@ def test_a_file_with_an_address_is_a_link():
     assert re.search(r'<a [^>]*href="/files/a"[^>]*>Linen.pdf</a>', page) and page.count("<a ") == 1
 
 
-def test_without_a_route_nothing_can_be_sent():
-    page = page_of(FileUpload)
-    assert " disabled=" in re.search(r'<button[^>]*type="submit"[^>]*>', page)[0]
+def test_without_on_upload_nothing_was_saved():
+    refused = Shop(on_upload=None).open().send("a.txt")
+    assert refused.status_code == 422 and "nothing was saved" in refused.text
+
+
+def test_after_remove_the_focus_is_on_what_is_next_to_it():
+    shop = Shop("a", "b", "c", on_remove=lambda key: shop.kept.pop(key))
+    app = App.boot("files", strict_caps=False)
+    app.add(shop.upload)
+    for key, then in (("b", "remove-c"), ("c", "remove-a"), ("a", "file")):
+        assert f"'target': 'fileupload-{then}'" in str(app.dispatch("fileupload.remove", key=key))
 
 
 def test_on_remove_gets_only_a_key_that_is_there_now():

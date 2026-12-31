@@ -177,8 +177,8 @@ TYPED = {
     "slider": {"value": 7},
 }
 
-# It takes the place of another ``on_...``. The test of the component has these cases for it.
-INSTEAD = {"login": "on_signup_email"}
+# It takes the place of another ``on_...``, or gets files, which no button of the page carries. The test of the component has these cases for it.
+INSTEAD = {"login": "on_signup_email", "fileupload": "on_upload"}
 
 # sign_in() and sign_out() need the request of a visitor, and run after ``on_...``.
 REFUSED = (ValidationError, RuntimeError)
