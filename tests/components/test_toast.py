@@ -45,6 +45,16 @@ def test_only_the_new_message_moves():
     assert "#toast-1" not in gone and "#toast > li" in gone  # it fades out, the others close its gap
 
 
+def test_after_a_dismiss_the_focus_is_on_the_next_message():
+    app = App.boot("toast", strict_caps=False)
+    messages = Toast(start=["One", "Two", "Three"])
+    app.add(messages)
+    # The next one, then the one before if it was the last, and the list if none is left.
+    for gone, then in (("start1", "toast-start2-close"), ("start2", "toast-start0-close"), ("start0", "toast")):
+        assert f'id="{then}"' in str(messages.render())
+        assert f"'target': '{then}'" in str(app.dispatch("toast.dismiss", id=gone)[-1])
+
+
 def test_an_unknown_kind_of_message_is_refused():
     app = App.boot("toast", strict_caps=False)
     messages = Toast()
