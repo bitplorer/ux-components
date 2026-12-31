@@ -4,7 +4,8 @@
                                         # its first button), and the same of the first page of the gallery, "desk"
 
 It builds ``apps/gallery`` with the pinned Tailwind that ``uxcompose`` downloads and checks, and opens its pages in
-Chrome. A page that does not open, or has a class without CSS, ends it with an error. Without a NAME: the components that the pull request changes.
+Chrome. A page that does not open, or has a class without CSS, ends it with an error.
+Without a NAME: the components that the pull request changes.
 """
 from __future__ import annotations
 
