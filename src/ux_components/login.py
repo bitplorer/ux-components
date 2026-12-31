@@ -82,7 +82,7 @@ class Login(Component):
         return div(
             *(self._signed_out() if current_user() is None else self._signed_in()),
             id=self.id,
-            className=class_name or "flex w-full max-w-xl flex-col gap-6 text-stone-900",
+            className=class_name or "flex w-full max-w-xl flex-col gap-6 text-ink",
             **(attrs or {}),
         )
 
@@ -96,8 +96,8 @@ class Login(Component):
             autocomplete=autocomplete,
             data_ux_keep_value="1",
             className=(
-                "min-h-11 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm "
-                "aria-[invalid=true]:border-rose-300"
+                "min-h-11 w-full rounded-2xl border border-edge bg-surface px-4 text-sm "
+                "aria-[invalid=true]:border-danger"
             ),
         )
         if type == "password":
@@ -111,7 +111,7 @@ class Login(Component):
                     data_channel_reveal=id,
                     className=(
                         "absolute top-1.5 right-1 h-9 min-h-0 cursor-pointer rounded-xl border-0 bg-transparent px-3 "
-                        "text-xs font-medium text-stone-500 hover:text-stone-900 aria-pressed:text-stone-900 "
+                        "text-xs font-medium text-muted hover:text-ink aria-pressed:text-ink "
                         "aria-pressed:underline"
                     ),
                 ),
@@ -130,7 +130,7 @@ class Login(Component):
                     type="submit",
                     className=(
                         "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
-                        "border-0 bg-stone-800 px-5 text-sm font-medium text-stone-50"
+                        "border-0 bg-accent px-5 text-sm font-medium text-on-accent"
                     ),
                     **bind(self.logout),
                 )
@@ -154,13 +154,13 @@ class Login(Component):
                     type="submit",
                     className=(
                         "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
-                        "border-0 bg-stone-800 px-5 text-sm font-medium text-stone-50"
+                        "border-0 bg-accent px-5 text-sm font-medium text-on-accent"
                     ),
                     **does,
                 ),
                 id=f"{self.id}-form",  # the same for both forms: Channel keeps what is typed
                 className=(
-                    "flex flex-col gap-4 [&_[role=alert]]:m-0 [&_[role=alert]]:text-xs [&_[role=alert]]:text-rose-700"
+                    "flex flex-col gap-4 [&_[role=alert]]:m-0 [&_[role=alert]]:text-xs [&_[role=alert]]:text-danger"
                 ),
             ),
             button(

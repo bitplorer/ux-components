@@ -50,12 +50,12 @@ class OptimisticList(Component):
         A text that it returns is shown as a notice.
         """
         names = dict(items)
-        lines = [li(names.get(key, key), className="rounded-2xl bg-stone-50 px-4 py-3 text-sm") for key in self.saved]
+        lines = [li(names.get(key, key), className="rounded-2xl bg-soft px-4 py-3 text-sm") for key in self.saved]
         lines += [
             li(
                 f"{names.get(key, key)} ({pending_label})",
                 className=(
-                    "rounded-2xl border border-dashed border-stone-400 bg-white px-4 py-3 text-sm text-stone-600"
+                    "rounded-2xl border border-dashed border-edge bg-surface px-4 py-3 text-sm text-muted"
                 ),
             )
             for key in self.pending
@@ -66,8 +66,8 @@ class OptimisticList(Component):
                 f"{add_label} {name}",
                 (
                     "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border "
-                    "border-stone-200 bg-white px-5 text-sm font-medium text-stone-900 hover:bg-stone-100 "
-                    "aria-disabled:cursor-default aria-disabled:bg-stone-100 aria-disabled:text-stone-500"
+                    "border-line bg-surface px-5 text-sm font-medium text-ink hover:bg-soft "
+                    "aria-disabled:cursor-default aria-disabled:bg-soft aria-disabled:text-muted"
                 ),
                 None if self._full() else bind(self.add, key=key),
             )
@@ -91,8 +91,8 @@ class OptimisticList(Component):
                     confirm_label,
                     (
                         "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border-0 "
-                        "bg-stone-800 px-5 text-sm font-medium text-stone-50 hover:bg-stone-700 "
-                        "aria-disabled:cursor-default aria-disabled:bg-stone-100 aria-disabled:text-stone-500"
+                        "bg-accent px-5 text-sm font-medium text-on-accent hover:bg-accent/90 "
+                        "aria-disabled:cursor-default aria-disabled:bg-soft aria-disabled:text-muted"
                     ),
                     confirm,
                 ),
@@ -101,15 +101,15 @@ class OptimisticList(Component):
                     rollback_label,
                     (
                         "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border "
-                        "border-stone-200 bg-white px-5 text-sm font-medium text-stone-900 hover:bg-stone-100 "
-                        "aria-disabled:cursor-default aria-disabled:bg-stone-100 aria-disabled:text-stone-500"
+                        "border-line bg-surface px-5 text-sm font-medium text-ink hover:bg-soft "
+                        "aria-disabled:cursor-default aria-disabled:bg-soft aria-disabled:text-muted"
                     ),
                     rollback,
                 ),
                 className="flex flex-wrap gap-2",
             ),
             id=self.id,
-            className=class_name or "flex w-full max-w-xl flex-col gap-4 text-stone-900",
+            className=class_name or "flex w-full max-w-xl flex-col gap-4 text-ink",
             **(attrs or {}),
         )
 

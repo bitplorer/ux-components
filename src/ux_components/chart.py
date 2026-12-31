@@ -32,7 +32,7 @@ class Chart(Component):
             if bars
             else empty,
             id=self.id,
-            className=class_name or "w-full max-w-xl text-stone-900",
+            className=class_name or "w-full max-w-xl text-ink",
             **(attrs or {}),
         )
 
@@ -45,7 +45,7 @@ class Chart(Component):
                 viewBox="0 0 100 100",
                 preserveAspectRatio="none",
                 aria_hidden="true",
-                className="h-40 w-full fill-stone-800",
+                className="h-40 w-full fill-accent",
             ),
             span(name),
             className="flex min-w-0 flex-1 flex-col items-center gap-1 text-center text-sm wrap-anywhere",

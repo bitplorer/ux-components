@@ -31,9 +31,9 @@ class Badge(Component):
                 shown,
                 type="button",
                 className=(
-                    "inline-flex min-h-8 cursor-pointer items-center rounded-full border border-stone-200 "
-                    "bg-stone-50 px-3 text-xs font-medium text-stone-900 aria-pressed:border-stone-900 "
-                    "aria-pressed:bg-stone-900 aria-pressed:text-stone-50"
+                    "inline-flex min-h-8 cursor-pointer items-center rounded-full border border-line "
+                    "bg-surface px-3 text-xs font-medium text-ink aria-pressed:border-accent "
+                    "aria-pressed:bg-accent aria-pressed:text-on-accent"
                 ),
                 aria_pressed="true" if key == self.value else "false",
                 **bind(self.choose, key=key),

@@ -32,7 +32,7 @@ class Testimonials(Component):
                 *(
                     div(
                         p(quote, className="m-0 font-serif text-xl font-medium tracking-tight"),
-                        p(who, className="m-0 mt-2 text-sm text-stone-600"),
+                        p(who, className="m-0 mt-2 text-sm text-muted"),
                     )
                     for quote, who in items[at:][:1]
                 ),
@@ -42,7 +42,7 @@ class Testimonials(Component):
             if len(items) > 1
             else "",
             id=self.id,
-            className=class_name or "flex w-full flex-col gap-4 text-stone-900",
+            className=class_name or "flex w-full flex-col gap-4 text-ink",
             aria_label=label,
             **(attrs or {}),
         )
@@ -52,8 +52,8 @@ class Testimonials(Component):
             label,
             type="button",
             className=(
-                "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border border-stone-200 "
-                "bg-white px-5 text-sm font-medium text-stone-900 hover:bg-stone-100"
+                "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border border-line "
+                "bg-surface px-5 text-sm font-medium text-ink hover:bg-soft"
             ),
             **bind(self.goto, at=at % len(self.items)),
         )

@@ -33,16 +33,16 @@ class Breadcrumb(Component):
                 a(
                     text,
                     href=address,
-                    className="inline-flex min-h-11 items-center px-2 font-medium text-stone-600 hover:text-stone-900",
+                    className="inline-flex min-h-11 items-center px-2 font-medium text-muted hover:text-ink",
                 ),
-                span(separator, className="text-stone-400", aria_hidden="true"),
+                span(separator, className="text-muted", aria_hidden="true"),
             )
             for at, (address, text) in enumerate(items)
         ]
         return nav(
             ol(*crumbs, className="m-0 flex list-none flex-wrap items-center gap-1.5 p-0"),
             id=self.id,
-            className=class_name or "text-sm text-stone-900",
+            className=class_name or "text-sm text-ink",
             aria_label=label,
             **(attrs or {}),
         )

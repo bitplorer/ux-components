@@ -38,7 +38,7 @@ class Wishlist(Component):
             if rows
             else empty,
             id=self.id,
-            className=class_name or "w-full max-w-xl text-stone-900",
+            className=class_name or "w-full max-w-xl text-ink",
             **(attrs or {}),
         )
 
@@ -58,12 +58,12 @@ class Wishlist(Component):
                 aria_pressed="true" if on else "false",
                 className=(
                     "inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full border "
-                    "border-stone-200 bg-white px-4 text-sm font-medium text-stone-900 hover:bg-stone-100 "
-                    "aria-pressed:border-stone-800 aria-pressed:bg-stone-800 aria-pressed:text-stone-50"
+                    "border-line bg-surface px-4 text-sm font-medium text-ink hover:bg-soft "
+                    "aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-on-accent"
                 ),
                 **bind(self.save, key=key, on=not on),
             ),
-            className="flex min-w-0 items-center justify-between gap-3 rounded-2xl bg-stone-50 px-4 py-2 text-sm",
+            className="flex min-w-0 items-center justify-between gap-3 rounded-2xl bg-soft px-4 py-2 text-sm",
         )
 
     @action

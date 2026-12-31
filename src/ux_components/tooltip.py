@@ -28,7 +28,7 @@ class Tooltip(Component):
                 id=trigger_id,
                 className=(
                     "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
-                    "border border-stone-200 bg-white px-5 text-sm font-medium text-stone-900"
+                    "border border-line bg-surface px-5 text-sm font-medium text-ink"
                 ),
                 aria_describedby=body_id,
                 aria_expanded="true" if self.open else "false",
@@ -40,7 +40,7 @@ class Tooltip(Component):
                 id=body_id,
                 className=(
                     "absolute left-1/2 top-[calc(100%+0.4rem)] z-30 w-max max-w-56 -translate-x-1/2 "
-                    "rounded-xl bg-stone-900 px-3 py-2 text-xs text-stone-50 shadow-lg"
+                    "rounded-xl bg-accent px-3 py-2 text-xs text-on-accent shadow-lg"
                 ),
                 role="tooltip",
                 hidden=not self.open,  # a screen reader still reads it as the description

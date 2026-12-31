@@ -38,9 +38,9 @@ class Diff(Component):
                     choices,
                     self.value,
                     (
-                        "flex min-h-11 cursor-pointer items-center rounded-full bg-stone-100 px-4 text-sm font-medium "
-                        "has-checked:bg-stone-800 has-checked:text-stone-50 has-focus-visible:outline-2 "
-                        "has-focus-visible:outline-offset-2 has-focus-visible:outline-stone-900"
+                        "flex min-h-11 cursor-pointer items-center rounded-full bg-soft px-4 text-sm font-medium "
+                        "has-checked:bg-accent has-checked:text-on-accent has-focus-visible:outline-2 "
+                        "has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"
                     ),
                     submit_label,
                 ),
@@ -51,17 +51,17 @@ class Diff(Component):
             self._version(before_label, before) if self.value != "after" else "",
             self._version(after_label, after) if self.value != "before" else "",
             id=self.id,
-            className=class_name or "flex w-full flex-col gap-4 text-stone-900",
+            className=class_name or "flex w-full flex-col gap-4 text-ink",
             **(attrs or {}),
         )
 
     def _version(self, name: str, body: Content):
         return div(
-            div(name, className="mb-1 text-xs font-medium text-stone-600", aria_hidden="true"),
+            div(name, className="mb-1 text-xs font-medium text-muted", aria_hidden="true"),
             div(body),
             role="group",
             aria_label=name,
-            className="rounded-2xl bg-stone-50 px-4 py-3 text-sm wrap-anywhere",
+            className="rounded-2xl bg-soft px-4 py-3 text-sm wrap-anywhere",
         )
 
     @action

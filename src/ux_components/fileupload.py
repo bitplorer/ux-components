@@ -73,7 +73,7 @@ class FileUpload(Component):
                     aria_label=f"{remove_label} {name}",
                     **bind(self.remove, key=key),
                 ),
-                className="flex min-h-11 items-center justify-between gap-3 rounded-xl bg-stone-50 px-3 text-sm",
+                className="flex min-h-11 items-center justify-between gap-3 rounded-xl bg-soft px-3 text-sm",
             )
             for key, name, *to in self._files()
         ]
@@ -82,7 +82,7 @@ class FileUpload(Component):
             p(full) if left is not None and left < 1 else self._form(several=multiple and left != 1),
             ul(*files, className="m-0 flex list-none flex-col gap-1 p-0") if files else p(empty),
             id=self.id,
-            className=class_name or "flex w-full flex-col gap-4 text-stone-900",
+            className=class_name or "flex w-full flex-col gap-4 text-ink",
             **(attrs or {}),
         )
 
@@ -98,8 +98,8 @@ class FileUpload(Component):
                 name="file",
                 id=field,
                 className=(
-                    "w-full cursor-pointer rounded-2xl border border-dashed border-stone-400 bg-stone-50 px-4 py-8 "
-                    "text-sm hover:bg-stone-100 file:mr-3 file:rounded-full file:border-0 file:bg-stone-200 "
+                    "w-full cursor-pointer rounded-2xl border border-dashed border-edge bg-surface px-4 py-8 "
+                    "text-sm hover:bg-soft file:mr-3 file:rounded-full file:border-0 file:bg-soft "
                     "file:px-4 file:py-2 file:text-sm"
                 ),
                 required=True,
@@ -107,14 +107,14 @@ class FileUpload(Component):
                 **({"accept": self.accept} if self.accept else {}),
                 **({"aria_describedby": hint} if self.hint else {}),
             ),
-            p(self.hint, id=hint, className="m-0 text-xs text-stone-500") if self.hint else "",
+            p(self.hint, id=hint, className="m-0 text-xs text-muted") if self.hint else "",
             button(
                 self.submit_label,
                 type="submit",
                 className=(
                     "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border-0 "
-                    "bg-stone-800 px-5 text-sm font-medium text-stone-50 disabled:cursor-default "
-                    "disabled:bg-stone-200 disabled:text-stone-600"
+                    "bg-accent px-5 text-sm font-medium text-on-accent disabled:cursor-default "
+                    "disabled:bg-soft disabled:text-muted"
                 ),
                 disabled=not self.to,
             ),

@@ -92,7 +92,7 @@ class Table(Component):
         cell = "px-1.5 py-2 text-sm font-normal tabular-nums"
         head = (
             "min-h-11 border-0 bg-transparent p-0 text-left text-xs font-semibold uppercase tracking-widest "
-            "text-stone-500 enabled:cursor-pointer enabled:hover:text-stone-900"
+            "text-muted enabled:cursor-pointer enabled:hover:text-ink"
         )
         body = [self._row(key, self._shown(cells), key in chosen, cell) for key, cells in rows]
         nothing = tr(td(empty, className=cell, colspan=str(len(columns) + bool(archive_label))))
@@ -104,8 +104,8 @@ class Table(Component):
                     type="button",
                     className=(
                         "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border-0 "
-                        "bg-rose-800 px-5 text-sm font-medium text-rose-50 hover:bg-rose-700 "
-                        "aria-disabled:cursor-default aria-disabled:bg-stone-200 aria-disabled:text-stone-600"
+                        "bg-danger px-5 text-sm font-medium text-on-danger hover:bg-danger/90 "
+                        "aria-disabled:cursor-default aria-disabled:bg-soft aria-disabled:text-muted"
                     ),
                     # It stays, so that it keeps the focus after its own press.
                     aria_disabled=None if chosen else "true",
@@ -127,7 +127,7 @@ class Table(Component):
                 aria_label=label,
             ),
             id=self.id,
-            className=class_name or "flex w-full flex-col gap-4 overflow-x-auto text-stone-900",
+            className=class_name or "flex w-full flex-col gap-4 overflow-x-auto text-ink",
             **(attrs or {}),
         )
 
@@ -153,8 +153,8 @@ class Table(Component):
             span(
                 "✓" if on else "",
                 className=(
-                    "flex h-5 w-5 items-center justify-center rounded-md border border-stone-400 bg-white text-xs "
-                    "font-semibold text-white group-aria-checked:border-stone-800 group-aria-checked:bg-stone-800"
+                    "flex h-5 w-5 items-center justify-center rounded-md border border-edge bg-surface text-xs "
+                    "font-semibold text-on-accent group-aria-checked:border-accent group-aria-checked:bg-accent"
                 ),
                 aria_hidden="true",
             ),
@@ -200,7 +200,7 @@ class Table(Component):
             *(th(cell, scope="row", className=look) for cell in cells[:1]),
             *(td(cell, className=look) for cell in cells[1:]),
             id=f"{self.id}-{key}",
-            className="rounded-xl hover:bg-stone-50 aria-selected:bg-stone-100",
+            className="rounded-xl hover:bg-soft aria-selected:bg-soft",
             aria_selected=("true" if on else "false") if self.archive_label else None,
         )
 

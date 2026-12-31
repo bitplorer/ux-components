@@ -24,19 +24,19 @@ class Footer(Component):
                 text,
                 href=address,
                 className=(
-                    "inline-flex min-h-11 items-center rounded-full px-3 text-sm text-stone-600 hover:bg-stone-100"
+                    "inline-flex min-h-11 items-center rounded-full px-3 text-sm text-muted hover:bg-soft"
                 ),
             )
             for address, text in items
         ]
         return footer(
             nav(*links, className="flex flex-wrap gap-2", aria_label=label),
-            div(body, className="text-xs text-stone-600"),
+            div(body, className="text-xs text-muted"),
             id=self.id,
             className=class_name
             or (
-                "flex w-full flex-wrap items-center justify-between gap-3 border-t border-stone-200 px-6 py-6 "
-                "text-stone-900"
+                "flex w-full flex-wrap items-center justify-between gap-3 border-t border-line px-6 py-6 "
+                "text-ink"
             ),
             **(attrs or {}),
         )

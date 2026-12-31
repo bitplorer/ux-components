@@ -33,9 +33,9 @@ class Toast(Component):
         """
         item = "flex items-center justify-between gap-3 rounded-2xl border px-4 py-3 text-sm shadow-sm"
         colours = {
-            "success": "border-emerald-100 bg-emerald-50 text-emerald-800",
-            "info": "border-sky-200 bg-sky-50 text-sky-900",
-            "error": "border-rose-200 bg-rose-50 text-rose-900",
+            "success": "border-success/30 bg-surface text-success",
+            "info": "border-info/30 bg-surface text-info",
+            "error": "border-danger/30 bg-surface text-danger",
         }
         return ul(
             *[
@@ -46,7 +46,7 @@ class Toast(Component):
                         type="button",
                         className=(
                             "min-h-11 min-w-11 cursor-pointer rounded-full border-0 bg-transparent text-sm "
-                            "font-medium text-inherit hover:bg-black/5"
+                            "font-medium text-inherit hover:bg-soft"
                         ),
                         **bind(self.dismiss, id=number),
                     ),

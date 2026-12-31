@@ -44,7 +44,7 @@ class MasterDetail(Component):
                     type="button",
                     className=(
                         "flex min-h-11 w-full cursor-pointer items-center rounded-xl border-0 bg-transparent px-3 "
-                        "text-left text-sm hover:bg-stone-100 aria-[current=true]:bg-stone-100 "
+                        "text-left text-sm hover:bg-soft aria-[current=true]:bg-soft "
                         "aria-[current=true]:font-medium"
                     ),
                     aria_current="true" if key == chosen else None,
@@ -58,11 +58,11 @@ class MasterDetail(Component):
             ul(*choices, className="m-0 flex list-none flex-col gap-1 p-0", aria_label=label) if rows else "",
             div(
                 body if rows else empty,
-                className="min-w-0 rounded-2xl bg-stone-50 p-5 text-sm leading-relaxed",
+                className="min-w-0 rounded-2xl bg-soft p-5 text-sm leading-relaxed",
                 aria_live="polite",
             ),
             id=self.id,
-            className=class_name or "grid w-full min-w-0 gap-4 text-stone-900 sm:grid-cols-[14rem_1fr]",
+            className=class_name or "grid w-full min-w-0 gap-4 text-ink sm:grid-cols-[14rem_1fr]",
             **(attrs or {}),
         )
 

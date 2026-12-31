@@ -46,21 +46,21 @@ class ShareSeat(Component):
         places = [
             div(
                 span(name),
-                div(body, className="rounded-xl bg-white px-4 py-2 font-medium shadow-sm") if at == now else "",
+                div(body, className="rounded-xl bg-surface px-4 py-2 font-medium shadow-sm") if at == now else "",
                 button(
                     f"{move_label} {name}",
                     type="button",
                     id=f"{self.id}-move-{key}",
                     aria_disabled="true" if at == now else None,
                     className=(
-                        "inline-flex min-h-11 cursor-pointer items-center rounded-full border border-stone-200 "
-                        "bg-white px-4 text-sm font-medium text-stone-900 hover:bg-stone-200 "
-                        "aria-disabled:cursor-default aria-disabled:bg-stone-100 aria-disabled:text-stone-500"
+                        "inline-flex min-h-11 cursor-pointer items-center rounded-full border border-line "
+                        "bg-surface px-4 text-sm font-medium text-ink hover:bg-line "
+                        "aria-disabled:cursor-default aria-disabled:bg-soft aria-disabled:text-muted"
                     ),
                     **({} if at == now else bind(self.move, key=key)),
                 ),
                 id=f"{self.id}-place-{at}",
-                className="flex min-h-28 min-w-0 flex-col items-start gap-3 rounded-2xl bg-stone-100 p-4 text-sm",
+                className="flex min-h-28 min-w-0 flex-col items-start gap-3 rounded-2xl bg-soft p-4 text-sm",
             )
             for at, (key, name) in enumerate(items)
         ]
@@ -68,7 +68,7 @@ class ShareSeat(Component):
             *places,
             id=self.id,
             className=class_name
-            or "grid w-full min-w-0 grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-3 text-stone-900",
+            or "grid w-full min-w-0 grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-3 text-ink",
             role="group",
             aria_label=label,
             **(attrs or {}),

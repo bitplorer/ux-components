@@ -46,16 +46,16 @@ class Settings(Component):
                 id=f"{self.id}-reset",
                 aria_disabled=None if changed else "true",  # it stays, so that it keeps the focus after its own press
                 className=(
-                    "min-h-11 cursor-pointer rounded-full border border-stone-200 bg-white px-5 text-sm font-medium "
-                    "text-stone-900 hover:bg-stone-100 aria-disabled:cursor-default aria-disabled:bg-stone-100 "
-                    "aria-disabled:text-stone-500"
+                    "min-h-11 cursor-pointer rounded-full border border-line bg-surface px-5 text-sm font-medium "
+                    "text-ink hover:bg-soft aria-disabled:cursor-default aria-disabled:bg-soft "
+                    "aria-disabled:text-muted"
                 ),
                 **(bind(self.reset) if changed else {}),
             )
             if reset_label
             else "",
             id=self.id,
-            className=class_name or "flex w-full max-w-xl flex-col items-start gap-5 text-stone-900",
+            className=class_name or "flex w-full max-w-xl flex-col items-start gap-5 text-ink",
             **(attrs or {}),
         )
 
@@ -87,9 +87,9 @@ class Settings(Component):
                     shown,
                     now,
                     (
-                        "flex min-h-11 cursor-pointer items-center rounded-full bg-stone-100 px-4 text-sm font-medium "
-                        "has-checked:bg-stone-800 has-checked:text-stone-50 has-focus-visible:outline-2 "
-                        "has-focus-visible:outline-offset-2 has-focus-visible:outline-stone-900"
+                        "flex min-h-11 cursor-pointer items-center rounded-full bg-soft px-4 text-sm font-medium "
+                        "has-checked:bg-accent has-checked:text-on-accent has-focus-visible:outline-2 "
+                        "has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"
                     ),
                     self.submit_label,
                     setting=setting,

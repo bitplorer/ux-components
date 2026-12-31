@@ -51,7 +51,7 @@ class ColorPicker(Component):
         choices = [
             (
                 color,
-                span(className="block h-11 w-11 rounded-full border border-stone-300", style=f"background:{color}"),
+                span(className="block h-11 w-11 rounded-full border border-edge", style=f"background:{color}"),
                 name,
             )
             for color, name in items
@@ -64,9 +64,9 @@ class ColorPicker(Component):
                     choices,
                     self.value,
                     (
-                        "cursor-pointer rounded-full has-checked:ring-2 has-checked:ring-stone-900 "
+                        "cursor-pointer rounded-full has-checked:ring-2 has-checked:ring-ink "
                         "has-checked:ring-offset-2 has-focus-visible:outline-2 has-focus-visible:outline-offset-4 "
-                        "has-focus-visible:outline-stone-900"
+                        "has-focus-visible:outline-ink"
                     ),
                     submit_label,
                 ),
@@ -81,7 +81,7 @@ class ColorPicker(Component):
                     name="key",
                     id=field,
                     value=self.value,
-                    className="h-11 w-16 cursor-pointer rounded-xl border border-stone-200 bg-white p-1",
+                    className="h-11 w-16 cursor-pointer rounded-xl border border-edge bg-surface p-1",
                     data_channel_on="change",
                     **bind(self.choose),
                 ),
@@ -94,7 +94,7 @@ class ColorPicker(Component):
                 className="flex items-center gap-2",
             ),
             id=self.id,
-            className=class_name or "flex flex-wrap items-center gap-4 text-stone-900",
+            className=class_name or "flex flex-wrap items-center gap-4 text-ink",
             **(attrs or {}),
         )
 

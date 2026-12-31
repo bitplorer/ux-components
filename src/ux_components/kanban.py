@@ -35,7 +35,7 @@ class Kanban(Component):
             *(self._column(column, title, items) for column, title in columns),
             id=self.id,
             className=class_name
-            or "grid w-full min-w-0 gap-4 text-stone-900 sm:grid-cols-[repeat(auto-fit,minmax(12rem,1fr))]",
+            or "grid w-full min-w-0 gap-4 text-ink sm:grid-cols-[repeat(auto-fit,minmax(12rem,1fr))]",
             **(attrs or {}),
         )
 
@@ -51,9 +51,9 @@ class Kanban(Component):
             aria_labelledby=f"{button_id} {self.id}-item-{key}",
             aria_disabled="true" if here else None,
             className=(
-                "inline-flex min-h-11 cursor-pointer items-center rounded-full border border-stone-200 bg-white px-3 "
-                "text-xs font-medium text-stone-900 hover:bg-stone-100 "
-                "aria-disabled:cursor-default aria-disabled:bg-stone-100 aria-disabled:text-stone-500"
+                "inline-flex min-h-11 cursor-pointer items-center rounded-full border border-line bg-surface px-3 "
+                "text-xs font-medium text-ink hover:bg-soft "
+                "aria-disabled:cursor-default aria-disabled:bg-soft aria-disabled:text-muted"
             ),
             **({} if here else bind(self.move, key=key, to=to)),
         )
@@ -65,7 +65,7 @@ class Kanban(Component):
                 *(self._button(key, to, title, to == column) for to, title in self.columns),
                 className="flex flex-wrap gap-1",
             ),
-            className="flex min-w-0 flex-col gap-2 rounded-xl bg-white p-3 text-sm shadow-sm",
+            className="flex min-w-0 flex-col gap-2 rounded-xl bg-surface p-3 text-sm shadow-sm",
         )
 
     def _column(self, column: str, title: str, items: Items):
@@ -75,9 +75,9 @@ class Kanban(Component):
             h3(title, id=title_id, className="m-0 text-sm font-semibold"),
             ul(*cards, role="list", className="m-0 flex list-none flex-col gap-2 p-0")
             if cards
-            else p(self.empty, className="m-0 text-sm text-stone-600"),
+            else p(self.empty, className="m-0 text-sm text-muted"),
             aria_labelledby=title_id,
-            className="flex min-w-0 flex-col gap-3 rounded-2xl bg-stone-100 p-4",
+            className="flex min-w-0 flex-col gap-3 rounded-2xl bg-soft p-4",
         )
 
     @action

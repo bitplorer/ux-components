@@ -49,7 +49,7 @@ class Coupon(Component):
         return div(
             self._applied() if self.code else self._form(),
             id=self.id,
-            className=class_name or "w-full max-w-xl text-stone-900",
+            className=class_name or "w-full max-w-xl text-ink",
             **(attrs or {}),
         )
 
@@ -78,8 +78,8 @@ class Coupon(Component):
                 placeholder=self.placeholder,
                 autocomplete="off",
                 className=(
-                    "min-h-11 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm "
-                    "aria-[invalid=true]:border-rose-300"
+                    "min-h-11 w-full rounded-2xl border border-edge bg-surface px-4 text-sm "
+                    "aria-[invalid=true]:border-danger"
                 ),
             ),
             button(
@@ -87,12 +87,12 @@ class Coupon(Component):
                 type="submit",
                 className=(
                     "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
-                    "border-0 bg-stone-800 px-5 text-sm font-medium text-stone-50"
+                    "border-0 bg-accent px-5 text-sm font-medium text-on-accent"
                 ),
                 **bind(self.apply),
             ),
             className=(
-                "flex flex-col gap-2 [&_[role=alert]]:m-0 [&_[role=alert]]:text-xs [&_[role=alert]]:text-rose-700"
+                "flex flex-col gap-2 [&_[role=alert]]:m-0 [&_[role=alert]]:text-xs [&_[role=alert]]:text-danger"
             ),
         )
 

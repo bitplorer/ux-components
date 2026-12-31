@@ -52,12 +52,12 @@ class Switch(Component):
                     html_for=button_id,
                     className="cursor-pointer text-sm font-medium",
                 ),
-                div(hint, id=hint_id, className="text-sm text-stone-600") if hint else "",
+                div(hint, id=hint_id, className="text-sm text-muted") if hint else "",
             ),
             button(
                 span(
                     "",
-                    className="block h-6 w-6 rounded-full bg-white shadow group-aria-checked:ml-auto",
+                    className="block h-6 w-6 rounded-full bg-surface shadow group-aria-checked:ml-auto",
                 ),
                 type="button",
                 id=button_id,
@@ -67,13 +67,13 @@ class Switch(Component):
                 aria_disabled="true" if disabled else None,
                 className=(
                     "group relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full border-0 "
-                    "bg-stone-500 p-0.5 aria-checked:bg-stone-800 aria-disabled:cursor-default "
+                    "bg-edge p-0.5 aria-checked:bg-accent aria-disabled:cursor-default "
                     "aria-disabled:opacity-50"
                 ),
                 **({} if disabled else bind(self.turn, on=not self.value)),
             ),
             id=self.id,
-            className=class_name or "flex items-center justify-between gap-4 text-stone-900",
+            className=class_name or "flex items-center justify-between gap-4 text-ink",
             **(attrs or {}),
         )
 

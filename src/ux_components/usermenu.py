@@ -35,16 +35,16 @@ class UserMenu(Component):
                 span(
                     name[:1].upper(),
                     className=(
-                        "flex h-8 w-8 items-center justify-center rounded-full bg-stone-800 text-xs font-semibold "
-                        "text-stone-50"
+                        "flex h-8 w-8 items-center justify-center rounded-full bg-accent text-xs font-semibold "
+                        "text-on-accent"
                     ),
                     aria_hidden="true",
                 ),
-                span(name, span(email, className="block text-xs text-stone-500") if email else ""),
+                span(name, span(email, className="block text-xs text-muted") if email else ""),
                 type="button",
                 className=(
                     "flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-2xl "
-                    "border border-stone-200 bg-stone-50 px-3 py-1.5 text-left text-sm"
+                    "border border-line bg-surface px-3 py-1.5 text-left text-sm"
                 ),
                 popovertarget=menu_id,
             ),
@@ -55,7 +55,7 @@ class UserMenu(Component):
                         href=href,
                         className=(
                             "flex min-h-11 items-center rounded-xl px-3.5 text-sm text-inherit no-underline "
-                            "hover:bg-stone-100"
+                            "hover:bg-soft"
                         ),
                     )
                     for href, shown in items
@@ -65,7 +65,7 @@ class UserMenu(Component):
                     type="button",
                     className=(
                         "flex min-h-11 cursor-pointer items-center rounded-xl border-0 "
-                        "bg-transparent px-3.5 text-left text-sm text-rose-700 hover:bg-rose-50"
+                        "bg-transparent px-3.5 text-left text-sm text-danger hover:bg-danger/10"
                     ),
                     **bind(self.sign_out),
                 ),
@@ -73,12 +73,12 @@ class UserMenu(Component):
                 className=(
                     "m-auto w-[anchor-size(width)] flex-col [position-anchor:auto] [position-area:bottom_center] "
                     "supports-[position-area:bottom]:m-0 supports-[position-area:bottom]:mt-1.5 "
-                    "rounded-2xl border border-stone-200 bg-white p-1.5 text-stone-900 shadow-lg open:flex"
+                    "rounded-2xl border border-line bg-surface p-1.5 text-ink shadow-lg open:flex"
                 ),
                 popover="auto",
             ),
             id=self.id,
-            className=class_name or "w-full max-w-72 text-stone-900",
+            className=class_name or "w-full max-w-72 text-ink",
             **(attrs or {}),
         )
 

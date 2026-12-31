@@ -40,7 +40,7 @@ class NotifyCenter(Component):
                 span(label),
                 span(
                     f"{new} {new_label}",
-                    className="rounded-full bg-rose-800 px-2 py-0.5 text-xs font-semibold text-rose-50",
+                    className="rounded-full bg-danger px-2 py-0.5 text-xs font-semibold text-on-danger",
                 )
                 if new
                 else "",
@@ -49,14 +49,14 @@ class NotifyCenter(Component):
                 aria_expanded="true" if self.open else "false",
                 aria_controls=f"{self.id}-panel" if self.open else None,
                 className=(
-                    "flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-stone-200 bg-white "
-                    "px-5 text-sm font-medium text-inherit hover:bg-stone-100"
+                    "flex min-h-11 cursor-pointer items-center gap-2 rounded-full border border-line bg-surface "
+                    "px-5 text-sm font-medium text-inherit hover:bg-soft"
                 ),
                 **bind(self.show, on=not self.open),
             ),
             self._panel(items, new) if self.open else "",
             id=self.id,
-            className=class_name or "relative w-fit text-stone-900",
+            className=class_name or "relative w-fit text-ink",
             **(attrs or {}),
         )
 
@@ -69,7 +69,7 @@ class NotifyCenter(Component):
             span(f"{self.new_label}: ", className="sr-only") if new else "",
             shown,
             data_new="1" if new else None,
-            className="rounded-xl px-3 py-2 data-new:bg-stone-100 data-new:font-medium",
+            className="rounded-xl px-3 py-2 data-new:bg-soft data-new:font-medium",
         )
 
     def _panel(self, items: Items, new: int):
@@ -87,9 +87,9 @@ class NotifyCenter(Component):
                 id=f"{self.id}-read",
                 aria_disabled=None if new else "true",  # it stays, so that it keeps the focus after its own press
                 className=(
-                    "min-h-11 cursor-pointer rounded-full border border-stone-200 bg-white px-5 text-sm font-medium "
-                    "text-stone-900 hover:bg-stone-100 aria-disabled:cursor-default aria-disabled:bg-stone-100 "
-                    "aria-disabled:text-stone-500"
+                    "min-h-11 cursor-pointer rounded-full border border-line bg-surface px-5 text-sm font-medium "
+                    "text-ink hover:bg-soft aria-disabled:cursor-default aria-disabled:bg-soft "
+                    "aria-disabled:text-muted"
                 ),
                 **(bind(self.mark_read, until=items[0][0]) if new else {}),
             )
@@ -99,7 +99,7 @@ class NotifyCenter(Component):
             data_channel_popover=f"{self.id}-trigger",
             className=(
                 "absolute left-0 top-[calc(100%+0.35rem)] z-30 flex w-80 max-w-[calc(100vw-2rem)] flex-col "
-                "items-start gap-2 rounded-2xl border border-stone-200 bg-white p-3 text-sm shadow-lg"
+                "items-start gap-2 rounded-2xl border border-line bg-surface p-3 text-sm shadow-lg"
             ),
         )
 

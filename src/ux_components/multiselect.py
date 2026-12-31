@@ -57,14 +57,14 @@ class MultiSelect(Component):
                 div(label, id=label_id, className="text-sm font-medium"),
                 *self._list(disabled, every),
                 id=self.id,
-                className=class_name or "flex max-w-80 flex-col gap-1 text-stone-900",
+                className=class_name or "flex max-w-80 flex-col gap-1 text-ink",
                 **(attrs or {}),
             )
         chosen = [text for key, text in items if key in self.value]
         return div(
             label_(label, html_for=trigger_id, id=label_id, className="text-sm font-medium"),
             button(
-                span(", ".join(chosen)) if chosen else span(placeholder, className="text-stone-600"),
+                span(", ".join(chosen)) if chosen else span(placeholder, className="text-muted"),
                 span("▾", className="transition-transform group-aria-expanded:rotate-180", aria_hidden="true"),
                 type="button",
                 id=trigger_id,
@@ -74,7 +74,7 @@ class MultiSelect(Component):
                 aria_controls=f"{self.id}-list" if self.open else None,
                 className=(
                     "group flex min-h-11 w-full cursor-pointer items-center justify-between gap-4 rounded-2xl border "
-                    "border-stone-400 bg-white px-4 text-left text-sm text-inherit aria-expanded:border-stone-800"
+                    "border-edge bg-surface px-4 text-left text-sm text-inherit aria-expanded:border-accent"
                 ),
                 **bind(self.show, on=not self.open),
             ),
@@ -84,13 +84,13 @@ class MultiSelect(Component):
                 data_channel_popover=trigger_id,
                 className=(
                     "absolute left-0 right-0 top-[calc(100%+0.35rem)] z-30 flex max-h-72 flex-col overflow-auto "
-                    "rounded-2xl border border-stone-200 bg-white p-1.5 shadow-lg"
+                    "rounded-2xl border border-line bg-surface p-1.5 shadow-lg"
                 ),
             )
             if self.open
             else "",
             id=self.id,
-            className=class_name or "relative flex max-w-80 flex-col gap-2 text-stone-900",
+            className=class_name or "relative flex max-w-80 flex-col gap-2 text-ink",
             **(attrs or {}),
         )
 
@@ -108,7 +108,7 @@ class MultiSelect(Component):
             aria_selected="true" if on else "false",
             className=(
                 "flex min-h-11 w-full cursor-pointer items-center justify-between rounded-xl border-0 bg-transparent "
-                "px-3.5 text-left text-sm hover:bg-stone-100 aria-selected:bg-stone-100 aria-selected:font-medium "
+                "px-3.5 text-left text-sm hover:bg-soft aria-selected:bg-soft aria-selected:font-medium "
                 "aria-disabled:cursor-default aria-disabled:opacity-50"
             ),
             aria_disabled="true" if disabled else None,
@@ -123,7 +123,7 @@ class MultiSelect(Component):
                 id=f"{self.id}-all",  # for the focus, as in _choice
                 className=(
                     "flex min-h-11 w-full cursor-pointer items-center rounded-xl border-0 bg-transparent px-3.5 "
-                    "text-left text-xs font-medium uppercase tracking-widest text-stone-600 hover:bg-stone-100"
+                    "text-left text-xs font-medium uppercase tracking-widest text-muted hover:bg-soft"
                 ),
                 **bind(self.choose_all, on=not every),
             )

@@ -43,7 +43,7 @@ class Stepper(Component):
         return div(
             *(self._end() if self.done else self._step()),
             id=self.id,
-            className=class_name or "flex w-full min-w-0 flex-col gap-5 text-stone-900",
+            className=class_name or "flex w-full min-w-0 flex-col gap-5 text-ink",
             **(attrs or {}),
         )
 
@@ -60,7 +60,7 @@ class Stepper(Component):
     def _end(self):
         yield div(
             self.finished,
-            className="flex flex-col gap-2 rounded-2xl bg-stone-50 px-5 py-5 text-sm leading-relaxed",
+            className="flex flex-col gap-2 rounded-2xl bg-soft px-5 py-5 text-sm leading-relaxed",
             role="status",
         )
         if self.again_label:
@@ -69,7 +69,7 @@ class Stepper(Component):
                     self.again_label,
                     (
                         "inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center rounded-full border "
-                        "border-stone-200 bg-white px-5 text-sm font-medium text-stone-900 hover:bg-stone-100"
+                        "border-line bg-surface px-5 text-sm font-medium text-ink hover:bg-soft"
                     ),
                     bind(self.again),
                 )
@@ -80,7 +80,7 @@ class Stepper(Component):
         steps = []
         for at, (key, name, _) in enumerate(self.items):
             if at:
-                steps.append(span("", className="h-px min-w-4 flex-1 bg-stone-200"))
+                steps.append(span("", className="h-px min-w-4 flex-1 bg-soft"))
             steps.append(
                 button(
                     str(at + 1),
@@ -90,9 +90,9 @@ class Stepper(Component):
                     data_done="1" if at < now else None,
                     className=(
                         "flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border "
-                        "border-stone-200 bg-white text-xs font-semibold text-stone-600 data-done:bg-stone-200 "
-                        "aria-[current=step]:border-stone-800 aria-[current=step]:bg-stone-800 "
-                        "aria-[current=step]:text-stone-50"
+                        "border-line bg-surface text-xs font-semibold text-muted data-done:bg-soft "
+                        "aria-[current=step]:border-accent aria-[current=step]:bg-accent "
+                        "aria-[current=step]:text-on-accent"
                     ),
                     **bind(self.goto, key=key),
                 )
@@ -104,7 +104,7 @@ class Stepper(Component):
             yield div(
                 h2(name, className="m-0 font-serif text-2xl font-semibold tracking-tight"),
                 div(body),
-                className="flex flex-col gap-2 rounded-2xl bg-stone-50 px-5 py-5 text-sm leading-relaxed",
+                className="flex flex-col gap-2 rounded-2xl bg-soft px-5 py-5 text-sm leading-relaxed",
             )
         yield div(
             self._go(
@@ -112,7 +112,7 @@ class Stepper(Component):
                 now - 1,
                 (
                     "inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center rounded-full border "
-                    "border-stone-200 bg-white px-5 text-sm font-medium text-stone-900 hover:bg-stone-100"
+                    "border-line bg-surface px-5 text-sm font-medium text-ink hover:bg-soft"
                 ),
             )
             if now
@@ -122,7 +122,7 @@ class Stepper(Component):
                 now + 1,
                 (
                     "ml-auto inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center rounded-full "
-                    "border-0 bg-stone-800 px-5 text-sm font-medium text-stone-50 hover:bg-stone-700"
+                    "border-0 bg-accent px-5 text-sm font-medium text-on-accent hover:bg-accent/90"
                 ),
             )
             if now + 1 < len(self.items)
@@ -130,7 +130,7 @@ class Stepper(Component):
                 self.finish_label,
                 (
                     "ml-auto inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center rounded-full "
-                    "border-0 bg-stone-800 px-5 text-sm font-medium text-stone-50 hover:bg-stone-700"
+                    "border-0 bg-accent px-5 text-sm font-medium text-on-accent hover:bg-accent/90"
                 ),
                 bind(self.finish),
             ),

@@ -17,9 +17,9 @@ class Separator(Component):
         attrs: Mapping[str, object] | None = None,
     ):
         """``label=""``: only the line."""
-        line = "m-0 min-w-0 flex-1 border-0 border-t border-stone-200"
+        line = "m-0 min-w-0 flex-1 border-0 border-t border-line"
         rest = [
-            span(label, className="text-xs font-medium uppercase tracking-widest text-stone-500"),
+            span(label, className="text-xs font-medium uppercase tracking-widest text-muted"),
             hr(className=line, aria_hidden="true"),
         ]
         return div(

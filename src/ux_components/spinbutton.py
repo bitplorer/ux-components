@@ -56,7 +56,7 @@ class SpinButton(Component):
                         value=self.value,
                         min=minimum,
                         max=maximum,
-                        className="min-h-11 w-20 rounded-2xl border border-stone-200 bg-stone-50 text-center text-sm",
+                        className="min-h-11 w-20 rounded-2xl border border-edge bg-surface text-center text-sm",
                         data_channel_on="change",  # before a press on + or -, which counts from this number
                         **bind(self.set_value),
                     ),
@@ -71,7 +71,7 @@ class SpinButton(Component):
                 className="flex items-center gap-2",
             ),
             id=self.id,
-            className=class_name or "flex flex-col gap-2 text-stone-900",
+            className=class_name or "flex flex-col gap-2 text-ink",
             **(attrs or {}),
         )
 
@@ -84,7 +84,7 @@ class SpinButton(Component):
             id=f"{self.id}-{name}",
             className=(
                 "inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full border "
-                "border-stone-200 bg-white text-lg font-medium aria-disabled:cursor-default aria-disabled:opacity-50"
+                "border-line bg-surface text-lg font-medium aria-disabled:cursor-default aria-disabled:opacity-50"
             ),
             aria_label=label,
             **does,

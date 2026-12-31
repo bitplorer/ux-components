@@ -41,8 +41,8 @@ class ContextMenu(Component):
                 role="menuitem",
                 className=(
                     "flex min-h-11 w-full cursor-pointer items-center rounded-xl border-0 "
-                    "bg-transparent px-3 text-left text-sm text-stone-900 hover:bg-stone-100 "
-                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-900/15 "
+                    "bg-transparent px-3 text-left text-sm text-ink hover:bg-soft "
+                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ink "
                     "aria-disabled:cursor-default aria-disabled:opacity-50"
                 ),
                 aria_disabled="true" if key in disabled else None,
@@ -58,10 +58,10 @@ class ContextMenu(Component):
                 aria_label=label if small else None,
                 className=(
                     "flex h-11 w-11 cursor-pointer select-none items-center justify-center rounded-full border-0 "
-                    "bg-transparent text-lg text-inherit hover:bg-stone-100 aria-expanded:bg-stone-100"
+                    "bg-transparent text-lg text-inherit hover:bg-soft aria-expanded:bg-soft"
                     if small
                     else "flex min-h-40 w-full cursor-pointer select-none flex-col items-center justify-center gap-1 "
-                    "rounded-2xl border border-dashed border-stone-300 bg-stone-50 px-4 text-center text-sm"
+                    "rounded-2xl border border-dashed border-edge bg-surface px-4 text-center text-sm"
                 ),
                 aria_haspopup="menu",
                 aria_expanded="true" if self.open else "false",
@@ -73,7 +73,7 @@ class ContextMenu(Component):
                 *rows,
                 id=menu_id,
                 className=(
-                    "absolute z-30 flex w-56 flex-col rounded-2xl border border-stone-200 bg-white p-1.5 shadow-xl "
+                    "absolute z-30 flex w-56 flex-col rounded-2xl border border-line bg-surface p-1.5 shadow-xl "
                     + ("right-0 top-full mt-1" if small else "left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2")
                 ),
                 role="menu",
@@ -84,7 +84,7 @@ class ContextMenu(Component):
             if self.open
             else "",
             id=self.id,
-            className=class_name or f"relative {'w-fit' if small else 'w-full'} text-stone-900",
+            className=class_name or f"relative {'w-fit' if small else 'w-full'} text-ink",
             **(attrs or {}),
         )
 

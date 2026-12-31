@@ -37,7 +37,7 @@ class Badge(Component):
     ):
         """``items``: (key, what the chip shows). ``on_change(key)``: a text that it returns is a notice."""
         chips = [
-            button(shown, className="rounded-full px-3 text-xs aria-pressed:bg-stone-900 ...", ...)
+            button(shown, className="rounded-full px-3 text-xs aria-pressed:bg-accent ...", ...)
             ...
         ]
         return div(
@@ -63,6 +63,10 @@ the input until then.
 **Classes** stand in `render`, at their tag. An app can replace those of the outer tag, with `class_name`. Who wants another look
 inside copies the component into the app with `uxcompose add`, and changes it there. A long class string that two tags need is a local
 variable of `render`, such as `wide_button`.
+
+**Colors** have the 13 names of `src/ux_components/theme.css`: `bg-surface`, `text-ink`, `border-line`. Never `bg-white` or `text-stone-600`, and no `dark:`:
+each name has its dark color. A field has `border-edge`, all else `border-line`. On `bg-accent` stands `text-on-accent`. In a row with `bg-soft` a button
+without a color of its own gets `hover:bg-line`. A part that is dark in both, as Hero, has `scheme-dark`. `tests/unit/test_theme_css.py` checks it.
 
 - **Order:** what it shows, labels, `on_...`, `class_name`, `attrs`.
 - **Names:** `items`, `value`, `title`, `body`, `label` (also for a screen reader), `<what>_label` for a button, `empty`, `trigger`,

@@ -24,8 +24,8 @@ class BottomNav(Component):
                 shown,
                 href=href,
                 className=(
-                    "flex min-h-14 min-w-0 flex-col items-center justify-center text-xs text-stone-600 no-underline "
-                    "aria-[current=page]:font-semibold aria-[current=page]:text-stone-900"
+                    "flex min-h-14 min-w-0 flex-col items-center justify-center text-xs text-muted no-underline "
+                    "aria-[current=page]:font-semibold aria-[current=page]:text-ink"
                 ),
                 aria_current="page" if href == value else None,
             )
@@ -36,7 +36,7 @@ class BottomNav(Component):
             id=self.id,
             className=class_name
             or (
-                "fixed inset-x-0 bottom-0 z-20 grid auto-cols-fr grid-flow-col border-t border-stone-200 bg-stone-50 "
+                "fixed inset-x-0 bottom-0 z-20 grid auto-cols-fr grid-flow-col border-t border-line bg-surface "
                 "pb-[env(safe-area-inset-bottom)]"
             ),
             aria_label=label,

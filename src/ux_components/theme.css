@@ -1,0 +1,20 @@
+/* The colors of the components, by what they are for. The app's own @theme wins over each of them:
+
+     @theme { --color-accent: light-dark(#1d4ed8, #93c5fd); --color-on-accent: light-dark(#fff, #0b1220); }
+
+   light-dark(light, dark): a page is dark where its color-scheme says so. Without one in the app all stays light. */
+@theme default {
+  --color-surface: light-dark(#ffffff, #1c1917);   /* a panel, a card, a field */
+  --color-soft: light-dark(#f5f5f4, #292524);      /* on a surface: a row, a track, what the pointer is on */
+  --color-ink: light-dark(#1c1917, #f5f5f4);       /* text, and the ring of the focus */
+  --color-muted: light-dark(#57534e, #b4aca6);     /* text that says less */
+  --color-line: light-dark(#e7e5e4, #3b3532);      /* parts two things, nobody has to see it */
+  --color-edge: light-dark(#79716b, #8c847e);      /* the border of a field: 3:1, as it shows where to type */
+  --color-accent: light-dark(#292524, #e7e5e4);    /* the main button, what is chosen */
+  --color-on-accent: light-dark(#fafaf9, #1c1917);
+  --color-danger: light-dark(#be123c, #fb7185);    /* deletes, or went wrong. Also as text */
+  --color-on-danger: light-dark(#fff1f2, #4c0519);
+  --color-success: light-dark(#047857, #6ee7b7);
+  --color-warning: light-dark(#92400e, #fcd34d);
+  --color-info: light-dark(#0369a1, #7dd3fc);
+}
