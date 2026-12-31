@@ -61,7 +61,7 @@ class Combobox(Component):
             label_(label, html_for=trigger_id, id=label_id, className="text-sm font-medium"),
             button(
                 span(placeholder, className="text-muted") if shown is None else span(shown),
-                span("\u25be", className="transition-transform group-aria-expanded:rotate-180", aria_hidden="true"),
+                span("\u25be", className="motion-safe:transition-transform group-aria-expanded:rotate-180", aria_hidden="true"),
                 type="button",
                 id=trigger_id,
                 aria_labelledby=f"{label_id} {trigger_id}",
