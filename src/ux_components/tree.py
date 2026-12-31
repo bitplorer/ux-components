@@ -36,7 +36,7 @@ class Tree(Component):
         return div(
             self._list(inside, "", aria_label=label, className="m-0 flex list-none flex-col p-0 [&_ul]:pl-6"),
             id=self.id,
-            className=class_name or "w-full max-w-xl text-sm text-stone-900",
+            className=class_name or "w-full max-w-xl text-sm text-ink",
             **(attrs or {}),
         )
 
@@ -57,7 +57,7 @@ class Tree(Component):
             aria_controls=list_id if is_open else None,
             className=(
                 "group inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border-0 "
-                "bg-transparent text-inherit hover:bg-stone-100"
+                "bg-transparent text-inherit hover:bg-soft"
             ),
             **bind(self.show, key=key, on=not is_open),
         )
@@ -68,7 +68,7 @@ class Tree(Component):
             aria_current="true" if key == self.value else None,
             className=(
                 "min-h-11 min-w-0 flex-1 cursor-pointer rounded-xl border-0 bg-transparent px-3 text-left text-sm "
-                "text-inherit wrap-anywhere hover:bg-stone-100 aria-[current=true]:bg-stone-100 "
+                "text-inherit wrap-anywhere hover:bg-soft aria-[current=true]:bg-soft "
                 "aria-[current=true]:font-medium"
             ),
             **bind(self.choose, key=key),

@@ -40,14 +40,14 @@ class ReorderList(Component):
                 div(shown, id=f"{self.id}-item-{key}", className="min-w-0 flex-1"),
                 self._button("up", up_label, key, keys[at - 1] if at else None),
                 self._button("down", down_label, key, keys[at + 2] if at + 2 < len(keys) else None),
-                className="flex min-w-0 items-center gap-2 rounded-2xl bg-stone-50 px-4 py-2 text-sm",
+                className="flex min-w-0 items-center gap-2 rounded-2xl bg-soft px-4 py-2 text-sm",
             )
             for at, (key, shown) in enumerate(items.items())
         ]
         return div(
             ul(*rows, role="list", aria_label=label, className="m-0 flex list-none flex-col gap-2 p-0"),
             id=self.id,
-            className=class_name or "w-full max-w-xl text-stone-900",
+            className=class_name or "w-full max-w-xl text-ink",
             **(attrs or {}),
         )
 
@@ -66,8 +66,7 @@ class ReorderList(Component):
             aria_disabled="true" if before is None else None,
             className=(
                 "inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center rounded-full border "
-                "border-stone-200 bg-white px-4 text-sm font-medium text-stone-900 hover:bg-stone-100 "
-                "aria-disabled:cursor-default aria-disabled:bg-stone-100 aria-disabled:text-stone-500"
+                "border-line bg-surface px-4 text-sm font-medium text-ink hover:bg-soft"
             ),
             **({} if before is None else bind(self.move, key=key, before=before)),
         )

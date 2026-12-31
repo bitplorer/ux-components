@@ -28,11 +28,11 @@ class Card(Component):
         action = action() if isroutine(action) else action
         return article(
             h3(title, id=title_id, className="m-0 font-serif text-2xl font-semibold tracking-tight"),
-            div(body, className="text-sm leading-relaxed text-stone-600"),
+            div(body, className="text-sm leading-relaxed text-muted"),
             div(action, className="flex flex-wrap items-center gap-3") if action else "",
             id=self.id,
             className=class_name
-            or "flex w-full flex-col gap-4 rounded-3xl border border-stone-200 bg-white p-6 text-stone-900",
+            or "flex w-full flex-col gap-4 rounded-3xl border border-line bg-surface p-6 text-ink",
             aria_labelledby=title_id,
             **(attrs or {}),
         )

@@ -1,4 +1,4 @@
-"""Atelier of Patterns host.
+"""Atelier of Patterns host. The current app that shows the components, with their colors, is ``apps/gallery``.
 
 Isolation Law: never imports ux_channel or CEK.
 Channel attaches only through App.use_channel(asgi_app=...).

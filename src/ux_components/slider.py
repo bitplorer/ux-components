@@ -63,7 +63,7 @@ class Slider(Component):
                     min=minimum,
                     max=maximum,
                     step=step,
-                    className="w-full accent-stone-800",
+                    className="w-full accent-accent",
                     data_channel_on="change",  # an arrow key makes a change and no click
                     **bind(self.set_value),
                 ),
@@ -76,7 +76,7 @@ class Slider(Component):
                 className="flex flex-col gap-2",
             ),
             id=self.id,
-            className=class_name or "w-full text-stone-900",
+            className=class_name or "w-full text-ink",
             **(attrs or {}),
         )
 

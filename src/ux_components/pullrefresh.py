@@ -26,18 +26,18 @@ class PullRefresh(Component):
                     type="button",
                     id=f"{self.id}-refresh",
                     className=(
-                        "min-h-11 cursor-pointer rounded-full border border-stone-200 bg-white px-5 text-sm "
-                        "font-medium text-stone-900 hover:bg-stone-100"
+                        "min-h-11 cursor-pointer rounded-full border border-line bg-surface px-5 text-sm "
+                        "font-medium text-ink hover:bg-soft"
                     ),
                     data_channel_on="click swipe.down",
                     **bind(self.refresh),
                 ),
                 data_channel_on="swipe.vertical threshold:48",
-                className="flex touch-pan-x select-none justify-center rounded-2xl bg-stone-50 py-2",
+                className="flex touch-pan-x select-none justify-center rounded-2xl bg-soft py-2",
             ),
             div(body() if isroutine(body) else body),
             id=self.id,
-            className=class_name or "flex w-full max-w-xl flex-col gap-2 text-stone-900",
+            className=class_name or "flex w-full max-w-xl flex-col gap-2 text-ink",
             **(attrs or {}),
         )
 

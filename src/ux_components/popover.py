@@ -54,16 +54,16 @@ class Popover(Component):
                 id=trigger_id,
                 className=(
                     "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border-0 "
-                    "bg-stone-800 px-5 text-sm font-medium text-stone-50 hover:bg-stone-700"
+                    "bg-accent px-5 text-sm font-medium text-on-accent hover:bg-accent/90"
                 ),
                 aria_haspopup="dialog",
                 **opens,
             ),
             div(
                 h2(title, id=title_id, className="m-0 text-sm font-semibold"),
-                div(body, className="mt-1 text-sm leading-relaxed text-stone-500"),
+                div(body, className="mt-1 text-sm leading-relaxed text-muted"),
                 id=panel_id,
-                className=f"{place} w-72 rounded-2xl border border-stone-200 bg-white p-4 text-stone-900 shadow-lg",
+                className=f"{place} w-72 rounded-2xl border border-line bg-surface p-4 text-ink shadow-lg",
                 role="dialog",
                 aria_labelledby=title_id,
                 **shown,

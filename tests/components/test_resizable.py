@@ -4,13 +4,13 @@ from ux_compose import App
 
 
 def test_inputs():
-    check_inputs(Resizable, items=lambda x: {"items": [("one", x, "1fr 3fr")]}, value=lambda x: {"value": "end"})
+    check_inputs(Resizable, items=lambda x: {"items": [("one", x, "grid-cols-[1fr_3fr]")]}, value=lambda x: {"value": "end"})
 
 
 def test_the_choice_sets_the_widths_and_a_choice_that_is_gone_is_the_first():
-    assert "grid-template-columns: 1fr 2fr" in page_of(Resizable, value="end")
-    assert "grid-template-columns: 1fr 1fr" in page_of(Resizable, value="gone")
-    assert "grid-template-columns: 1fr 1fr" in page_of(Resizable, items=())
+    assert "grid-cols-[1fr_2fr]" in page_of(Resizable, value="end")
+    assert "grid-cols-[1fr_1fr]" in page_of(Resizable, value="gone")
+    assert "grid-cols-[1fr_1fr]" in page_of(Resizable, items=())
 
 
 def test_a_choice_is_kept_and_on_change_gets_its_key():

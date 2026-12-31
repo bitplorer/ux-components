@@ -122,17 +122,15 @@ def test_catalog_zero_arg_still_renders():
 
 
 @pytest.mark.skipif(not HAS_DOM, reason="ux-dom")
-def test_add_fab_unchanged(tmp_path: Path):
-    (tmp_path / "app.py").write_text("# app\n", encoding="utf-8")
-    (tmp_path / "routes").mkdir()
-    written = copy_component("fab", root=tmp_path)
+def test_add_fab_unchanged(app_folder: Path):
+    written = copy_component("fab", root=app_folder)
     text = written["py"].read_text(encoding="utf-8")
     ast.parse(text)
-    assert written["css"] is None
+    assert written["css"] == app_folder / "assets" / "css" / "theme.css"
     assert written["base"] is None
     assert "from ux_components import" not in text
     assert "ux_channel" not in text
-    assert not (tmp_path / "components" / "base.py").exists()
+    assert not (app_folder / "components" / "base.py").exists()
 
 
 def test_demo_framing_covers_catalog():

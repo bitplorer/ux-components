@@ -41,7 +41,7 @@ class AppShell(Component):
                 type="button",
                 className=(
                     "flex min-h-11 cursor-pointer items-center rounded-xl border-0 bg-transparent px-3 text-left "
-                    "text-sm hover:bg-stone-100 aria-[current=true]:bg-stone-900 aria-[current=true]:text-stone-50"
+                    "text-sm hover:bg-soft aria-[current=true]:bg-accent aria-[current=true]:text-on-accent"
                 ),
                 aria_current="true" if key == chosen else None,
                 **bind(self.go, key=key),
@@ -52,7 +52,7 @@ class AppShell(Component):
             section(
                 region,
                 id=f"{self.id}-p-{key}",
-                className="min-w-0 flex-1 rounded-2xl bg-stone-50 p-5 text-sm leading-relaxed",
+                className="min-w-0 flex-1 rounded-2xl bg-soft p-5 text-sm leading-relaxed",
             )
             for key, _, region in items
             if key == chosen
@@ -65,7 +65,7 @@ class AppShell(Component):
                     id=f"{self.id}-fold",
                     className=(
                         "min-h-11 cursor-pointer rounded-xl border-0 bg-transparent px-3 text-left text-sm "
-                        "text-stone-500 hover:text-stone-900"
+                        "text-muted hover:text-ink"
                     ),
                     aria_expanded="false" if self.folded else "true",
                     aria_controls=list_id,
@@ -77,7 +77,7 @@ class AppShell(Component):
             ),
             *regions,
             id=self.id,
-            className=class_name or "flex w-full min-w-0 flex-col gap-4 text-stone-900 sm:flex-row",
+            className=class_name or "flex w-full min-w-0 flex-col gap-4 text-ink sm:flex-row",
             **(attrs or {}),
         )
 

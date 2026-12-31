@@ -23,8 +23,7 @@ def radios(
 
     ``choose(key)`` runs after a choice. ``choices``: (key, what is shown, its name if that is not a text).
 
-    The radio itself is hidden, so ``class_item`` has to show ``has-checked:`` and ``has-focus-visible:``, and
-    ``has-disabled:`` if there are keys in ``disabled``.
+    The radio itself is hidden, so ``class_item`` has to show ``has-checked:`` and ``has-focus-visible:``.
     The button is for a browser without the script, and hidden in any other.
     """
     return post_form(

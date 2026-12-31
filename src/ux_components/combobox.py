@@ -56,7 +56,7 @@ class Combobox(Component):
         return div(
             label_(label, html_for=trigger_id, id=label_id, className="text-sm font-medium"),
             button(
-                span(placeholder, className="text-stone-600") if shown is None else span(shown),
+                span(placeholder, className="text-muted") if shown is None else span(shown),
                 span("\u25be", className="transition-transform group-aria-expanded:rotate-180", aria_hidden="true"),
                 type="button",
                 id=trigger_id,
@@ -65,13 +65,13 @@ class Combobox(Component):
                 aria_controls=f"{self.id}-panel" if self.open else None,
                 className=(
                     "group flex min-h-11 w-full cursor-pointer items-center justify-between gap-4 rounded-2xl border "
-                    "border-stone-400 bg-white px-4 text-left text-sm text-inherit aria-expanded:border-stone-800"
+                    "border-edge bg-surface px-4 text-left text-sm text-inherit aria-expanded:border-accent"
                 ),
                 **bind(self.show, on=not self.open),
             ),
             self._panel() if self.open else "",
             id=self.id,
-            className=class_name or "relative flex max-w-80 flex-col gap-2 text-stone-900",
+            className=class_name or "relative flex max-w-80 flex-col gap-2 text-ink",
             **(attrs or {}),
         )
 
@@ -88,8 +88,8 @@ class Combobox(Component):
             aria_selected="true" if key == self.value else "false",
             className=(
                 "flex min-h-11 w-full shrink-0 cursor-pointer items-center rounded-xl border-0 bg-transparent px-3.5 "
-                "text-left text-sm hover:bg-stone-100 aria-selected:bg-stone-100 aria-selected:font-medium "
-                f"{'ring-1 ring-inset ring-stone-400' if first else ''}"
+                "text-left text-sm hover:bg-soft aria-selected:bg-soft aria-selected:font-medium "
+                f"{'ring-1 ring-inset ring-ink' if first else ''}"
             ),
             **bind(self.choose, key=key),
         )
@@ -109,8 +109,8 @@ class Combobox(Component):
                     autocomplete="off",
                     aria_label=self.filter_label,
                     className=(
-                        "min-h-11 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm "
-                        "aria-[invalid=true]:border-rose-300"
+                        "min-h-11 w-full rounded-2xl border border-edge bg-surface px-4 text-sm "
+                        "aria-[invalid=true]:border-danger"
                     ),
                     data_channel_on="input delay:300",
                     **bind(self.search),
@@ -136,7 +136,7 @@ class Combobox(Component):
             data_channel_popover=f"{self.id}-trigger",
             className=(
                 "absolute left-0 right-0 top-[calc(100%+0.35rem)] z-30 flex flex-col gap-1.5 "
-                "rounded-2xl border border-stone-200 bg-white p-1.5 shadow-lg"
+                "rounded-2xl border border-line bg-surface p-1.5 shadow-lg"
             ),
         )
 

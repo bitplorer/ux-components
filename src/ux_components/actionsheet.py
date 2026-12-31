@@ -53,7 +53,7 @@ class ActionSheet(Component):
                 id=f"{self.id}-open",
                 className=(
                     "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
-                    "border border-stone-200 bg-white px-5 text-sm font-medium text-stone-900 hover:bg-stone-100"
+                    "border border-line bg-surface px-5 text-sm font-medium text-ink hover:bg-soft"
                 ),
                 **bind(self.open_sheet),
             )
@@ -74,7 +74,7 @@ class ActionSheet(Component):
         edge, title_id = self._chrome(), f"{self.id}-title"
         wide_button = (
             "inline-flex min-h-11 w-full shrink-0 cursor-pointer items-center justify-center rounded-2xl "
-            "border border-stone-200 bg-white px-5 py-3 text-sm font-medium text-stone-900 hover:bg-stone-100"
+            "border border-line bg-surface px-5 py-3 text-sm font-medium text-ink hover:bg-soft"
         )
         rows = [
             button(
@@ -88,7 +88,7 @@ class ActionSheet(Component):
         ]
         return dialog(
             button(
-                span(className="pointer-events-none block h-1.5 w-10 rounded-full bg-stone-300"),
+                span(className="pointer-events-none block h-1.5 w-10 rounded-full bg-line"),
                 type="button",
                 id=edge.dismiss_id,
                 className=(
@@ -106,7 +106,7 @@ class ActionSheet(Component):
                 type="button",
                 className=(
                     "inline-flex min-h-11 w-full shrink-0 cursor-pointer items-center justify-center rounded-2xl "
-                    "border-0 bg-rose-700 px-5 py-3 text-sm font-medium text-white hover:bg-rose-800"
+                    "border-0 bg-danger px-5 py-3 text-sm font-medium text-on-danger hover:bg-danger/90"
                 ),
                 **bind(self.archive),
             )
@@ -122,8 +122,8 @@ class ActionSheet(Component):
             ),
             className=(
                 "fixed inset-x-0 bottom-0 top-auto z-50 m-0 max-h-[min(28rem,80dvh)] w-full max-w-none "
-                "touch-pan-x select-none flex-col gap-2 overflow-y-auto rounded-t-3xl border border-stone-200 "
-                "bg-white px-5 pb-7 pt-1 text-stone-900 shadow-xl open:flex backdrop:bg-stone-900/40"
+                "touch-pan-x select-none flex-col gap-2 overflow-y-auto rounded-t-3xl border border-line "
+                "bg-surface px-5 pb-7 pt-1 text-ink shadow-xl open:flex backdrop:bg-black/40"
             ),
             aria_labelledby=title_id,
             **edge.modal_attrs(),

@@ -62,8 +62,8 @@ class Lightbox(Component):
             id=f"{self.id}-{name}",
             aria_label=label,
             className=(
-                "min-h-11 cursor-pointer rounded-full border border-stone-200 bg-white px-5 text-sm font-medium "
-                "text-stone-900 hover:bg-stone-100"
+                "min-h-11 cursor-pointer rounded-full border border-line bg-surface px-5 text-sm font-medium "
+                "text-ink hover:bg-soft"
             ),
             data_channel_on=f"click {swipe}",
             **bind(self.show, key=key),
@@ -95,8 +95,8 @@ class Lightbox(Component):
                     type="button",
                     id=edge.dismiss_id,
                     className=(
-                        "min-h-11 cursor-pointer rounded-full border border-stone-200 bg-white px-5 text-sm "
-                        "font-medium text-stone-900 hover:bg-stone-100"
+                        "min-h-11 cursor-pointer rounded-full border border-line bg-surface px-5 text-sm "
+                        "font-medium text-ink hover:bg-soft"
                     ),
                     autofocus=True,
                     **bind(self.close),
@@ -107,8 +107,8 @@ class Lightbox(Component):
             data_channel_on="swipe.horizontal threshold:48",
             className=(
                 "touch-pan-y select-none fixed inset-0 z-50 m-auto h-fit max-h-[95dvh] w-[min(64rem,calc(100vw-1rem))] "
-                "flex-col gap-3 rounded-3xl border-0 bg-white p-4 text-stone-900 shadow-xl open:flex "
-                "backdrop:bg-stone-900/70"
+                "flex-col gap-3 rounded-3xl border-0 bg-surface p-4 text-ink shadow-xl open:flex "
+                "backdrop:bg-black/70"
             ),
             **edge.modal_attrs(),
         )

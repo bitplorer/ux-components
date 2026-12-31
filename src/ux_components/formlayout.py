@@ -78,17 +78,16 @@ class FormLayout(Component):
                     type="submit",
                     className=(
                         "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border-0 "
-                        "bg-stone-800 px-5 text-sm font-medium text-stone-50 disabled:cursor-default "
-                        "disabled:bg-stone-200 disabled:text-stone-600"
+                        "bg-accent px-5 text-sm font-medium text-on-accent"
                     ),
                     **does,
                 ),
                 className=(
-                    "flex flex-col gap-4 [&_[role=alert]]:m-0 [&_[role=alert]]:text-xs [&_[role=alert]]:text-rose-700"
+                    "flex flex-col gap-4 [&_[role=alert]]:m-0 [&_[role=alert]]:text-xs [&_[role=alert]]:text-danger"
                 ),
             ),
             id=self.id,
-            className=class_name or "w-full max-w-xl text-stone-900",
+            className=class_name or "w-full max-w-xl text-ink",
             **(attrs or {}),
         )
 
@@ -96,11 +95,11 @@ class FormLayout(Component):
         value, type = (self.values or {}).get(field.name), field.type.lower()  # as HTML reads it
         shown = "" if value is None else str(value)
         id, hint_id = f"{self.id}-field-{field.name}", f"{self.id}-hint-{field.name}"
-        hint = p(field.hint, id=hint_id, className="m-0 basis-full text-xs text-stone-600") if field.hint else ""
+        hint = p(field.hint, id=hint_id, className="m-0 basis-full text-xs text-muted") if field.hint else ""
         said = label_(field.label, className="text-sm font-medium", html_for=id)
         same = {"name": field.name, "id": id, "aria_describedby": hint_id if field.hint else None}
         if type == "checkbox" and not field.choices:
-            box = input_(type=type, checked=bool(value), className="h-5 w-5 accent-stone-800", **same)
+            box = input_(type=type, checked=bool(value), className="h-5 w-5 accent-accent", **same)
             return div(
                 box,
                 said,
@@ -113,8 +112,8 @@ class FormLayout(Component):
         same |= {
             "autocomplete": field.autocomplete,
             "className": (
-                "min-h-11 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-2 text-sm "
-                "aria-[invalid=true]:border-rose-300"
+                "min-h-11 w-full rounded-2xl border border-edge bg-surface px-4 py-2 text-sm "
+                "aria-[invalid=true]:border-danger"
             ),
         }
         if field.choices:

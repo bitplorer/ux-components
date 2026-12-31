@@ -54,13 +54,13 @@ class Consent(Component):
                 type="button",
                 id=f"{self.id}-again",
                 className=(
-                    "min-h-11 cursor-pointer rounded-full border border-stone-200 bg-white px-5 text-sm font-medium "
-                    "text-stone-900 hover:bg-stone-100"
+                    "min-h-11 cursor-pointer rounded-full border border-line bg-surface px-5 text-sm font-medium "
+                    "text-ink hover:bg-soft"
                 ),
                 **bind(self.show),
             ),
             id=self.id,
-            className=class_name or "text-stone-900",
+            className=class_name or "text-ink",
             **(attrs or {}),
         )
 
@@ -73,8 +73,8 @@ class Consent(Component):
                 id=f"{self.id}-item-{key}",
                 aria_pressed=("true" if key == self.value else "false") if self.value else None,
                 className=(
-                    "min-h-11 cursor-pointer rounded-full border border-stone-200 bg-white px-5 text-sm font-medium "
-                    "text-stone-900 hover:bg-stone-100"
+                    "min-h-11 cursor-pointer rounded-full border border-line bg-surface px-5 text-sm font-medium "
+                    "text-ink hover:bg-soft"
                 ),
                 **bind(self.choose, key=key),
             )
@@ -82,10 +82,10 @@ class Consent(Component):
         ]
         return section(
             h2(self.title, id=title_id, className="m-0 font-serif text-xl font-semibold tracking-tight"),
-            div(self.body, className="text-sm leading-relaxed text-stone-600"),
+            div(self.body, className="text-sm leading-relaxed text-muted"),
             div(*answers, className="flex flex-wrap gap-2"),
             aria_labelledby=title_id,
-            className="flex w-full flex-col gap-3 rounded-3xl border border-stone-200 bg-white p-6",
+            className="flex w-full flex-col gap-3 rounded-3xl border border-line bg-surface p-6",
         )
 
     @action

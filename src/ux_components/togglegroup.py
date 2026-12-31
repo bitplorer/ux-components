@@ -42,15 +42,15 @@ class ToggleGroup(Component):
                 self.value,
                 (
                     "flex min-h-11 flex-1 cursor-pointer items-center justify-center whitespace-nowrap rounded-full "
-                    "px-4 text-sm font-medium text-stone-600 has-checked:bg-white has-checked:text-stone-900 "
+                    "px-4 text-sm font-medium text-muted has-checked:bg-surface has-checked:text-ink "
                     "has-checked:shadow-sm has-focus-visible:outline-2 has-focus-visible:outline-offset-2 "
-                    "has-focus-visible:outline-stone-900 has-disabled:cursor-default has-disabled:opacity-50"
+                    "has-focus-visible:outline-ink"
                 ),
                 submit_label,
                 self._disabled(),
             ),
             id=self.id,
-            className=class_name or "flex min-w-0 gap-1 overflow-x-auto rounded-full bg-stone-100 p-1",
+            className=class_name or "flex min-w-0 gap-1 overflow-x-auto rounded-full bg-soft p-1",
             role="radiogroup",
             aria_label=label,
             **(attrs or {}),

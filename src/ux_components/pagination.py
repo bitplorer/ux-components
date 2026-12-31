@@ -58,7 +58,7 @@ class Pagination(Component):
                 aria_label=label,
             ),
             id=self.id,
-            className=class_name or "flex w-full min-w-0 flex-col gap-4 text-stone-900",
+            className=class_name or "flex w-full min-w-0 flex-col gap-4 text-ink",
             **(attrs or {}),
         )
 
@@ -75,8 +75,7 @@ class Pagination(Component):
             aria_disabled=None if there else "true",  # it stays, so that it keeps the focus after its own press
             className=(
                 "inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border "
-                "border-stone-200 bg-white text-stone-900 hover:bg-stone-100 aria-disabled:cursor-default "
-                "aria-disabled:opacity-40 aria-disabled:hover:bg-white"
+                "border-line bg-surface text-ink hover:bg-soft"
             ),
             **(bind(self.goto, page=page) if there else {}),
         )
@@ -85,7 +84,7 @@ class Pagination(Component):
         if not page:
             return span(
                 "…",
-                className="inline-flex min-w-6 justify-center text-sm text-stone-500 max-sm:hidden",
+                className="inline-flex min-w-6 justify-center text-sm text-muted max-sm:hidden",
                 aria_hidden="true",
             )
         return button(
@@ -97,8 +96,8 @@ class Pagination(Component):
             data_edge="1" if edge else None,
             className=(
                 "inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 "
-                "bg-transparent text-sm text-stone-600 hover:bg-stone-100 aria-[current=page]:bg-stone-800 "
-                "aria-[current=page]:text-stone-50 data-edge:max-sm:hidden"
+                "bg-transparent text-sm text-muted hover:bg-soft aria-[current=page]:bg-accent "
+                "aria-[current=page]:text-on-accent data-edge:max-sm:hidden"
             ),
             **bind(self.goto, page=page),
         )
