@@ -7,6 +7,7 @@ marked. A swipe to the left or right does the same as the two buttons.
 
 from collections.abc import Callable, Mapping, Sequence
 
+from ux_components.overlay import slide_plan
 from ux_compose import Component, Content, MorphState, action, bind, button, div, notify, span, update_with
 
 
@@ -45,6 +46,7 @@ class Carousel(Component):
                     ),
                 ),
                 type="button",
+                id=f"{self.id}-dot-{key}",
                 className=(
                     "group inline-flex h-11 w-7 cursor-pointer items-center justify-center border-0 bg-transparent p-0"
                 ),
@@ -85,7 +87,8 @@ class Carousel(Component):
         )
         return div(
             div(
-                *[slide for _, _, slide in items[at : at + 1]],
+                *[div(slide, id=f"{self.id}-slide-{key}") for key, _, slide in items[at : at + 1]],
+                id=f"{self.id}-live",
                 className="h-full overflow-y-auto px-16 pb-14 pt-8",
                 aria_live="polite",
             ),
@@ -121,8 +124,11 @@ class Carousel(Component):
 
     @action
     def goto(self, key: str = ""):
-        if key not in {known for known, _, _ in self.items} or key == self._chosen():
+        keys, before = [known for known, _, _ in self.items], self._chosen()
+        if key not in keys or key == before:
             return update_with(self)
         said = self.on_change(key) if self.on_change else None
         self.value = key
-        return notify(said) if said else None
+        steps = keys.index(key) - keys.index(before)
+        shorter = steps if abs(steps) * 2 <= len(keys) else -steps  # after the last one comes the first
+        return update_with(self, slide_plan(f"#{self.id}-slide-{key}", shorter > 0), extra_ops=[notify(said)] if said else [])

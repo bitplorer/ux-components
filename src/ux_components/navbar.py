@@ -41,7 +41,7 @@ class Navbar(Component):
                 *self._links(),
                 id=menu_id,
                 className=(
-                    "m-auto w-64 max-w-[calc(100vw-2rem)] flex-col gap-1 rounded-2xl border border-line "
+                    "ux-popover m-auto w-64 max-w-[calc(100vw-2rem)] flex-col gap-1 rounded-2xl border border-line "
                     "bg-surface p-2 text-ink shadow-lg open:flex sm:hidden [position-anchor:auto] "
                     "[position-area:bottom_span-x-start] supports-[position-area:bottom]:m-0 "
                     "supports-[position-area:bottom]:mt-1.5"

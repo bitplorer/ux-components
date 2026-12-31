@@ -80,6 +80,7 @@ class ActionSheet(Component):
             button(
                 shown,
                 type="button",
+                id=f"{self.id}-item-{key}",
                 className=wide_button,
                 autofocus=number == 0,
                 **bind(self.pick, key=key),
@@ -131,13 +132,14 @@ class ActionSheet(Component):
 
     @action
     def open_sheet(self):
+        plan = None if self.open else self._chrome().open_plan()
         self.open = True
-        return update_with(self, self._chrome().open_plan())
+        return update_with(self, plan)
 
     @action
     def close(self):
         self.open = False
-        return update_with(self)
+        return update_with(self, self._chrome().close_plan())
 
     @action
     def pick(self, key: str = ""):
@@ -147,7 +149,7 @@ class ActionSheet(Component):
             return notify("Not set up yet, so nothing was done.")
         said = self.on_pick(key)
         self.open = False
-        return notify(said) if said else None
+        return update_with(self, self._chrome().close_plan(), extra_ops=[notify(said)] if said else [])
 
     @action(caps=("orders.archive",))
     def archive(self):
@@ -157,4 +159,4 @@ class ActionSheet(Component):
             return notify("Not set up yet, so nothing was done.")
         said = self.on_archive()
         self.open = False
-        return notify(said) if said else None
+        return update_with(self, self._chrome().close_plan(), extra_ops=[notify(said)] if said else [])

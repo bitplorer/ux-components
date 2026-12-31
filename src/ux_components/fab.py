@@ -7,6 +7,7 @@ to item. Escape or a click outside closes the menu.
 
 from collections.abc import Callable, Mapping, Sequence
 
+from ux_components.overlay import list_plan
 from ux_compose import Component, Content, MorphState, action, bind, button, div, notify, update_with
 
 
@@ -32,6 +33,7 @@ class Fab(Component):
             button(
                 shown,
                 type="button",
+                id=f"{self.id}-item-{key}",
                 role="menuitem",
                 className=(
                     "flex min-h-11 cursor-pointer items-center rounded-xl border-0 bg-transparent "
@@ -77,8 +79,8 @@ class Fab(Component):
 
     @action
     def show(self, on: bool = True):
-        self.open = on
-        return update_with(self)
+        was, self.open = self.open, on
+        return update_with(self, list_plan(f"{self.id}-menu", was, self.open, y=8))
 
     @action
     def run(self, key: str = ""):
@@ -87,5 +89,5 @@ class Fab(Component):
         if self.on_run is None:
             return notify("Not set up yet, so nothing was done.")
         said = self.on_run(key)
-        self.open = False
-        return notify(said) if said else None
+        was, self.open = self.open, False
+        return update_with(self, list_plan(f"{self.id}-menu", was, self.open, y=8), extra_ops=[notify(said)] if said else [])

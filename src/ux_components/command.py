@@ -93,6 +93,7 @@ class Command(Component):
             span(text),
             span(hint, className="text-xs text-muted") if hint else "",
             type="button",
+            id=f"{self.id}-item-{key}",
             role="option",
             aria_selected="true" if first else "false",
             className=(
@@ -102,8 +103,11 @@ class Command(Component):
             **bind(self.run, key=key),
         )
 
+    def _chrome(self):
+        return overlay(self.id, kind="dialog")
+
     def _panel(self):
-        edge = overlay(self.id, kind="dialog")
+        edge = self._chrome()
         title_id = f"{self.id}-title"
         typed = bool(self.query.strip())
         found = [self._command(typed and not at, *item) for at, item in enumerate(self._found(self.query))]
@@ -163,15 +167,16 @@ class Command(Component):
 
     @action
     def show(self):
-        if not self.open:
-            self.query = ""
+        if self.open:
+            return update_with(self)
+        self.query = ""
         self.open = True
-        return update_with(self)
+        return update_with(self, self._chrome().open_plan())
 
     @action
     def close(self):
         self.open = False
-        return update_with(self)
+        return update_with(self, self._chrome().close_plan())
 
     @action
     def search(self, q: str = ""):
@@ -198,6 +203,8 @@ class Command(Component):
             return notify("Not set up yet, so nothing was done.")
         said = self.on_run(key)
         self.open = False
+        if isinstance(said, list):  # it may bring its own motion, which would wait for ours
+            return update_with(self, extra_ops=said)
         if isinstance(said, str):
             said = notify(said) if said else None
-        return update_with(self, extra_ops=said if isinstance(said, list) else [said])
+        return update_with(self, self._chrome().close_plan(), extra_ops=[said])

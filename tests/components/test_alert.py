@@ -14,6 +14,6 @@ def test_it_closes_and_opens_again():
     app.add(alert)
     app.dispatch("alert.dismiss")
     closed = alert.__render__()
-    assert "Kiln" not in closed and "<button" not in closed and "class=" not in closed
+    assert "Kiln" not in closed and "<button" not in closed and "border" not in closed
     app.dispatch("alert.show")
     assert "Kiln is hot" in alert.__render__()

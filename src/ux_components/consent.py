@@ -7,6 +7,7 @@ A11y: a region named by its title. All answers are buttons that look the same.
 
 from collections.abc import Callable, Mapping, Sequence
 
+from ux_components.overlay import list_plan
 from ux_compose import (
     Component,
     Content,
@@ -45,10 +46,9 @@ class Consent(Component):
         That runs before the answer is kept. It needs no Cap, and refuses with a ``ValidationError``.
         A text that it returns is shown as a notice.
         """
-        asks = self.open or not self.value
         return div(
             self._panel()
-            if asks
+            if self._asks()
             else button(
                 again_label,
                 type="button",
@@ -63,6 +63,9 @@ class Consent(Component):
             className=class_name or "text-ink",
             **(attrs or {}),
         )
+
+    def _asks(self) -> bool:
+        return self.open or not self.value
 
     def _panel(self):
         title_id = f"{self.id}-title"
@@ -84,29 +87,33 @@ class Consent(Component):
             h2(self.title, id=title_id, className="m-0 font-serif text-xl font-semibold tracking-tight"),
             div(self.body, className="text-sm leading-relaxed text-muted"),
             div(*answers, className="flex flex-wrap gap-2"),
+            id=f"{self.id}-panel",
             aria_labelledby=title_id,
             className="flex w-full flex-col gap-3 rounded-3xl border border-line bg-surface p-6",
         )
 
     @action
     def show(self, on: bool = True):
+        was = self._asks()
         self.open = on
         # The answer that is kept: a second quick press must not give another one.
         now = self.value if self.value in {key for key, _ in self.items} else self.items[0][0]
-        return self._painted(f"item-{now}" if on or not self.value else "again")
+        return self._painted(was, f"item-{now}" if self._asks() else "again")
 
     @action
     def choose(self, key: str = ""):
         if key not in {known for known, _ in self.items}:
             return update_with(self)
+        was = self._asks()
         if key == self.value:
             self.open = False
-            return self._painted("again")
+            return self._painted(was, "again")
         said = self.on_change(key) if self.on_change else None
         self.value = key
         self.open = False
-        return self._painted("again", *([notify(said)] if said else []))
+        return self._painted(was, "again", *([notify(said)] if said else []))
 
-    def _painted(self, to: str, *ops):
+    def _painted(self, was: bool, to: str, *ops):
         """The pressed button is gone, so the focus goes to the one in its place."""
-        return update_with(self, extra_ops=[focus(f"{self.id}-{to}"), *ops])
+        plan = list_plan(f"{self.id}-panel", was, self._asks())
+        return update_with(self, plan, extra_ops=[focus(f"{self.id}-{to}"), *ops])

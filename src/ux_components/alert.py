@@ -6,7 +6,7 @@ A11y: ``role="alert"``, so a screen reader says it as soon as it appears.
 
 from collections.abc import Mapping
 
-from ux_compose import Component, Content, MorphState, action, bind, button, div, h2, update_with
+from ux_compose import Component, Content, MorphState, action, bind, button, div, focus, h2, update_with
 
 
 class Alert(Component):
@@ -48,19 +48,20 @@ class Alert(Component):
                 class_name
                 or (
                     "flex w-full flex-col items-start gap-3 rounded-3xl border border-warning/30 bg-warning/10 p-6 "
-                    "text-ink"
+                    "text-ink outline-none"
                 )
             )
             if self.open
-            else None,
+            else "outline-none",
             role="alert",
+            tabindex="-1",  # takes the focus after "Dismiss"
             **(attrs or {}),
         )
 
     @action
     def dismiss(self):
         self.open = False
-        return update_with(self)
+        return update_with(self, extra_ops=[focus(self.id)])  # the button is gone
 
     @action
     def show(self):

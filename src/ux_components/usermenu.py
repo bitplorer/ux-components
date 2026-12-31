@@ -71,7 +71,7 @@ class UserMenu(Component):
                 ),
                 id=menu_id,
                 className=(
-                    "m-auto w-[anchor-size(width)] flex-col [position-anchor:auto] [position-area:bottom_center] "
+                    "ux-popover m-auto w-[anchor-size(width)] flex-col [position-anchor:auto] [position-area:bottom_center] "
                     "supports-[position-area:bottom]:m-0 supports-[position-area:bottom]:mt-1.5 "
                     "rounded-2xl border border-line bg-surface p-1.5 text-ink shadow-lg open:flex"
                 ),

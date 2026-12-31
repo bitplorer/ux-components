@@ -20,7 +20,7 @@ def test_inputs():
 def test_a_hidden_list_leaves_the_region():
     page = page_of(AppShell, _fold)
     assert "The first region" in page and "appshell.go" not in page
-    assert 'aria-expanded="false"' in page and 'aria-controls="appshell-list"' in page and 'id="appshell-list"' in page
+    assert 'aria-expanded="false"' in page and "appshell-list" not in page
 
 
 def test_a_choice_is_kept_and_on_change_gets_its_key():

@@ -8,6 +8,7 @@ disabled.
 
 from collections.abc import Callable, Collection, Mapping, Sequence
 
+from ux_components.overlay import list_plan
 from ux_compose import (
     Component,
     Content,
@@ -65,7 +66,7 @@ class MultiSelect(Component):
             label_(label, html_for=trigger_id, id=label_id, className="text-sm font-medium"),
             button(
                 span(", ".join(chosen)) if chosen else span(placeholder, className="text-muted"),
-                span("▾", className="transition-transform group-aria-expanded:rotate-180", aria_hidden="true"),
+                span("▾", className="motion-safe:transition-transform group-aria-expanded:rotate-180", aria_hidden="true"),
                 type="button",
                 id=trigger_id,
                 aria_labelledby=f"{label_id} {trigger_id}",
@@ -149,8 +150,8 @@ class MultiSelect(Component):
 
     @action
     def show(self, on: bool = True):
-        self.open = on
-        return update_with(self)
+        was, self.open = self.open, on
+        return update_with(self, list_plan(f"{self.id}-list", was, self.open))
 
     @action
     def choose(self, key: str = "", on: bool = True):

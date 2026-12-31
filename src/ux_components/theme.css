@@ -35,6 +35,19 @@
     transition: opacity 0s 0.2s;
   }
 
+  /* Of our components, what the browser itself opens and closes comes in and goes like the panels that a request opens. */
+  @media (prefers-reduced-motion: no-preference) {
+    .ux-popover {
+      opacity: 0;
+      transition: opacity 0.12s, translate 0.12s, display 0.12s allow-discrete, overlay 0.12s allow-discrete;
+      &:popover-open {
+        opacity: 1;
+        transition-duration: 0.18s;
+        @starting-style { opacity: 0; translate: 0 -0.5rem; }
+      }
+    }
+  }
+
   /* Safari on a phone zooms in on a field with a smaller text. */
   @media (pointer: coarse) { :is(input, select, textarea).text-sm { font-size: 1rem; } }
 
