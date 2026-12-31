@@ -67,7 +67,7 @@ class UndoSnack(Component):
     def _row(self, key: str, name: str):
         item_id, button_id = f"{self.id}-item-{key}", f"{self.id}-remove-{key}"
         return li(
-            span(name, id=item_id, className="min-w-0 flex-1 basis-32"),
+            span(name, id=item_id, className="min-w-0 flex-1 basis-16"),
             button(
                 self.remove_label,
                 type="button",
@@ -84,7 +84,7 @@ class UndoSnack(Component):
 
     def _snack(self):
         return div(
-            span(f"{self.removed_label} {self.gone_name}", className="min-w-0 flex-1 basis-32"),
+            span(f"{self.removed_label} {self.gone_name}", className="min-w-0 flex-1 basis-16"),
             button(
                 self.undo_label,
                 type="button",

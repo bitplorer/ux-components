@@ -37,7 +37,7 @@ class ReorderList(Component):
         keys = [*items, ""]  # before "" is the end
         rows = [
             li(
-                div(shown, id=f"{self.id}-item-{key}", className="min-w-0 flex-1 basis-32"),
+                div(shown, id=f"{self.id}-item-{key}", className="min-w-0 flex-1 basis-16"),
                 self._button("up", up_label, key, keys[at - 1] if at else None),
                 self._button("down", down_label, key, keys[at + 2] if at + 2 < len(keys) else None),
                 className="flex min-w-0 flex-wrap items-center gap-2 rounded-2xl bg-soft px-4 py-2 text-sm",

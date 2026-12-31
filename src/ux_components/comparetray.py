@@ -78,7 +78,7 @@ class CompareTray(Component):
     def _row(self, key: str, name: str, on: bool, full: bool):
         item_id, button_id = f"{self.id}-item-{key}", f"{self.id}-add-{key}"
         return li(
-            span(name, id=item_id, className="min-w-0 flex-1 basis-32"),
+            span(name, id=item_id, className="min-w-0 flex-1 basis-16"),
             button(
                 self.add_label,
                 type="button",

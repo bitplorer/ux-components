@@ -32,7 +32,7 @@ class Banner(Component):
             div(
                 h2(title, id=title_id, className="m-0 font-serif text-xl font-semibold tracking-tight"),
                 div(body, className="text-sm leading-relaxed"),
-                className="min-w-0 flex-1 basis-40",
+                className="min-w-0 flex-1 basis-24",
             ),
             button(
                 dismiss_label,

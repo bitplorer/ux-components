@@ -48,7 +48,7 @@ class Wishlist(Component):
     def _row(self, key: str, shown: Content, on: bool):
         item_id, button_id = f"{self.id}-item-{key}", f"{self.id}-save-{key}"
         return li(
-            div(shown, id=item_id, className="min-w-0 flex-1 basis-32"),
+            div(shown, id=item_id, className="min-w-0 flex-1 basis-16"),
             button(
                 span("♥" if on else "♡", aria_hidden="true"),
                 self.save_label,
