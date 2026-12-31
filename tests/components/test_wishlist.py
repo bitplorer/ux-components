@@ -14,7 +14,7 @@ def test_inputs():
 
 
 def test_a_visitor_saves_two_and_takes_one_out(tmp_path, monkeypatch):
-    monkeypatch.setenv("UXCOMPOSE_STATE_STORE", str(tmp_path / "state.sqlite"))
+    monkeypatch.setenv("UX_CHANNEL_STATE_FILE", str(tmp_path / "state.sqlite"))
     got = []
     _app, asgi, _ = boot(Wishlist(on_change=lambda key, on: got.append((key, on)) or f"{key} {on}"))
     ada, _ = visit(asgi)
