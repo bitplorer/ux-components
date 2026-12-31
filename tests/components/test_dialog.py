@@ -41,6 +41,15 @@ def test_a_button_confirms_only_what_its_page_asked_about():
     assert "data-open=" in str(app.dispatch("dialog.confirm", **new)) and got == ["8"]  # the old page gets a paint
 
 
+def test_a_closed_dialog_confirms_nothing():
+    got = []
+    app = App.boot("dialog", strict_caps=False)
+    app.add(Dialog(on_confirm=got.append))
+    app.dispatch("dialog.confirm", id="")
+    app.dispatch("dialog.confirm", id="7")
+    assert got == []
+
+
 def test_an_alert_waits_for_an_answer():
     page = page_of(Dialog, _open, alert=True, body=p("The board is gone."))
     assert 'role="alertdialog"' in page and 'aria-describedby="dialog-desc"' in page
