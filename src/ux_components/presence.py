@@ -39,7 +39,7 @@ class Presence(Component):
         names = dict(items)
         rows = [
             li(
-                span(name),
+                span(name, className="wrap-anywhere"),
                 span(names.get(status, ""), className="text-muted"),
                 className="flex justify-between gap-4 rounded-xl bg-soft px-4 py-2",
             )
