@@ -39,7 +39,9 @@ class Page(HTMLParser):
             self.scripts.add(at["src"])
         if tag == "form" and (at.get("method") or "").lower() == "post":
             self.form = at.get("action") or ""
-            self.posts.add(self.form)
+            self.sends = True
+        if tag == "button" and at.get("type") == "submit" and "disabled" in at:
+            self.sends = False  # as FileUpload without an address
         self.posts |= {at[k] for k in ("formaction", "hx-post") if at.get(k)}
         if at.get("data-channel-action"):
             self.controls += 1
@@ -48,6 +50,8 @@ class Page(HTMLParser):
 
     def handle_endtag(self, tag):
         if tag == "form":
+            if self.form is not None and self.sends:
+                self.posts.add(self.form)
             self.form = None
 
 
