@@ -8,6 +8,7 @@ Escape and a click outside close it. The arrow keys go from choice to choice.
 from collections.abc import Callable, Collection, Mapping, Sequence
 from itertools import groupby
 
+from ux_components.overlay import list_plan
 from ux_compose import (
     Component,
     Content,
@@ -83,6 +84,7 @@ class Select(Component):
             span(shown),
             span("✓" if on else "", aria_hidden="true"),
             type="button",
+            id=f"{self.id}-item-{key}",
             role="option",
             aria_selected="true" if on else "false",
             className=(
@@ -130,17 +132,14 @@ class Select(Component):
 
     @action
     def show(self, on: bool = True):
-        self.open = on
-        return update_with(self)
+        was, self.open = self.open, on
+        return update_with(self, list_plan(f"{self.id}-list", was, self.open))
 
     @action
     def choose(self, key: str = ""):
         if key not in {item[0] for item in self.items} or key in self._disabled():
             return update_with(self)
-        if key == self.value:
-            self.open = False
-            return update_with(self)
-        said = self.on_change(key) if self.on_change else None
-        self.open = False
+        said = self.on_change(key) if self.on_change and key != self.value else None
+        was, self.open = self.open, False
         self.value = key
-        return notify(said) if said else None
+        return update_with(self, list_plan(f"{self.id}-list", was, self.open), extra_ops=[notify(said)] if said else [])

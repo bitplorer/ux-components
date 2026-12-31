@@ -9,6 +9,7 @@ its full date, and a day that cannot be chosen is disabled. Escape and a click o
 from collections.abc import Callable, Mapping, Sequence
 from datetime import date
 
+from ux_components.overlay import list_plan
 from ux_compose import (
     Component,
     Content,
@@ -143,8 +144,8 @@ class DatePicker(Component):
 
     @action
     def show(self, on: bool = True):
-        self.open = on
-        return update_with(self)
+        was, self.open = self.open, on
+        return update_with(self, list_plan(f"{self.id}-panel", was, self.open))
 
     @action
     def show_month(self, month: str = ""):
@@ -158,13 +159,14 @@ class DatePicker(Component):
         chosen = day_of(day)
         if chosen is None:
             return update_with(self)
+        was = self.open
         if chosen.isoformat() == self.value:
             self.open = False
-            return update_with(self)
+            return update_with(self, list_plan(f"{self.id}-panel", was, self.open))
         if not self._can(chosen):
             return update_with(self, extra_ops=[notify("This day cannot be chosen.")])
         said = self.on_change(chosen) if self.on_change else None
         self.open = False
         self.value = chosen.isoformat()
         self.month = self.value[:7]
-        return notify(said) if said else None
+        return update_with(self, list_plan(f"{self.id}-panel", was, self.open), extra_ops=[notify(said)] if said else [])

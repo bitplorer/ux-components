@@ -7,6 +7,7 @@ from option to option, also to one that is disabled. Escape or a click outside c
 
 from collections.abc import Callable, Collection, Mapping, Sequence
 
+from ux_components.overlay import list_plan
 from ux_compose import Component, Content, MorphState, action, bind, button, div, notify, span, update_with
 
 
@@ -39,6 +40,7 @@ class Dropdown(Component):
                 span(shown),
                 span("✓", aria_hidden="true") if key == self.value else "",
                 type="button",
+                id=f"{self.id}-item-{key}",
                 role="option",
                 className=(
                     "flex min-h-11 cursor-pointer items-center justify-between rounded-xl border-0 bg-transparent "
@@ -94,14 +96,14 @@ class Dropdown(Component):
 
     @action
     def show(self, on: bool = True):
-        self.open = on
-        return update_with(self)
+        was, self.open = self.open, on
+        return update_with(self, list_plan(f"{self.id}-list", was, self.open))
 
     @action
     def choose(self, key: str = ""):
         if key not in {known for known, _ in self.items} or key in self._disabled():
             return update_with(self)
         said = self.on_change(key) if self.on_change and key != self.value else None
-        self.open = False
+        was, self.open = self.open, False
         self.value = key
-        return update_with(self, extra_ops=[notify(said)] if said else None)
+        return update_with(self, list_plan(f"{self.id}-list", was, self.open), extra_ops=[notify(said)] if said else [])

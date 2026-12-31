@@ -6,6 +6,7 @@ A11y (APG Disclosure): the button says how many are new and if the list is open.
 
 from collections.abc import Callable, Mapping, Sequence
 
+from ux_components.overlay import list_plan
 from ux_compose import Component, Content, MorphState, action, bind, button, div, li, notify, span, ul, update_with
 
 type Items = Sequence[tuple[str, Content]]
@@ -68,6 +69,7 @@ class NotifyCenter(Component):
         return li(
             span(f"{self.new_label}: ", className="sr-only") if new else "",
             shown,
+            id=f"{self.id}-item-{key}",
             data_new="1" if new else None,
             className="rounded-xl px-3 py-2 data-new:bg-soft data-new:font-medium",
         )
@@ -104,8 +106,8 @@ class NotifyCenter(Component):
 
     @action
     def show(self, on: bool = True):
-        self.open = on
-        return update_with(self)
+        was, self.open = self.open, on
+        return update_with(self, list_plan(f"{self.id}-panel", was, self.open))
 
     @action
     def mark_read(self, until: str = ""):

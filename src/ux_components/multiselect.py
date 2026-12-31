@@ -8,6 +8,7 @@ disabled.
 
 from collections.abc import Callable, Collection, Mapping, Sequence
 
+from ux_components.overlay import list_plan
 from ux_compose import (
     Component,
     Content,
@@ -149,8 +150,8 @@ class MultiSelect(Component):
 
     @action
     def show(self, on: bool = True):
-        self.open = on
-        return update_with(self)
+        was, self.open = self.open, on
+        return update_with(self, list_plan(f"{self.id}-list", was, self.open))
 
     @action
     def choose(self, key: str = "", on: bool = True):
