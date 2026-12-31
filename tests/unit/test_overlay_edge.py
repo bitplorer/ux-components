@@ -40,10 +40,10 @@ def test_shipped_slide_distances():
     assert "swipe.vertical" in HANDLE_SWIPE["bottom"]
 
 
-def test_open_plan_degrades_without_motion():
-    edge = overlay("dialog")
-    plan = edge.open_plan()
-    assert plan is None or hasattr(plan, "enter")
+def test_a_panel_comes_from_its_edge_and_nothing_moves_with_reduced_motion():
+    middle, side = str(overlay("dialog").open_plan()), str(overlay("sheet").open_plan())
+    assert "#dialog-panel" in middle and "#sheet-panel" in side and "28" in side and "28" not in middle
+    assert all('"reduced":"skip"' in str(plan) for plan in (middle, side, overlay("dialog").close_plan()))
 
 
 def test_dialog_sheet_actionsheet_take_chrome_from_primitive():

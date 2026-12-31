@@ -74,7 +74,7 @@ class ShopView(Component):
                     name,
                     (
                         "flex min-h-11 w-full cursor-pointer items-center rounded-2xl border-0 bg-soft px-4 "
-                        "text-left text-sm font-medium text-ink hover:bg-line"
+                        "text-start text-sm font-medium text-ink hover:bg-line"
                     ),
                     key,
                 )

@@ -1,4 +1,4 @@
-"""The style of CONTRIBUTING.md, for every component that is not in ``tests/to_convert.txt`` any more."""
+"""The style of CONTRIBUTING.md, for every component."""
 from __future__ import annotations
 
 import ast
@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 import ux_components
-from tests.component_inputs import TODO, check_inputs, page_of
+from tests.component_inputs import check_inputs, page_of
 from tests.visitor_flow import page_controls
 from ux_behavior.action import ActionMethod
 from ux_behavior.validate import action_signature
@@ -22,9 +22,8 @@ from ux_compose import App, Component, Content, MorphState, RefState, Validation
 
 ROOT = Path(ux_components.__file__).parent
 STEMS = sorted({path.stem for path in ROOT.glob("*.py")} - {"__init__", "_ports", "catalog", "overlay", "radios", "months"})
-DONE = [stem for stem in STEMS if stem not in TODO]
 OLD = {"control", "act", "ui", "field", "status", "mark_dirty", "optional_plan", "arrange_slots", "wrap_in_card", "build_heading"}
-each = pytest.mark.parametrize("stem", DONE)
+each = pytest.mark.parametrize("stem", STEMS)
 
 
 def _class(stem):
@@ -57,9 +56,18 @@ def test_check_inputs_finds_a_text_that_is_not_escaped(cls, given):
         check_inputs(cls, **given)
 
 
-def test_the_list_only_gets_shorter():
-    assert len(TODO) == len(set(TODO)) and set(TODO) <= set(STEMS)
-    assert len(TODO) <= 129
+CALLBACKS = [(stem, name) for stem in STEMS for name in inspect.signature(_class(stem)).parameters if name.startswith("on_")]
+
+
+@pytest.mark.parametrize(("stem", "name"), CALLBACKS)
+def test_an_async_callback_is_refused(stem, name):
+    """No action awaits it. It would not run, and the page would say that all went well."""
+
+    async def later(*args):
+        pass
+
+    with pytest.raises(TypeError, match=rf"\({name}=...\) is async"):
+        _class(stem)(**{name: later})
 
 
 @each
@@ -183,6 +191,9 @@ INSTEAD = {"login": "on_signup_email", "fileupload": "on_upload"}
 # Without it only who is signed in may do anything, and nobody is here.
 ALLOWED = {"fileupload": {"can_change": lambda: True}}
 
+# Its buttons are the app's own, anywhere on the page.
+ELSEWHERE = {"motionbox": [("motionbox.show", {"key": "two"})]}
+
 # sign_in() and sign_out() need the request of a visitor, and run after ``on_...``.
 REFUSED = (ValidationError, RuntimeError)
 
@@ -228,6 +239,7 @@ def _buttons(component, all=False):
 
     Four of each action are enough: the 31 days of a month, each pressed after each other one, take minutes.
     """
+    yield from ELSEWHERE.get(component.id, ())
     seen = Counter()
     for control in page_controls(component.__render__()):
         seen[control["action"]] += 1
@@ -270,6 +282,13 @@ STATES = type(MorphState(0)), type(RefState(0))
 def _state(component):
     fields = [item for cls in type(component).__mro__ for item in vars(cls).items()]
     return {name: getattr(component, name) for name, field in fields if isinstance(field, STATES)}
+
+
+@each
+def test_no_state_is_one_for_everybody(stem):
+    """What one visitor does would show on the page of each other one. Data for everybody is the app's, an input."""
+    fields = [item for cls in _class(stem).__mro__ for item in vars(cls).items()]
+    assert not [name for name, field in fields if getattr(field, "shared", False) is True]
 
 
 @each

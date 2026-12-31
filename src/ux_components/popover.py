@@ -35,7 +35,7 @@ class Popover(Component):
             opens = {"popovertarget": panel_id, "popovertargetaction": "show", "interestfor": panel_id}
             # It is not in the box of the button but above the page, so it stands at its anchor.
             place = (
-                "m-auto [position-anchor:auto] [position-area:bottom_span-right] "
+                "m-auto [position-anchor:auto] [position-area:bottom_span-x-end] "
                 "supports-[position-area:bottom]:m-0 supports-[position-area:bottom]:mt-2"
             )
             shown = {"popover": "auto"}
@@ -45,7 +45,7 @@ class Popover(Component):
                 "aria_controls": panel_id,
                 **bind(self.show, on=not self.open),
             }
-            place = "absolute left-0 top-[calc(100%+0.5rem)] z-30"
+            place = "absolute start-0 top-[calc(100%+0.5rem)] z-30"
             shown = {"data_channel_popover": trigger_id}
         return div(
             button(

@@ -49,17 +49,18 @@ def test_each_pattern_renders_and_public_dispatch():
     # A handful of public verbs — must return a list of Ops.
     for action, kwargs in (
         ("counter.inc", {}),
-        ("toggle.flip", {}),
+        ("switch.turn", {"on": True}),
         ("tabs.select", {"key": "two"}),
         ("shelf.choose", {"key": "t"}),
-        ("search.type", {"q": "wool"}),
+        ("typeahead.search", {"q": "wool"}),
         ("stepper.goto", {"key": "two"}),
-        ("motionbox.hop", {}),
+        ("shareseat.move", {"key": "two"}),
+        ("motionbox.show", {"key": "two"}),
         ("appshell.go", {"key": "two"}),
-        ("choices.set_finish", {"key": "wax"}),
+        ("fieldset.choose", {"key": "two"}),
         ("carousel.goto", {"key": "two"}),
         ("wishlist.save", {"key": "two"}),
-        ("progress.bump", {}),
+        ("table.select_row", {"key": "one"}),
         ("calendar.choose", {"day": "2026-08-21"}),
     ):
         ops = app.dispatch(action, **kwargs)
@@ -89,13 +90,13 @@ def test_protected_actions_fail_closed_offline():
     with pytest.raises(Exception):
         app.dispatch("liveorder.place")
 
-    from examples.fields import OtpGate
+    from examples.fields import Otp
     from examples.commerce_more import Coupon
     from examples.systems import Stepper
 
-    app.add(OtpGate, Coupon, Stepper)
+    app.add(Otp, Coupon, Stepper)
     with pytest.raises(Exception):
-        app.dispatch("otpgate.verify")
+        app.dispatch("otp.verify")
     with pytest.raises(Exception):
         app.dispatch("coupon.apply")
     # The end of the Stepper spends a Cap.
@@ -108,10 +109,10 @@ def test_protected_actions_fail_closed_offline():
 
 
 def test_the_motion_example_paints_first_and_plays_then():
-    from examples.motion_xor import MotionBox
+    from examples.motion_xor import ShareSeat
     from ux_compose.wire.caps import ops_to_wire
 
     app = App.boot("Ex", strict_caps=False).use_behavior().use_motion()
-    app.add(MotionBox)
-    names = [op["op"] for op in ops_to_wire(app.dispatch("motionbox.hop"))]
+    app.add(ShareSeat)
+    names = [op["op"] for op in ops_to_wire(app.dispatch("shareseat.move", key="two"))]
     assert names.index("morph") < names.index("transition.play")

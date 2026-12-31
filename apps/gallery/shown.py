@@ -17,8 +17,6 @@ from ux_components.toast import Toast
 from ux_compose import Component
 
 NO_COMPONENT = {"__init__", "_ports", "catalog", "overlay", "radios", "months"}
-# shortcut: the older components have no colors by name. This goes when they go.
-OLD = set((Path(__file__).parents[2] / "tests" / "to_convert.txt").read_text(encoding="utf-8").split("\n"))
 
 
 def _component(name: str) -> Component:
@@ -30,7 +28,7 @@ def _component(name: str) -> Component:
     return cls()
 
 
-NAMES = sorted(path.stem for path in Path(ux_components.__file__).parent.glob("*.py") if path.stem not in NO_COMPONENT | OLD)
+NAMES = sorted(path.stem for path in Path(ux_components.__file__).parent.glob("*.py") if path.stem not in NO_COMPONENT)
 SHOWN = {name: _component(name) for name in NAMES} | {"fileupload": FileUpload(can_change=lambda: True)}  # nobody signs in here
 
 theme = ThemeSwitch(id="theme")

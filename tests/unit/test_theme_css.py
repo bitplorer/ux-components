@@ -5,12 +5,11 @@ from pathlib import Path
 import pytest
 
 import ux_components
-from tests.component_inputs import TODO
 
 ROOT = Path(ux_components.__file__).parent
 CSS = (ROOT / "theme.css").read_text(encoding="utf-8")
 COLORS = {name: pair for name, *pair in re.findall(r"^  --color-([a-z-]+): light-dark\((#\w{6}), (#\w{6})\);", CSS, re.M)}
-FILES = sorted(path for path in ROOT.glob("*.py") if path.stem not in TODO)
+FILES = sorted(ROOT.glob("*.py"))
 KINDS = r"(?:bg|text|border(?:-[trblxyse])?|ring|outline|fill|stroke|accent|caret|divide|from|via|to|shadow|decoration|placeholder)"
 PALETTE = (
     "white|black|slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|"
@@ -50,6 +49,15 @@ def test_the_look_of_disabled_and_focus_is_the_same_everywhere(path):
     """theme.css has the one for disabled, the browser the ring. Only a line through it says more."""
     own = re.findall(r"[\w-]*disabled:[^\s\"']+|[\w-]*focus[\w-]*:(?:outline-none|ring[^\s\"']*)", path.read_text(encoding="utf-8"))
     assert [name for name in own if name != "disabled:line-through"] == []
+
+@pytest.mark.parametrize("path", FILES, ids=lambda path: path.stem)
+def test_a_page_from_right_to_left_mirrors_it(path):
+    """``start`` and ``end`` in place of left and right. ``left-1/2`` is the middle in both."""
+    side = r"(?:[mp][lr]|left|right|border-[lr])-(?:\d|auto|\[)[^\s\"']*|(?:(?:text|\w*span)-(?:left|right)|border-[lr]|rounded-(?:[lr]|[tb][lr]))\b"
+    sides = re.findall(rf"(?<![\w-])(?:{side})", path.read_text(encoding="utf-8"))
+    # Sheet stays at the right in both: a swipe to the right closes it.
+    assert [side for side in sides if side != "left-1/2" and path.stem != "sheet"] == []
+
 
 def _rgb(color):
     return [int(color[at : at + 2], 16) / 255 for at in (1, 3, 5)]

@@ -1,4 +1,4 @@
-"""A component inside a Dialog, Sheet, Popover, HoverCard or Card."""
+"""A component inside a Dialog, Sheet, Popover or Card."""
 from __future__ import annotations
 
 import json
@@ -29,7 +29,6 @@ from ux_compose import (
 )
 from ux_components.card import Card
 from ux_components.dialog import Dialog
-from ux_components.hovercard import HoverCard
 from ux_components.login import Login
 from ux_components.popover import Popover
 from ux_components.sheet import Sheet
@@ -60,17 +59,13 @@ PANELS = {
     Dialog: ("ask", {"ask", "cancel"}),
     Sheet: ("open_sheet", {"open_sheet", "close"}),
     Popover: ("show", {"show"}),
-    HoverCard: ("toggle", {"toggle"}),
     Card: (None, set()),
 }
 each_panel = pytest.mark.parametrize("panel", PANELS, ids=lambda panel: panel.__name__)
-by_method = pytest.mark.parametrize("panel", [HoverCard], ids=lambda panel: panel.__name__)
 
 
 def _with(panel, content):
-    if panel is HoverCard:
-        return type("Mine", (panel,), {"id": "mine", "content": content})
-    return panel(id="mine", body=content(None), **({"confirm_label": ""} if panel is Dialog else {}))
+    return panel(id="mine", body=content, **({"confirm_label": ""} if panel is Dialog else {}))
 
 
 def _opened(asgi, panel):
@@ -103,7 +98,7 @@ class _Around(HTMLParser):
 
 @each_panel
 def test_the_panel_holds_the_component_and_only_its_own_closing_button(panel):
-    app, asgi, _ = boot(_with(panel, lambda self: Name()))
+    app, asgi, _ = boot(_with(panel, Name()))
     app.add(Name)
     _, html = _opened(asgi, panel)
     around = _Around(html, "name").found
@@ -119,7 +114,7 @@ def test_the_panel_holds_the_component_and_only_its_own_closing_button(panel):
 
 @each_panel
 def test_each_visitor_sees_the_state_of_their_own(panel):
-    app, asgi, _ = boot(_with(panel, lambda self: Name()))
+    app, asgi, _ = boot(_with(panel, Name()))
     app.add(Name)
     ada, _ = _opened(asgi, panel)
     saved = browser_post(asgi, ada, "name.save", typed={"who": "Ada"})
@@ -130,7 +125,7 @@ def test_each_visitor_sees_the_state_of_their_own(panel):
 
 @each_panel
 def test_a_refused_form_leaves_the_panel_open_with_its_message(panel):
-    app, asgi, _ = boot(_with(panel, lambda self: Name()))
+    app, asgi, _ = boot(_with(panel, Name()))
     app.add(Name)
     cookie, _ = _opened(asgi, panel)
     refused = browser_post(asgi, cookie, "name.save")
@@ -138,23 +133,10 @@ def test_a_refused_form_leaves_the_panel_open_with_its_message(panel):
     assert 'name="who"' in visit(asgi, cookie)[1]
 
 
-@by_method
-def test_none_is_the_text_as_before(panel):
-    _, asgi, _ = boot(type("Mine", (panel,), {"id": "mine"}))
-    _, before = _opened(asgi, panel)
-    _, asgi, _ = boot(_with(panel, lambda self: None))
-    _, none = _opened(asgi, panel)
-
-    def plain(html):
-        return re.sub(r'data-channel-cap="[^"]*"', "", html)
-
-    assert plain(none) == plain(before)
-
-
 @each_panel
 def test_an_error_in_content_is_not_hidden(panel):
     app = App.boot("Shop", strict_caps=False)
-    app.add(_with(panel, lambda self: Name()))  # Name is not part of this app
+    app.add(_with(panel, Name()))  # Name is not part of this app
     with pytest.raises(LookupError, match=r"app\.add\(Name\)"):
         if opens := PANELS[panel][0]:
             app.dispatch(f"mine.{opens}")

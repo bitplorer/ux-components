@@ -18,7 +18,7 @@ The browser tests need Chrome 155 or newer. They fail without it; they do not sk
 ## How a component is written
 
 Read `src/ux_components/badge.py` (short) and `dialog.py` (opens, asks, does something) first. `tests/unit/test_component_style.py`
-checks what a test can check. `tests/to_convert.txt` has the components that are still in the old style.
+checks what a test can check.
 
 **Inputs** are the parameters of `render`, each with a default. A component has no `__init__` and no class constant, and an app needs no subclass.
 ux-compose keeps what the app gave, so an action reads it as `self.items`, and paints the component again with it.
@@ -67,6 +67,8 @@ variable of `render`, such as `wide_button`.
 **Colors** have the 13 names of `src/ux_components/theme.css`: `bg-surface`, `text-ink`, `border-line`. Never `bg-white` or `text-stone-600`, and no `dark:`:
 each name has its dark color. A field has `border-edge`, all else `border-line`. On `bg-accent` stands `text-on-accent`. In a row with `bg-soft` a button
 without a color of its own gets `hover:bg-line`. A part that is dark in both, as Hero, has `scheme-dark`. `tests/unit/test_theme_css.py` checks it.
+
+**Sides** are `start` and `end`, for pages from right to left: `text-start`, `ms-2`, `ps-4`, `end-0`, not `text-left` or `right-0`.
 
 **States** that look the same in each component stand in `theme.css` too: disabled, pressed, waiting for the answer, a wrong value, and what is
 chosen in forced colors. A component only sets the attribute, such as `aria_disabled="true"`, and has no `disabled:` class of its own. The ring of
@@ -139,7 +141,7 @@ the focus is that of the browser.
 - A list has a longest length.
 - A text that only the app writes is an input, never a parameter of an action. Codes and passwords are arguments and never a state.
 
-`tests/security/test_visitor_text_limits.py` and the end of `test_component_style.py` try every action, and are not changed in a batch.
+`tests/security/test_visitor_text_limits.py` and the end of `test_component_style.py` try every action.
 
 **Actions and buttons:**
 
@@ -171,6 +173,4 @@ an unknown key, a deed with nothing open and a very long text.
 `build_heading`, a name in quotes in `bind`, a second import from `ux_compose`, any import from the libraries below it, and a second
 component in a file.
 
-**A batch** is one heading in `tests/to_convert.txt`. The last heading there has the doubles: nobody touches them. A batch changes only its own component files, their tests in `tests/components/`, and its own names in `tests/to_convert.txt`. Not
-`catalog.py`, not `__init__.py`. If an older test names a component and fails, move that case to the test of the component.
 Say in the pull request if you have not seen the look.

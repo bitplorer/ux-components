@@ -29,7 +29,8 @@ class Resizable(Component):
         class_name: str = "",
         attrs: Mapping[str, object] | None = None,
     ):
-        """``items``: (key, what is shown, the two widths as a class of Tailwind).
+        """``items``: (key, what is shown, the two widths as a class of Tailwind, such as
+        ``"grid-cols-[3fr_1fr]"``).
 
         ``Resizable(value=...)``: the key each visitor starts with, ``""`` for the first.
         ``submit_label``: the button that a browser without the script shows.
@@ -37,6 +38,9 @@ class Resizable(Component):
         A text that it returns is shown as a notice.
         """
         widths = {key: columns for key, _, columns in items}
+        for key, columns in widths.items():
+            if "grid-cols-" not in str(columns):
+                raise ValueError(f"{self.id}: the widths of {key!r} are {columns!r}, not a class such as 'grid-cols-[3fr_1fr]'")
         chosen = self._chosen()
         choices = [(key, shown, None) for key, shown, _ in items]
         return div(
@@ -59,7 +63,7 @@ class Resizable(Component):
             ),
             div(
                 div(start, className="min-w-0 bg-soft p-4 text-sm"),
-                div(end, className="min-w-0 border-0 border-l border-solid border-line bg-surface p-4 text-sm"),
+                div(end, className="min-w-0 border-0 border-s border-solid border-line bg-surface p-4 text-sm"),
                 className=(
                     "grid min-h-36 overflow-hidden rounded-2xl border border-line "
                     f"{widths.get(chosen, 'grid-cols-[1fr_1fr]')}"

@@ -35,7 +35,7 @@ class Fab(Component):
                 role="menuitem",
                 className=(
                     "flex min-h-11 cursor-pointer items-center rounded-xl border-0 bg-transparent "
-                    "px-3.5 text-left text-sm hover:bg-soft"
+                    "px-3.5 text-start text-sm hover:bg-soft"
                 ),
                 **bind(self.run, key=key),
             )
@@ -60,7 +60,7 @@ class Fab(Component):
                 *rows,
                 id=menu_id,
                 className=(
-                    "absolute bottom-[calc(100%+0.5rem)] right-0 z-30 flex w-max flex-col gap-1 rounded-2xl border "
+                    "absolute bottom-[calc(100%+0.5rem)] end-0 z-30 flex w-max flex-col gap-1 rounded-2xl border "
                     "border-line bg-surface p-1.5 shadow-lg"
                 ),
                 role="menu",
@@ -71,7 +71,7 @@ class Fab(Component):
             if self.open
             else "",
             id=self.id,
-            className=class_name or "fixed bottom-5 right-5 z-40 text-ink",
+            className=class_name or "fixed bottom-5 end-5 z-40 text-ink",
             **(attrs or {}),
         )
 

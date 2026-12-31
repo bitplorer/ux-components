@@ -41,6 +41,15 @@ def test_a_button_confirms_only_what_its_page_asked_about():
     assert "data-open=" in str(app.dispatch("dialog.confirm", **new)) and got == ["8"]  # the old page gets a paint
 
 
+def test_a_closed_dialog_confirms_nothing():
+    got = []
+    app = App.boot("dialog", strict_caps=False)
+    app.add(Dialog(on_confirm=got.append))
+    app.dispatch("dialog.confirm", id="")
+    app.dispatch("dialog.confirm", id="7")
+    assert got == []
+
+
 def test_an_alert_waits_for_an_answer():
     page = page_of(Dialog, _open, alert=True, body=p("The board is gone."))
     assert 'role="alertdialog"' in page and 'aria-describedby="dialog-desc"' in page
@@ -55,3 +64,13 @@ def test_a_too_long_id_is_refused():
     app.add(Dialog)
     app.dispatch("dialog.ask", id="7" * 201)
     assert not app.behavior.get("dialog").open
+
+
+def test_it_moves_when_it_opens_and_closes_and_not_when_it_is_open_already():
+    app = App.boot("dialog", strict_caps=False)
+    app.add(Dialog(on_confirm=lambda id: None))
+    assert "dialog-open" in str(app.dispatch("dialog.ask", id="7")[1:])
+    assert app.dispatch("dialog.ask", id="8")[1:] == []
+    assert "dialog-close" in str(app.dispatch("dialog.cancel")[1:])
+    app.dispatch("dialog.ask", id="7")
+    assert "dialog-close" in str(app.dispatch("dialog.confirm", id="7")[1:])

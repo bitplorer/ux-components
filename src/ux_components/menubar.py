@@ -48,7 +48,7 @@ class Menubar(Component):
                 role="menuitem",
                 className=(
                     "flex min-h-11 cursor-pointer items-center rounded-xl border-0 "
-                    "bg-transparent px-3.5 text-left text-sm hover:bg-soft"
+                    "bg-transparent px-3.5 text-start text-sm hover:bg-soft"
                 ),
                 **bind(self.run, menu=key, item=item),
             )
@@ -74,7 +74,7 @@ class Menubar(Component):
                 *rows,
                 id=menu_id,
                 className=(
-                    "absolute left-0 top-[calc(100%+0.35rem)] z-30 flex min-w-44 flex-col "
+                    "absolute start-0 top-[calc(100%+0.35rem)] z-30 flex min-w-44 flex-col "
                     "rounded-2xl border border-line bg-surface p-1.5 shadow-lg"
                 ),
                 role="menu",

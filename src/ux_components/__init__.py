@@ -1,14 +1,11 @@
 """Ownable components: one per module; ``uxcompose add <slug>`` copies one into your app.
 
 The one catalog: import a component, or copy it to own and edit it.
-Shared helpers live in ``ux_compose.arrange`` (``arrange_slots``, ``wrap_in_card``,
-``build_heading``). The list is ``catalog``; ``uxcompose add`` itself is part of ux-compose.
+The list is ``catalog``; ``uxcompose add`` itself is part of ux-compose.
 """
 
 from ux_components.accordion import Accordion
 from ux_components.alert import Alert
-from ux_components.alertdialog import AlertDialog
-from ux_components.attachment import Attachment
 from ux_components.avatar import Avatar
 from ux_components.badge import Badge
 from ux_components.banner import Banner
@@ -38,7 +35,6 @@ from ux_components.filterbar import FilterBar
 from ux_components.footer import Footer
 from ux_components.formlayout import FormLayout
 from ux_components.hero import Hero
-from ux_components.hovercard import HoverCard
 from ux_components.login import Login
 from ux_components.logocloud import LogoCloud
 from ux_components.menubar import Menubar
@@ -116,7 +112,6 @@ __all__ = [
     "UserMenu",
     "Popover",
     "Tooltip",
-    "AlertDialog",
     "FormLayout",
     "Fieldset",
     "DatePicker",
@@ -133,7 +128,6 @@ __all__ = [
     "Cta",
     "Avatar",
     "Badge",
-    "HoverCard",
     "SearchBar",
     "FileUpload",
     "TagsInput",
@@ -165,7 +159,6 @@ __all__ = [
     "Diff",
     "Countdown",
     "Mockup",
-    "Attachment",
     "ScrollArea",
     "Feed",
     "OverlayEdge",

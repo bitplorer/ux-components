@@ -40,7 +40,7 @@ class AppShell(Component):
                 shown,
                 type="button",
                 className=(
-                    "flex min-h-11 cursor-pointer items-center rounded-xl border-0 bg-transparent px-3 text-left "
+                    "flex min-h-11 cursor-pointer items-center rounded-xl border-0 bg-transparent px-3 text-start "
                     "text-sm hover:bg-soft aria-[current=true]:bg-accent aria-[current=true]:text-on-accent"
                 ),
                 aria_current="true" if key == chosen else None,
@@ -64,7 +64,7 @@ class AppShell(Component):
                     type="button",
                     id=f"{self.id}-fold",
                     className=(
-                        "min-h-11 cursor-pointer rounded-xl border-0 bg-transparent px-3 text-left text-sm "
+                        "min-h-11 cursor-pointer rounded-xl border-0 bg-transparent px-3 text-start text-sm "
                         "text-muted hover:text-ink"
                     ),
                     aria_expanded="false" if self.folded else "true",

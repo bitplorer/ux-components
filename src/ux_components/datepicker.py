@@ -50,7 +50,7 @@ class DatePicker(Component):
         ``weekdays``: from Monday to Sunday. ``shortcuts``: (text, day) for days that are chosen often, such as
         ``("Tomorrow", ...)``. Give a function for these: it runs at each paint, and tomorrow is another day then.
 
-        ``available(day)``: whether this day can be chosen, such as ``lambda day: day.weekday() < 5``. It runs for each
+        ``available(day)``: ``True`` if this day can be chosen, such as ``lambda day: day.weekday() < 5``. It runs for each
         day of the month at each paint, and once more at the choice, so let it look into data that is at hand.
 
         ``on_change(day)`` runs at a choice, which needs no Cap, and gets only a day that is ``available``. It refuses
@@ -70,7 +70,7 @@ class DatePicker(Component):
                 aria_controls=f"{self.id}-panel" if self.open else None,
                 className=(
                     "flex min-h-11 w-full cursor-pointer items-center rounded-2xl border border-edge bg-surface "
-                    "px-4 text-left text-sm text-inherit aria-expanded:border-accent"
+                    "px-4 text-start text-sm text-inherit aria-expanded:border-accent"
                 ),
                 **bind(self.show, on=not self.open),
             ),
@@ -81,7 +81,7 @@ class DatePicker(Component):
         )
 
     def _can(self, day: date) -> bool:
-        return self.available is None or self.available(day)
+        return self.available is None or self.available(day) is True
 
     def _shortcuts(self):
         shortcuts = self.shortcuts() if callable(self.shortcuts) else self.shortcuts
@@ -136,7 +136,7 @@ class DatePicker(Component):
             aria_labelledby=f"{self.id}-label",
             data_channel_popover=f"{self.id}-trigger",
             className=(
-                "absolute left-0 right-0 top-[calc(100%+0.35rem)] z-30 flex flex-col gap-2 rounded-2xl border "
+                "absolute start-0 end-0 top-[calc(100%+0.35rem)] z-30 flex flex-col gap-2 rounded-2xl border "
                 "border-line bg-surface p-3 shadow-lg"
             ),
         )

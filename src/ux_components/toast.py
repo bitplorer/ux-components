@@ -3,13 +3,14 @@
 ``push`` adds one. The button signs its message (sealed args), so a visitor cannot change it.
 A message that goes by itself is ``notify("Saved")`` of ux_compose, without a component.
 State, for each visitor: ``items``, the messages with their ids and kinds. ``count`` gives the next id. Caps: none.
-A11y: a live region, so a screen reader says a new message. It does not take the focus.
+A11y: a live region, so a screen reader says a new message. It does not take the focus. After ``dismiss`` the focus is on
+the button of the next message, or on the list if none is left.
 """
 
 from collections.abc import Mapping, Sequence
 from typing import Literal
 
-from ux_compose import Component, MorphState, action, bind, button, li, rise, scene, span, ul, update_with
+from ux_compose import Component, MorphState, action, bind, button, fade, focus, li, rise, scene, span, ul, update_with
 
 
 class Toast(Component):
@@ -40,12 +41,14 @@ class Toast(Component):
         return ul(
             *[
                 li(
-                    span(message),
+                    span(message, id=f"{self.id}-{number}-text"),
                     button(
                         dismiss_label,
                         type="button",
+                        id=f"{self.id}-{number}-close",
+                        aria_describedby=f"{self.id}-{number}-text",  # the focus comes here from another message
                         className=(
-                            "min-h-11 min-w-11 cursor-pointer rounded-full border-0 bg-transparent text-sm "
+                            "min-h-11 min-w-11 shrink-0 cursor-pointer rounded-full border-0 bg-transparent text-sm "
                             "font-medium text-inherit hover:bg-soft"
                         ),
                         **bind(self.dismiss, id=number),
@@ -57,8 +60,9 @@ class Toast(Component):
             ],
             id=self.id,
             className=class_name
-            or "fixed bottom-6 right-6 z-50 m-0 flex w-[min(22rem,calc(100vw-2rem))] list-none flex-col gap-2 p-0",
+            or "fixed bottom-6 end-6 z-50 m-0 flex w-[min(22rem,calc(100vw-2rem))] list-none flex-col gap-2 p-0 outline-none",
             aria_label=label,
+            tabindex="-1",  # takes the focus after the last message
             aria_live="polite",
             aria_relevant="additions",
             **(attrs or {}),
@@ -78,14 +82,25 @@ class Toast(Component):
         new = f"#{self.id}-{self.count}"
         self.items = items[max(0, len(items) - self.max_items) :]
         self.count += 1
-        return update_with(self, scene(f"{self.id}-new").reduced("skip").enter(new, rise.enter(ms=180)) if self.items else None)
+        return update_with(self, self._moved().enter(new, rise.enter(ms=180)) if self.items else None)
 
     @action
     def dismiss(self, id: str = ""):
-        self.items = [row for row in self._rows() if row[0] != id]
-        return update_with(self)
+        rows = self._rows()
+        at = next((place for place, row in enumerate(rows) if row[0] == id), None)
+        if at is None:
+            return update_with(self)
+        self.items = [row for row in rows if row[0] != id]
+        near = self.items[at : at + 1] or self.items[-1:]
+        to = f"{self.id}-{near[0][0]}-close" if near else self.id
+        return update_with(self, self._moved(), extra_ops=[focus(to)])
 
     @action
     def clear(self):
         self.items = []
-        return update_with(self)
+        return update_with(self, self._moved())
+
+    def _moved(self):
+        """One that goes fades out, and the others glide to their new place."""
+        each = f"#{self.id} > li"
+        return scene(f"{self.id}-moved").reduced("skip").leave(each, fade.exit(ms=120)).move(each)
