@@ -61,8 +61,7 @@ class LimitedNote(Component):
                     name="text",
                     id=field,
                     className=(
-                        "min-h-24 w-full rounded-2xl border border-edge bg-surface px-4 py-3 text-sm "
-                        "aria-[invalid=true]:border-danger"
+                        "min-h-24 w-full rounded-2xl border border-edge bg-surface px-4 py-3 text-sm"
                     ),
                     data_channel_on="input delay:300",
                     **bind(self.count),
@@ -79,7 +78,7 @@ class LimitedNote(Component):
                     type="submit",
                     className=(
                         "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
-                        "border-0 bg-accent px-5 text-sm font-medium text-on-accent"
+                        "border-0 bg-accent px-5 text-sm font-medium text-on-accent hover:bg-accent/90"
                     ),
                     **bind(self.save),
                 ),

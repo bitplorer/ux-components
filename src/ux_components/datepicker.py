@@ -93,7 +93,7 @@ class DatePicker(Component):
                         type="button",
                         className=(
                             "min-h-11 cursor-pointer rounded-full border border-line bg-surface px-4 text-sm "
-                            "text-inherit enabled:hover:bg-soft disabled:cursor-default disabled:text-muted"
+                            "text-inherit enabled:hover:bg-soft"
                         ),
                         **(bind(self.choose, day=day.isoformat()) if self._can(day) else {"disabled": True}),
                     )
@@ -121,14 +121,13 @@ class DatePicker(Component):
                 "min-w-0 flex-1 text-center font-serif text-xl font-semibold tracking-tight",
                 (
                     "inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border "
-                    "border-line bg-surface text-inherit hover:bg-soft disabled:cursor-default "
-                    "disabled:opacity-40"
+                    "border-line bg-surface text-inherit hover:bg-soft"
                 ),
                 "py-2 text-center text-xs font-medium text-muted",
                 (
                     "min-h-11 w-full cursor-pointer rounded-xl border-0 bg-transparent text-sm text-inherit "
                     "enabled:hover:bg-soft aria-pressed:bg-accent aria-pressed:font-medium "
-                    "aria-pressed:text-on-accent disabled:cursor-default disabled:text-muted disabled:line-through"
+                    "aria-pressed:text-on-accent disabled:line-through"
                 ),
                 self.available,
             ),

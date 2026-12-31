@@ -29,12 +29,12 @@ class CopyClip(Component):
                 copy_label,
                 type="button",
                 className=(
-                    "min-h-11 shrink-0 cursor-pointer rounded-full border border-line bg-surface px-5 text-sm "
+                    "min-h-11 max-w-full shrink-0 cursor-pointer rounded-full border border-line bg-surface px-5 text-sm "
                     "font-medium text-ink hover:bg-soft"
                 ),
                 data_channel_copy=text,
             ),
             id=self.id,
-            className=class_name or "flex w-fit max-w-full items-center gap-3 text-ink",
+            className=class_name or "flex w-fit max-w-full flex-wrap items-center gap-3 text-ink",
             **(attrs or {}),
         )

@@ -97,7 +97,7 @@ class CheckoutFlow(Component):
                         type="button",
                         className=(
                             "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
-                            "border-0 bg-accent px-5 text-sm font-medium text-on-accent"
+                            "border-0 bg-accent px-5 text-sm font-medium text-on-accent hover:bg-accent/90"
                         ),
                         **bind(self.again),
                     )
@@ -130,8 +130,7 @@ class CheckoutFlow(Component):
                 value=value,
                 autocomplete=known_as,
                 className=(
-                    "min-h-11 w-full rounded-2xl border border-edge bg-surface px-4 text-sm "
-                    "aria-[invalid=true]:border-danger"
+                    "min-h-11 w-full rounded-2xl border border-edge bg-surface px-4 text-sm"
                 ),
             ),
             className="flex flex-col gap-1.5",
@@ -148,7 +147,7 @@ class CheckoutFlow(Component):
                     type="submit",
                     className=(
                         "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
-                        "border-0 bg-accent px-5 text-sm font-medium text-on-accent"
+                        "border-0 bg-accent px-5 text-sm font-medium text-on-accent hover:bg-accent/90"
                     ),
                     **bind(self.save),
                 ),
@@ -193,7 +192,7 @@ class CheckoutFlow(Component):
                 type="button",
                 className=(
                     "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
-                    "border-0 bg-accent px-5 text-sm font-medium text-on-accent"
+                    "border-0 bg-accent px-5 text-sm font-medium text-on-accent hover:bg-accent/90"
                 ),
                 **bind(self.place, key=way, address=self._shown()),
             ),

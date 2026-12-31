@@ -27,7 +27,7 @@ class Cta(Component):
         """
         title_id = f"{self.id}-title"
         return section(
-            h2(title, id=title_id, className="m-0 font-serif text-2xl font-semibold tracking-tight"),
+            h2(title, id=title_id, className="m-0 wrap-anywhere font-serif text-2xl font-semibold tracking-tight"),
             div(body, className="text-sm leading-relaxed text-muted"),
             div(
                 a(
