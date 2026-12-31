@@ -35,6 +35,15 @@ def test_push_dismiss_and_clear():
     assert messages.items == []
 
 
+def test_only_the_new_message_moves():
+    app = App.boot("toast", strict_caps=False)
+    app.add(Toast(start=["Start"]))
+    app.dispatch("toast.push", message="One")
+    plan = str(app.dispatch("toast.push", message="Two")[1:])
+    assert "#toast-1" in plan and "#toast-0" not in plan and "start0" not in plan and "'reduced': 'skip'" in plan
+    assert "#toast-1" not in str(app.dispatch("toast.dismiss", id="0")[1:])
+
+
 def test_an_unknown_kind_of_message_is_refused():
     app = App.boot("toast", strict_caps=False)
     messages = Toast()

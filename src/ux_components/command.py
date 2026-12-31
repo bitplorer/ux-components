@@ -7,6 +7,7 @@ commands, a listbox, and the arrow keys move between them.
 """
 
 from collections.abc import Callable, Mapping, Sequence
+from typing import Any
 
 from ux_components.overlay import overlay
 from ux_compose import (
@@ -44,7 +45,7 @@ class Command(Component):
         submit_label: Content = "Run the first one",
         close_label: Content = "Close",
         empty: Content = "Nothing found",
-        on_run: Callable[[str], str | None] | None = None,
+        on_run: Callable[[str], str | list[Any] | None] | None = None,
         class_name: str = "",
         attrs: Mapping[str, object] | None = None,
     ):
@@ -54,7 +55,9 @@ class Command(Component):
 
         ``on_run(key)`` does the work of a command. It needs no Cap, so every visitor can run each of ``items``: with a
         function, only what it gives this visitor at that moment. It refuses with a ``ValidationError``. A text that
-        it returns is shown as a notice. Enter runs the first hit at once, perhaps before the visitor has seen it, so a
+        it returns is shown as a notice. A command that changes another component returns the update of that one, as its
+        action does: ``lambda key: basket.ask()``. Called like this, the action does not check its Cap, so give a
+        command only for what each visitor of ``items`` may do. Enter runs the first hit at once, perhaps before the visitor has seen it, so a
         command that deletes or pays opens a ``Dialog`` that asks.
         """
         return div(
@@ -193,4 +196,4 @@ class Command(Component):
             return notify("Not set up yet, so nothing was done.")
         said = self.on_run(key)
         self.open = False
-        return notify(said) if said else None
+        return update_with(self, extra_ops=[notify(said)] if isinstance(said, str) and said else said or [])

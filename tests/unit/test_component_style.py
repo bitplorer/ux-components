@@ -177,8 +177,15 @@ TYPED = {
     "slider": {"value": 7},
 }
 
+# It takes the place of another ``on_...``. The test of the component has these cases for it.
+INSTEAD = {"login": "on_signup_email"}
+
 # sign_in() and sign_out() need the request of a visitor, and run after ``on_...``.
 REFUSED = (ValidationError, RuntimeError)
+
+
+def _heard_names(stem):
+    return {name for name in inspect.signature(_class(stem)).parameters if name.startswith("on_")} - {INSTEAD.get(stem)}
 
 
 def _heard(stem, no=()):
@@ -187,6 +194,7 @@ def _heard(stem, no=()):
     With something in *no* they refuse it.
     """
     cls, got = _class(stem), []
+    names = _heard_names(stem)
 
     def on(name):
         def heard(*given):
@@ -196,7 +204,7 @@ def _heard(stem, no=()):
 
         return heard
 
-    component = cls(**{name: on(name) for name in inspect.signature(cls).parameters if name.startswith("on_")})
+    component = cls(**{name: on(name) for name in names})
     app = App.boot("actions", strict_caps=False)
     app.add(component)
     actions = [(name, list(action_signature(getattr(cls, name)).parameters))
@@ -290,7 +298,7 @@ def test_what_the_app_refuses_is_not_kept(stem):
             if len(got) > calls:
                 asked.add(got[-1][0])
                 assert _state(component) == before, (action, given)
-    assert asked == {name for name in inspect.signature(_class(stem)).parameters if name.startswith("on_")}
+    assert asked == _heard_names(stem)
 
 
 @each
