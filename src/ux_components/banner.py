@@ -6,7 +6,7 @@ A11y: a region named by its title. It is not read out by itself: what cannot wai
 
 from collections.abc import Mapping
 
-from ux_compose import Component, Content, MorphState, action, bind, button, div, h2, update_with
+from ux_compose import Component, Content, MorphState, action, bind, button, div, focus, h2, update_with
 
 
 class Banner(Component):
@@ -26,7 +26,7 @@ class Banner(Component):
         ``dismiss_label=""``: it cannot be closed.
         """
         if not self.open:
-            return div(id=self.id, **(attrs or {}))
+            return div(id=self.id, tabindex="-1", className="outline-none", **(attrs or {}))
         title_id = f"{self.id}-title"
         return div(
             div(
@@ -49,9 +49,10 @@ class Banner(Component):
             className=class_name
             or (
                 "flex w-full flex-wrap items-start justify-between gap-4 rounded-3xl border border-info/30 bg-info/10 px-6 py-5 "
-                "text-ink"
+                "text-ink outline-none"
             ),
             role="region",
+            tabindex="-1",  # takes the focus after "Dismiss"
             aria_labelledby=title_id,
             **(attrs or {}),
         )
@@ -59,7 +60,7 @@ class Banner(Component):
     @action
     def dismiss(self):
         self.open = False
-        return update_with(self)
+        return update_with(self, extra_ops=[focus(self.id)])  # the button is gone
 
     @action
     def show(self):

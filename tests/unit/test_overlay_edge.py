@@ -35,8 +35,8 @@ def test_handle_grammar_adds_vertical_on_bottom():
 def test_shipped_slide_distances():
     assert EDGE_SLIDE["right"] == {"x": 28.0}
     assert EDGE_SLIDE["left"] == {"x": -28.0}
-    assert EDGE_SLIDE["bottom"] == {"y": 32.0}
-    assert EDGE_SLIDE["top"] == {"y": -32.0}
+    assert EDGE_SLIDE["bottom"] == {"x": 0.0, "y": 32.0}
+    assert EDGE_SLIDE["top"] == {"x": 0.0, "y": -32.0}
     assert "swipe.vertical" in HANDLE_SWIPE["bottom"]
 
 

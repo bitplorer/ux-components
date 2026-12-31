@@ -8,6 +8,7 @@ a line around it. Tab goes on to the choices, and the arrow keys move between th
 
 from collections.abc import Callable, Collection, Mapping, Sequence
 
+from ux_components.overlay import list_plan
 from ux_compose import (
     Component,
     Content,
@@ -60,7 +61,7 @@ class Combobox(Component):
             label_(label, html_for=trigger_id, id=label_id, className="text-sm font-medium"),
             button(
                 span(placeholder, className="text-muted") if shown is None else span(shown),
-                span("\u25be", className="transition-transform group-aria-expanded:rotate-180", aria_hidden="true"),
+                span("\u25be", className="motion-safe:transition-transform group-aria-expanded:rotate-180", aria_hidden="true"),
                 type="button",
                 id=trigger_id,
                 aria_labelledby=f"{label_id} {trigger_id}",
@@ -94,6 +95,7 @@ class Combobox(Component):
         return button(
             text,
             type="button",
+            id=f"{self.id}-item-{key}",
             role="option",
             aria_selected="true" if key == self.value else "false",
             className=(
@@ -153,10 +155,10 @@ class Combobox(Component):
 
     @action
     def show(self, on: bool = True):
-        if on != self.open:
+        was, self.open = self.open, on
+        if on != was:
             self.query = ""
-        self.open = on
-        return update_with(self, extra_ops=[focus(f"{self.id}-text")] if on else [])
+        return update_with(self, list_plan(f"{self.id}-panel", was, self.open), extra_ops=[focus(f"{self.id}-text")] if on else [])
 
     @action
     def search(self, q: str = ""):
@@ -180,10 +182,7 @@ class Combobox(Component):
     def _choose(self, key: str):
         if key not in {known for known, _ in self.items} or key in self._disabled():
             return update_with(self)
-        if key == self.value:
-            self.open = False
-            return update_with(self)
-        said = self.on_change(key) if self.on_change else None
-        self.open = False
+        said = self.on_change(key) if self.on_change and key != self.value else None
+        was, self.open = self.open, False
         self.value = key
-        return notify(said) if said else None
+        return update_with(self, list_plan(f"{self.id}-panel", was, self.open), extra_ops=[notify(said)] if said else [])

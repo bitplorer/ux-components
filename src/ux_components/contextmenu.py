@@ -7,6 +7,7 @@ also to one that is disabled. Escape, a click outside or another click on the bu
 
 from collections.abc import Callable, Collection, Mapping, Sequence
 
+from ux_components.overlay import list_plan
 from ux_compose import Component, Content, MorphState, action, bind, button, div, notify, update_with
 
 
@@ -38,6 +39,7 @@ class ContextMenu(Component):
             button(
                 shown,
                 type="button",
+                id=f"{self.id}-item-{key}",
                 role="menuitem",
                 className=(
                     "flex min-h-11 w-full cursor-pointer items-center rounded-xl border-0 "
@@ -91,13 +93,13 @@ class ContextMenu(Component):
 
     @action
     def open_menu(self):
-        self.open = True
-        return update_with(self)
+        was, self.open = self.open, True
+        return update_with(self, list_plan(f"{self.id}-menu", was, self.open))
 
     @action
     def close(self):
-        self.open = False
-        return update_with(self)
+        was, self.open = self.open, False
+        return update_with(self, list_plan(f"{self.id}-menu", was, self.open))
 
     @action
     def run(self, key: str = ""):
@@ -106,5 +108,5 @@ class ContextMenu(Component):
         if self.on_run is None:
             return notify("Not set up yet, so nothing was done.")
         said = self.on_run(key)
-        self.open = False
-        return notify(said) if said else None
+        was, self.open = self.open, False
+        return update_with(self, list_plan(f"{self.id}-menu", was, self.open), extra_ops=[notify(said)] if said else [])

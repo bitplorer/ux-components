@@ -7,6 +7,7 @@ Escape closes it.
 
 from collections.abc import Mapping
 
+from ux_components.overlay import list_plan
 from ux_compose import Component, Content, MorphState, action, bind, button, div, span, update_with
 
 
@@ -53,5 +54,5 @@ class Tooltip(Component):
 
     @action
     def show(self, on: bool = True):
-        self.open = on
-        return update_with(self)
+        was, self.open = self.open, on
+        return update_with(self, list_plan(f"{self.id}-tip", was, self.open))

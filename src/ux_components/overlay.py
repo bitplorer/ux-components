@@ -47,9 +47,20 @@ HANDLE_SWIPE = {
 EDGE_SLIDE = {
     "right": {"x": 28.0},
     "left": {"x": -28.0},
-    "bottom": {"y": 32.0},
-    "top": {"y": -32.0},
+    "bottom": {"x": 0.0, "y": 32.0},  # without x, slide.enter() has one of its own
+    "top": {"x": 0.0, "y": -32.0},
 }
+
+
+def rows_plan(each: str, new: str = "") -> Any:
+    """For the rows of a list: one that goes fades out, the others glide to their new place, and ``new`` comes in.
+
+    ``each``: the selector of all rows, and each has the ``id`` of its record. ``new``: the id of the one that the
+    visitor has just added.
+    """
+    plan = scene(f"{each} rows").reduced("skip").leave(each, fade.exit(ms=120)).move(each)
+    quoted = new.replace("\\", "\\\\").replace('"', '\\"')  # a key can have any character
+    return plan.enter(f'[id="{quoted}"]', rise.enter(ms=180)) if new else plan
 
 
 def _edge_for(kind: str, root_id: str) -> str:
@@ -96,12 +107,38 @@ class OverlayEdge:
 
     def close_plan(self) -> Any:
         """The paint takes the panel away, and a copy of it fades out."""
-        return scene(f"{self.root_id}-close").reduced("skip").leave(f"#{self.panel_id}", fade.exit(ms=120))
+        return _fades_out(self.panel_id)
 
     def modal_attrs(self, *, backdrop_closes: bool = True) -> dict[str, Any]:
         """Attrs of the ``<dialog>``. A question that must be answered keeps the backdrop shut."""
         attrs = {"open": True, "id": self.panel_id, "data_channel_modal": self.dismiss_id}
         return {**attrs, "closedby": "any"} if backdrop_closes else attrs
+
+
+def _fades_out(panel_id: str) -> Any:
+    return scene(f"{panel_id}-close").reduced("skip").leave(f"#{panel_id}", fade.exit(ms=120))
+
+
+def list_plan(panel_id: str, was: object, now: object, *, y: float = -8) -> Any:
+    """For a list at its button: it comes from there, and fades out.
+
+    ``was`` and ``now``: whether it is open, before and after the press. ``None`` if that is the same, so a choice in
+    an open list moves nothing. ``y=8`` for a list over its button.
+    """
+    if bool(was) == bool(now):
+        return None
+    if not now:
+        return _fades_out(panel_id)
+    return scene(f"{panel_id}-open").reduced("skip").enter(f"#{panel_id}", rise.enter(y=y, ms=180))
+
+
+def slide_plan(target: str, forward: bool) -> Any:
+    """What stands later comes from the end of the line, what stands earlier from its start."""
+    x = 24 if forward else -24
+    # Only the browser knows which way the page runs, so one of the two finds the target.
+    plan = scene(f"{target} slides").reduced("skip")
+    plan = plan.enter(f"{target}:dir(ltr)", slide.enter(x=x, ms=180))
+    return plan.enter(f"{target}:dir(rtl)", slide.enter(x=-x, ms=180))
 
 
 def overlay(root_id: str, *, kind: Optional[str] = None, edge: Optional[str] = None) -> OverlayEdge:
@@ -111,4 +148,4 @@ def overlay(root_id: str, *, kind: Optional[str] = None, edge: Optional[str] = N
     return OverlayEdge(root_id=root_id, kind=resolved_kind, edge=resolved_edge)
 
 
-__all__ = ["OverlayEdge", "overlay"]
+__all__ = ["OverlayEdge", "list_plan", "overlay", "rows_plan", "slide_plan"]

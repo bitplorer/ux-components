@@ -56,7 +56,7 @@ def test_a_command_opens_another_component_in_the_same_answer():
     assert "<dialog" not in str(app.dispatch("command.run", key="basket"))  # closed, so nothing runs
     app.dispatch("command.show")
     answer = str(app.dispatch("command.run", key="basket"))
-    assert "Your basket" in answer and "command-panel" not in answer and "notify" not in answer
+    assert "Your basket" in answer and 'id="command-panel"' not in answer and "notify" not in answer
 
 
 def test_a_command_signs_out():

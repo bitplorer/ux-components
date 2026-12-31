@@ -9,7 +9,8 @@ A11y: a live region, so a screen reader says the new content. With reduced motio
 from collections.abc import Callable, Mapping, Sequence
 from typing import Literal
 
-from ux_compose import Component, Content, MorphState, action, div, fade, notify, rise, scene, slide, update_with
+from ux_components.overlay import slide_plan
+from ux_compose import Component, Content, MorphState, action, div, fade, notify, rise, scene, update_with
 
 
 class MotionBox(Component):
@@ -55,12 +56,10 @@ class MotionBox(Component):
             return update_with(self)
         said = self.on_change(key) if self.on_change else None
         self.value = key
-        plan, content = scene(f"{self.id}-show").reduced("skip"), f"#{self.id}-content"
+        content = f"#{self.id}-content"
         if self.motion == "slide":
-            x = 24 if keys.index(key) > keys.index(before) else -24
-            # Only the browser knows which way the page runs, so one of the two finds the content.
-            plan = plan.enter(f"{content}:dir(ltr)", slide.enter(x=x, ms=180))
-            plan = plan.enter(f"{content}:dir(rtl)", slide.enter(x=-x, ms=180))
+            plan = slide_plan(content, keys.index(key) > keys.index(before))
         else:
-            plan = plan.enter(content, (fade if self.motion == "fade" else rise).enter(ms=180))
+            recipe = (fade if self.motion == "fade" else rise).enter(ms=180)
+            plan = scene(f"{self.id}-show").reduced("skip").enter(content, recipe)
         return update_with(self, plan, extra_ops=[notify(said)] if said else [])

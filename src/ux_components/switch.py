@@ -18,6 +18,7 @@ from ux_compose import (
     div,
     label as label_,
     notify,
+    scene,
     span,
     update_with,
 )
@@ -57,6 +58,7 @@ class Switch(Component):
             button(
                 span(
                     "",
+                    id=f"{self.id}-knob",
                     className="block h-6 w-6 rounded-full bg-surface shadow group-aria-checked:ms-auto forced-colors:border",
                 ),
                 type="button",
@@ -85,4 +87,5 @@ class Switch(Component):
             return update_with(self)
         said = self.on_change(on) if self.on_change else None
         self.value = on
-        return notify(said) if said else None
+        plan = scene(f"{self.id}-turn").reduced("skip").move(f"#{self.id}-knob")
+        return update_with(self, plan, extra_ops=[notify(said)] if said else [])

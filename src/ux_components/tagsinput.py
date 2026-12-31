@@ -1,11 +1,13 @@
 """A list of names. The visitor adds and removes them.
 
 State, for each visitor: ``items``, and ``draft``, the text in the field. Caps: none.
-A11y: the field has a label. Each remove button says what it removes.
+A11y: the field has a label. Each remove button says what it removes. After a remove the focus is on the one beside it.
 """
 
 from collections.abc import Callable, Mapping
+from urllib.parse import quote
 
+from ux_components.overlay import rows_plan
 from ux_compose import (
     Component,
     Content,
@@ -15,6 +17,7 @@ from ux_compose import (
     bind,
     button,
     div,
+    focus,
     input_,
     label as label_,
     li,
@@ -57,16 +60,18 @@ class TagsInput(Component):
                 button(
                     "×",
                     type="button",
+                    id=self._id("remove", name),
                     className="size-8 cursor-pointer border-0 bg-transparent p-0 text-muted hover:text-ink",
                     aria_label=f"{remove_label} {name}",
                     **bind(self.remove, tag=name),
                 ),
+                id=self._id("item", name),
                 className="inline-flex min-h-8 items-center rounded-full bg-soft ps-3 text-xs font-medium",
             )
             for name in self.items
         ]
         return div(
-            ul(*names, className="m-0 flex list-none flex-wrap gap-2 p-0") if names else p(empty),
+            ul(*names, id=f"{self.id}-list", className="m-0 flex list-none flex-wrap gap-2 p-0") if names else p(empty),
             post_form(
                 label_(label, className="text-sm font-medium", html_for=field),
                 input_(
@@ -95,10 +100,13 @@ class TagsInput(Component):
             **(attrs or {}),
         )
 
-    def _set(self, items: tuple[str, ...]):
+    def _id(self, part: str, name: str) -> str:
+        return f"{self.id}-{part}-{quote(name, safe='')}"  # an id has no spaces
+
+    def _set(self, items: tuple[str, ...]) -> list:
         said = self.on_change(items) if self.on_change else None
         self.items = items
-        return notify(said) if said else None
+        return [notify(said)] if said else []
 
     @action
     def set_field(self, tag: str = ""):
@@ -120,12 +128,16 @@ class TagsInput(Component):
         )
         if refused:
             raise ValidationError("Not added", fields={"tag": refused})
-        shown = self._set((*self.items, name))
+        said = self._set((*self.items, name))
         self.draft = ""
-        return shown
+        return update_with(self, rows_plan(f"#{self.id}-list > li", self._id("item", name)), extra_ops=said)
 
     @action
     def remove(self, tag: str = ""):
         if tag not in self.items:
             return update_with(self)
-        return self._set(tuple(name for name in self.items if name != tag))
+        at = [*self.items].index(tag)
+        said = self._set(tuple(name for name in self.items if name != tag))
+        near = self.items[at : at + 1] or self.items[-1:]  # the button is gone, so the focus goes to the one beside it
+        to = self._id("remove", near[0]) if near else f"{self.id}-tag"
+        return update_with(self, rows_plan(f"#{self.id}-list > li"), extra_ops=[focus(to), *said])

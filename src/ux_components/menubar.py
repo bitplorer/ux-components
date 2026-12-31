@@ -7,6 +7,7 @@ or a click outside closes the menu. For links to pages take Navbar.
 
 from collections.abc import Callable, Mapping, Sequence
 
+from ux_components.overlay import list_plan
 from ux_compose import Component, Content, MorphState, action, bind, button, div, notify, update_with
 
 
@@ -45,6 +46,7 @@ class Menubar(Component):
             button(
                 text,
                 type="button",
+                id=f"{menu_id}-item-{item}",
                 role="menuitem",
                 className=(
                     "flex min-h-11 cursor-pointer items-center rounded-xl border-0 "
@@ -91,11 +93,12 @@ class Menubar(Component):
     @action
     def open_menu(self, key: str = "", on: bool = True):
         """Opens this menu instead of the open one, or closes it."""
+        was = self.open
         if on and key in {menu for menu, _, _ in self.items}:
             self.open = key
         elif key == self.open:
             self.open = ""
-        return update_with(self)
+        return update_with(self, list_plan(f"{self.id}-menu-{was or self.open}", was, self.open))  # not from menu to menu
 
     @action
     def run(self, menu: str = "", item: str = ""):
@@ -106,4 +109,4 @@ class Menubar(Component):
             return notify("Not set up yet, so nothing was done.")
         said = self.on_run(menu, item)
         self.open = ""
-        return notify(said) if said else None
+        return update_with(self, list_plan(f"{self.id}-menu-{menu}", menu, ""), extra_ops=[notify(said)] if said else [])

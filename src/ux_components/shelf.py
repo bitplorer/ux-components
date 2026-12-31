@@ -6,6 +6,7 @@ A11y: a list named ``label``, and two groups of buttons. The one that is on has 
 
 from collections.abc import Callable, Mapping, Sequence
 
+from ux_components.overlay import rows_plan
 from ux_compose import Component, Content, MorphState, action, bind, button, div, li, span, ul, update_with
 
 type Items = Sequence[tuple[str, str, float, Content]]
@@ -52,7 +53,7 @@ class Shelf(Component):
         return div(
             self._group("filter", filter_label, filters, self.value, self.choose),
             self._group("sort", sort_label, orders, self.sort, self.sort_by),
-            ul(*rows, role="list", aria_label=label, className="m-0 flex list-none flex-col gap-2 p-0")
+            ul(*rows, id=f"{self.id}-list", role="list", aria_label=label, className="m-0 flex list-none flex-col gap-2 p-0")
             if rows
             else div(empty, role="status", className="text-sm text-muted"),
             id=self.id,
@@ -92,10 +93,10 @@ class Shelf(Component):
     def choose(self, key: str = ""):
         if key in {known for known, _ in self.filters}:
             self.value = key
-        return update_with(self)
+        return update_with(self, rows_plan(f"#{self.id}-list > li"))
 
     @action
     def sort_by(self, key: str = "name"):
         if key in ("name", "price"):
             self.sort = key
-        return update_with(self)
+        return update_with(self, rows_plan(f"#{self.id}-list > li"))

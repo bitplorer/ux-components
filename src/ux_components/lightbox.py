@@ -55,6 +55,9 @@ class Lightbox(Component):
     def _items(self) -> Items:
         return self.items() if callable(self.items) else self.items
 
+    def _chrome(self):
+        return overlay(self.id, kind="dialog")
+
     def _step(self, sign: str, name: str, label: str, swipe: str, key: str):
         return button(
             span(sign, aria_hidden="true"),
@@ -70,7 +73,7 @@ class Lightbox(Component):
         )
 
     def _panel(self, items: Items, at: int):
-        edge = overlay(self.id, kind="dialog")
+        edge = self._chrome()
         title_id = f"{self.id}-title"
         _, address, name = items[at]
         steps = [
@@ -115,11 +118,13 @@ class Lightbox(Component):
 
     @action
     def show(self, key: str = ""):
-        if key in {known for known, _, _ in self._items()}:
-            self.value = key
-        return update_with(self)
+        if key not in {known for known, _, _ in self._items()}:
+            return update_with(self)
+        plan = None if self.value else self._chrome().open_plan()  # not from picture to picture
+        self.value = key
+        return update_with(self, plan)
 
     @action
     def close(self):
         self.value = ""
-        return update_with(self)
+        return update_with(self, self._chrome().close_plan())

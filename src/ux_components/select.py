@@ -8,6 +8,7 @@ Escape and a click outside close it. The arrow keys go from choice to choice.
 from collections.abc import Callable, Collection, Mapping, Sequence
 from itertools import groupby
 
+from ux_components.overlay import list_plan
 from ux_compose import (
     Component,
     Content,
@@ -55,7 +56,7 @@ class Select(Component):
             label_(label, html_for=trigger_id, id=label_id, className="text-sm font-medium"),
             button(
                 span(placeholder, className="text-muted") if shown is None else span(shown),
-                span("▾", className="transition-transform group-aria-expanded:rotate-180", aria_hidden="true"),
+                span("▾", className="motion-safe:transition-transform group-aria-expanded:rotate-180", aria_hidden="true"),
                 type="button",
                 id=trigger_id,
                 aria_labelledby=f"{label_id} {trigger_id}",
@@ -83,6 +84,7 @@ class Select(Component):
             span(shown),
             span("✓" if on else "", aria_hidden="true"),
             type="button",
+            id=f"{self.id}-item-{key}",
             role="option",
             aria_selected="true" if on else "false",
             className=(
@@ -130,17 +132,14 @@ class Select(Component):
 
     @action
     def show(self, on: bool = True):
-        self.open = on
-        return update_with(self)
+        was, self.open = self.open, on
+        return update_with(self, list_plan(f"{self.id}-list", was, self.open))
 
     @action
     def choose(self, key: str = ""):
         if key not in {item[0] for item in self.items} or key in self._disabled():
             return update_with(self)
-        if key == self.value:
-            self.open = False
-            return update_with(self)
-        said = self.on_change(key) if self.on_change else None
-        self.open = False
+        said = self.on_change(key) if self.on_change and key != self.value else None
+        was, self.open = self.open, False
         self.value = key
-        return notify(said) if said else None
+        return update_with(self, list_plan(f"{self.id}-list", was, self.open), extra_ops=[notify(said)] if said else [])
