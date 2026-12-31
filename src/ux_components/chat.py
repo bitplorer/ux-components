@@ -53,7 +53,7 @@ class Chat(Component):
             ul(
                 *(
                     li(
-                        span(who, className="mr-2 font-medium"),
+                        span(who, className="me-2 font-medium"),
                         span(text),
                         className="rounded-xl bg-soft px-3 py-2 text-sm",
                     )

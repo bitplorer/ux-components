@@ -64,12 +64,12 @@ class PasswordField(Component):
                         aria_controls=field,
                         data_channel_reveal=field,
                         className=(
-                            "absolute top-1.5 right-1 h-9 min-h-0 cursor-pointer rounded-xl border-0 bg-transparent "
+                            "absolute top-1.5 end-1 h-9 min-h-0 cursor-pointer rounded-xl border-0 bg-transparent "
                             "px-3 text-xs font-medium text-muted hover:text-ink "
                             "aria-pressed:text-ink aria-pressed:underline"
                         ),
                     ),
-                    className="relative [&>input]:pr-16",
+                    className="relative [&>input]:pe-16",
                 ),
                 button(
                     submit_label,

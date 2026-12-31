@@ -63,7 +63,7 @@ class Resizable(Component):
             ),
             div(
                 div(start, className="min-w-0 bg-soft p-4 text-sm"),
-                div(end, className="min-w-0 border-0 border-l border-solid border-line bg-surface p-4 text-sm"),
+                div(end, className="min-w-0 border-0 border-s border-solid border-line bg-surface p-4 text-sm"),
                 className=(
                     "grid min-h-36 overflow-hidden rounded-2xl border border-line "
                     f"{widths.get(chosen, 'grid-cols-[1fr_1fr]')}"

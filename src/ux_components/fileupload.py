@@ -121,7 +121,7 @@ class FileUpload(Component):
                 id=field,
                 className=(
                     "w-full cursor-pointer rounded-2xl border border-dashed border-edge bg-surface px-4 py-8 "
-                    "text-sm hover:bg-soft file:mr-3 file:rounded-full file:border-0 file:bg-soft "
+                    "text-sm hover:bg-soft file:me-3 file:rounded-full file:border-0 file:bg-soft "
                     "file:px-4 file:py-2 file:text-sm"
                 ),
                 required=True,

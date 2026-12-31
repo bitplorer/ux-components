@@ -68,6 +68,8 @@ variable of `render`, such as `wide_button`.
 each name has its dark color. A field has `border-edge`, all else `border-line`. On `bg-accent` stands `text-on-accent`. In a row with `bg-soft` a button
 without a color of its own gets `hover:bg-line`. A part that is dark in both, as Hero, has `scheme-dark`. `tests/unit/test_theme_css.py` checks it.
 
+**Sides** are `start` and `end`, for pages from right to left: `text-start`, `ms-2`, `ps-4`, `end-0`, not `text-left` or `right-0`.
+
 **States** that look the same in each component stand in `theme.css` too: disabled, pressed, waiting for the answer, a wrong value, and what is
 chosen in forced colors. A component only sets the attribute, such as `aria_disabled="true"`, and has no `disabled:` class of its own. The ring of
 the focus is that of the browser.

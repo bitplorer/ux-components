@@ -57,7 +57,7 @@ class Switch(Component):
             button(
                 span(
                     "",
-                    className="block h-6 w-6 rounded-full bg-surface shadow group-aria-checked:ml-auto forced-colors:border",
+                    className="block h-6 w-6 rounded-full bg-surface shadow group-aria-checked:ms-auto forced-colors:border",
                 ),
                 type="button",
                 id=button_id,

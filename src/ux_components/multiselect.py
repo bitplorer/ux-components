@@ -74,7 +74,7 @@ class MultiSelect(Component):
                 aria_controls=f"{self.id}-list" if self.open else None,
                 className=(
                     "group flex min-h-11 w-full cursor-pointer items-center justify-between gap-4 rounded-2xl border "
-                    "border-edge bg-surface px-4 text-left text-sm text-inherit aria-expanded:border-accent"
+                    "border-edge bg-surface px-4 text-start text-sm text-inherit aria-expanded:border-accent"
                 ),
                 **bind(self.show, on=not self.open),
             ),
@@ -83,7 +83,7 @@ class MultiSelect(Component):
                 id=f"{self.id}-list",
                 data_channel_popover=trigger_id,
                 className=(
-                    "absolute left-0 right-0 top-[calc(100%+0.35rem)] z-30 flex max-h-72 flex-col overflow-auto "
+                    "absolute start-0 end-0 top-[calc(100%+0.35rem)] z-30 flex max-h-72 flex-col overflow-auto "
                     "rounded-2xl border border-line bg-surface p-1.5 shadow-lg"
                 ),
             )
@@ -108,7 +108,7 @@ class MultiSelect(Component):
             aria_selected="true" if on else "false",
             className=(
                 "flex min-h-11 w-full cursor-pointer items-center justify-between rounded-xl border-0 bg-transparent "
-                "px-3.5 text-left text-sm hover:bg-soft aria-selected:bg-soft aria-selected:font-medium"
+                "px-3.5 text-start text-sm hover:bg-soft aria-selected:bg-soft aria-selected:font-medium"
             ),
             aria_disabled="true" if disabled else None,
             **({} if disabled else bind(self.choose, key=key, on=not on)),
@@ -122,7 +122,7 @@ class MultiSelect(Component):
                 id=f"{self.id}-all",  # for the focus, as in _choice
                 className=(
                     "flex min-h-11 w-full cursor-pointer items-center rounded-xl border-0 bg-transparent px-3.5 "
-                    "text-left text-xs font-medium uppercase tracking-widest text-muted hover:bg-soft"
+                    "text-start text-xs font-medium uppercase tracking-widest text-muted hover:bg-soft"
                 ),
                 **bind(self.choose_all, on=not every),
             )
