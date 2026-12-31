@@ -48,8 +48,7 @@ uxcompose add --list
 
 Your app then needs ux-compose only, so `requirements.txt` does not name ux-components.
 
-To see them all, clone this repository and run
-`uxcompose serve dev apps.atelier_studio.server:app`.
+To see them all, in light and dark, clone this repository and run `uxcompose serve dev` in `apps/gallery`.
 
 ## Colors, light and dark
 

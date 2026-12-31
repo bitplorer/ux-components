@@ -5,6 +5,7 @@ on:
   pull_request:
     paths:
       - src/ux_components/**
+      - apps/gallery/**
       - ci/look.py
       - .github/workflows/look.yml
 
