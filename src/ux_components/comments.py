@@ -80,8 +80,7 @@ class Comments(Component):
                     maxlength=maximum,
                     data_ux_keep_value="1",  # a text that was not sent yet, when another button is pressed
                     className=(
-                        "min-h-24 w-full rounded-2xl border border-edge bg-surface px-4 py-3 text-sm "
-                        "aria-[invalid=true]:border-danger"
+                        "min-h-24 w-full rounded-2xl border border-edge bg-surface px-4 py-3 text-sm"
                     ),
                 ),
                 button(
@@ -89,7 +88,7 @@ class Comments(Component):
                     type="submit",
                     className=(
                         "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
-                        "border-0 bg-accent px-5 text-sm font-medium text-on-accent"
+                        "border-0 bg-accent px-5 text-sm font-medium text-on-accent hover:bg-accent/90"
                     ),
                     **bind(self.send, to="" if answered is None else self.to),
                 ),

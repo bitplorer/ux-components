@@ -68,7 +68,7 @@ class Otp(Component):
                 type="button",
                 className=(
                     "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
-                    "border-0 bg-accent px-5 text-sm font-medium text-on-accent"
+                    "border-0 bg-accent px-5 text-sm font-medium text-on-accent hover:bg-accent/90"
                 ),
                 **bind(self.reset),
             ),
@@ -88,7 +88,7 @@ class Otp(Component):
                     autocomplete="one-time-code",
                     className=(
                         "min-h-14 w-full rounded-2xl border border-edge bg-surface px-4 text-center font-mono "
-                        "text-2xl tracking-[0.4em] aria-[invalid=true]:border-danger"
+                        "text-2xl tracking-[0.4em]"
                     ),
                 ),
                 button(
@@ -96,7 +96,7 @@ class Otp(Component):
                     type="submit",
                     className=(
                         "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
-                        "border-0 bg-accent px-5 text-sm font-medium text-on-accent"
+                        "border-0 bg-accent px-5 text-sm font-medium text-on-accent hover:bg-accent/90"
                     ),
                     **bind(self.verify),
                 ),

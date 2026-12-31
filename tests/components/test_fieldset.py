@@ -4,7 +4,7 @@ from ux_compose import App
 
 
 def test_inputs():
-    check_inputs(Fieldset, items=lambda x: {"items": [("one", x)]}, value=lambda x: {"value": "two"})
+    check_inputs(Fieldset, items=lambda x: {"items": [("one", x)]}, value=lambda x: {"value": "two"}, disabled=lambda x: {"disabled": ("two",)})
     assert ' checked=' not in page_of(Fieldset, value="")
 
 

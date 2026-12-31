@@ -61,6 +61,14 @@ def test_a_hint_belongs_to_its_field(given):
     assert "aria-describedby" not in page_of(FormLayout, fields=[Field("a", "A", **given)])
 
 
+@pytest.mark.parametrize("given", [{}, {"type": "textarea"}, {"type": "checkbox"}, {"type": "password"}, {"choices": [("b", "B")]}])
+def test_a_field_is_required_or_disabled(given):
+    page = page_of(FormLayout, fields=[Field("a", "A", required=True, **given), Field("b", "B", disabled=True, **given)])
+    one, two = re.findall(r'<(?:input|select|textarea)[^>]*name="[ab]"[^>]*>', page)
+    assert " required" in one and " disabled" not in one and " disabled" in two and " required" not in two
+    assert page.count('<span aria-hidden="true"> *</span>') == 1
+
+
 def test_a_field_with_choices_shows_the_one_that_is_given():
     page = page_of(FormLayout, fields=[Field("a", "A", choices=[("1", "One"), ("2", "Two")])], values={"a": 2})
     assert re.findall(r"<option[^>]*selected[^>]*>([^<]*)", page) == ["Two"]

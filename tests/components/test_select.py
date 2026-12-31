@@ -8,9 +8,9 @@ def _open(app, component):
 
 
 def test_inputs():
-    value = {"value": lambda x: {"value": "two"}}
-    check_inputs(Select, _open, items=lambda x: {"items": [("one", x)]}, **value)
-    check_inputs(Select, _open, items=lambda x: {"items": [("one", "One", x)]}, **value)
+    given = {"value": lambda x: {"value": "two"}, "disabled": lambda x: {"disabled": ("one",)}}
+    check_inputs(Select, _open, items=lambda x: {"items": [("one", x)]}, **given)
+    check_inputs(Select, _open, items=lambda x: {"items": [("one", "One", x)]}, **given)
     page = page_of(Select, _open)
     assert 'for="select-trigger"' in page and 'id="select-trigger"' in page
     assert 'role="listbox"' in page and page.count('role="option"') == 3

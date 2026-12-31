@@ -135,7 +135,7 @@ class FileUpload(Component):
                 type="submit",
                 className=(
                     "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border-0 "
-                    "bg-accent px-5 text-sm font-medium text-on-accent"
+                    "bg-accent px-5 text-sm font-medium text-on-accent hover:bg-accent/90"
                 ),
                 disabled=not self.to,
             ),

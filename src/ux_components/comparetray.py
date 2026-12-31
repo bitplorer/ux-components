@@ -53,13 +53,13 @@ class CompareTray(Component):
                     id=f"{self.id}-clear",
                     aria_disabled=None if chosen else "true",
                     className=(
-                        "inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center rounded-full "
+                        "inline-flex min-h-11 max-w-full shrink-0 cursor-pointer items-center justify-center rounded-full "
                         "border border-line bg-surface px-4 text-sm font-medium text-ink hover:bg-soft "
                         "aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-on-accent"
                     ),
                     **(bind(self.clear) if chosen else {}),
                 ),
-                className="flex min-h-11 items-center justify-between gap-3",
+                className="flex min-h-11 flex-wrap items-center justify-between gap-3",
             ),
             self._tray(items, chosen) if chosen else empty,
             id=self.id,
@@ -78,7 +78,7 @@ class CompareTray(Component):
     def _row(self, key: str, name: str, on: bool, full: bool):
         item_id, button_id = f"{self.id}-item-{key}", f"{self.id}-add-{key}"
         return li(
-            span(name, id=item_id),
+            span(name, id=item_id, className="min-w-0 flex-1 basis-32"),
             button(
                 self.add_label,
                 type="button",
@@ -87,13 +87,13 @@ class CompareTray(Component):
                 aria_pressed="true" if on else "false",
                 aria_disabled="true" if full and not on else None,
                 className=(
-                    "inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center rounded-full border "
+                    "inline-flex min-h-11 max-w-full shrink-0 cursor-pointer items-center justify-center rounded-full border "
                     "border-line bg-surface px-4 text-sm font-medium text-ink hover:bg-soft "
                     "aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-on-accent"
                 ),
                 **({} if full and not on else bind(self.choose, key=key, on=not on)),
             ),
-            className="flex min-w-0 items-center justify-between gap-3 rounded-2xl bg-soft px-4 py-2 text-sm",
+            className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-2xl bg-soft px-4 py-2 text-sm",
         )
 
     def _tray(self, items: Items, chosen: tuple[str, ...]):

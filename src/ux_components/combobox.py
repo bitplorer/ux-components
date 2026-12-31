@@ -6,7 +6,7 @@ outside close it. The field gets the focus. Enter in it takes the first choice i
 a line around it. Tab goes on to the choices, and the arrow keys move between them.
 """
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 
 from ux_compose import (
     Component,
@@ -35,6 +35,7 @@ class Combobox(Component):
     def render(
         self,
         items: Sequence[tuple[str, str]] = (("one", "One"), ("two", "Two"), ("three", "Three")),
+        disabled: Collection[str] | Callable[[], Collection[str]] = (),
         label: Content = "Choose one",
         placeholder: Content = "Nothing chosen",
         filter_label: str = "Filter",
@@ -48,6 +49,8 @@ class Combobox(Component):
         shows ``placeholder``. ``submit_label``: the button that a browser without the script shows. It does
         the same as Enter.
 
+        ``disabled``: keys that cannot be chosen now, and that Enter passes over. A function gives them for the visitor
+        who asks, at each paint and each choice.
         ``on_change(key)`` runs before the choice is kept. It needs no Cap, and refuses with a ``ValidationError``.
         A text that it returns is shown as a notice.
         """
@@ -80,7 +83,14 @@ class Combobox(Component):
         found = [item for item in self.items if text in item[1].casefold()]
         return sorted(found, key=lambda item: item[1].casefold() != text)  # "One" before "Everyone"
 
-    def _choice(self, first: bool, key: str, text: str):
+    def _disabled(self) -> Collection[str]:
+        return self.disabled() if callable(self.disabled) else self.disabled
+
+    def _first(self, found: list[tuple[str, str]], disabled: Collection[str]) -> str | None:
+        """What Enter takes: nothing without a text."""
+        return next((key for key, _ in found if key not in disabled), None) if self.query.strip() else None
+
+    def _choice(self, first: bool, disabled: bool, key: str, text: str):
         return button(
             text,
             type="button",
@@ -91,12 +101,14 @@ class Combobox(Component):
                 "text-left text-sm hover:bg-soft aria-selected:bg-soft aria-selected:font-medium "
                 f"{'ring-1 ring-inset ring-ink' if first else ''}"
             ),
-            **bind(self.choose, key=key),
+            aria_disabled="true" if disabled else None,
+            **({} if disabled else bind(self.choose, key=key)),
         )
 
     def _panel(self):
-        typed = bool(self.query.strip())
-        found = [self._choice(typed and not at, *item) for at, item in enumerate(self._found())]
+        items, disabled = self._found(), self._disabled()
+        first = self._first(items, disabled)
+        found = [self._choice(key == first, key in disabled, key, text) for key, text in items]
         return div(
             post_form(
                 input_(
@@ -109,8 +121,7 @@ class Combobox(Component):
                     autocomplete="off",
                     aria_label=self.filter_label,
                     className=(
-                        "min-h-11 w-full rounded-2xl border border-edge bg-surface px-4 text-sm "
-                        "aria-[invalid=true]:border-danger"
+                        "min-h-11 w-full rounded-2xl border border-edge bg-surface px-4 text-sm"
                     ),
                     data_channel_on="input delay:300",
                     **bind(self.search),
@@ -159,15 +170,15 @@ class Combobox(Component):
         if not self.open:
             return update_with(self)
         self.query = q
-        found = self._found()
-        return self._choose(found[0][0]) if found and self.query.strip() else update_with(self)
+        first = self._first(self._found(), self._disabled())
+        return update_with(self) if first is None else self._choose(first)
 
     @action
     def choose(self, key: str = ""):
         return self._choose(key)
 
     def _choose(self, key: str):
-        if key not in {known for known, _ in self.items}:
+        if key not in {known for known, _ in self.items} or key in self._disabled():
             return update_with(self)
         if key == self.value:
             self.open = False
