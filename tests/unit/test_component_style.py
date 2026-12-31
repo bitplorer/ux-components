@@ -180,6 +180,9 @@ TYPED = {
 # It takes the place of another ``on_...``, or gets files, which no button of the page carries. The test of the component has these cases for it.
 INSTEAD = {"login": "on_signup_email", "fileupload": "on_upload"}
 
+# Without it only who is signed in may do anything, and nobody is here.
+ALLOWED = {"fileupload": {"can_change": lambda: True}}
+
 # sign_in() and sign_out() need the request of a visitor, and run after ``on_...``.
 REFUSED = (ValidationError, RuntimeError)
 
@@ -204,7 +207,7 @@ def _heard(stem, no=()):
 
         return heard
 
-    component = cls(**{name: on(name) for name in names})
+    component = cls(**{name: on(name) for name in names}, **ALLOWED.get(stem, {}))
     app = App.boot("actions", strict_caps=False)
     app.add(component)
     actions = [(name, list(action_signature(getattr(cls, name)).parameters))

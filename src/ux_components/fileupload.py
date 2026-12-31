@@ -47,7 +47,7 @@ class FileUpload(Component):
         max_files: int = 5,
         max_items: int | None = None,
         full: Content = "No more files can be added",
-        closed: Content = "Sign in to add files",
+        closed: Content = "Sign in to change the files",
         submit_label: Content = "Upload",
         progress_label: str = "Upload",
         cancel_label: Content = "Cancel",
@@ -55,7 +55,7 @@ class FileUpload(Component):
         remove_all_label: Content = "Remove all",
         count_label: str = "Files",
         empty: Content = "Nothing here yet",
-        can_upload: Callable[[], bool] | None = None,
+        can_change: Callable[[], bool] | None = None,
         on_upload: Callable[[list[UploadFile]], str | None] | None = None,
         on_remove: Callable[[str], str | None] | None = None,
         on_remove_all: Callable[[tuple[str, ...]], str | None] | None = None,
@@ -66,15 +66,16 @@ class FileUpload(Component):
         for each file, ``max_files`` for one upload. The browser checks these before it sends, and the server again.
         They are made once, when the component is added to the app. Say them in ``hint``.
 
-        ``can_upload()``: may this visitor send files? Only ``True`` counts. Without it, who is signed in may. Everybody
-        else reads ``closed`` and has no field, and the server refuses their files before it reads them. For everybody
-        write ``can_upload=lambda: True``, and limit in the app how much one visitor can send.
+        ``can_change()``: may this visitor add and remove files? Only ``True`` counts. Without it, who is signed in may.
+        Everybody else reads ``closed`` and has no field and no button, and the server refuses their files before it reads
+        them. For everybody write ``can_change=lambda: True``, and limit in the app how much one visitor can send. No
+        Cap is needed. It does not get the file: that somebody removes only their own is checked in ``on_remove``.
 
         ``on_upload(files)`` keeps a copy, under a name of its own and never ``file.filename``: the files are gone after
-        it. The ending is only what the visitor says, so it checks what is in a
-        file. It refuses with ``ValidationError("...", fields={"files": "..."})``, and then no file may be kept. A text
-        that it returns is shown as a notice. Without the script of Channel there is no bar, and all files of one upload
-        have to fit ``max_request_bytes``.
+        it. The ending is only what the visitor says, so it checks what is in a file. It refuses with
+        ``ValidationError("...", fields={"files": "..."})``, and then no file may be kept. A text that it returns is shown
+        as a notice. Without the script of Channel there is no bar, and all files of one upload have to fit
+        ``max_request_bytes``.
 
         ``items``: (key, name of the file), or a function that gives them at each paint, for this visitor. A third text
         is the address of the file: its name is a link then, and the route there checks who may read it. A file of a
@@ -83,12 +84,12 @@ class FileUpload(Component):
         ``max_items``: with so many files the page shows ``full`` and not the field, and an upload with more is refused.
         Two uploads at the same moment can both fit: if it has to hold, ``on_upload`` counts too.
 
-        ``on_remove(key)`` gets only a key that is in ``items`` now. It needs no Cap, and refuses with a
-        ``ValidationError``. A text that it returns is shown as a notice. ``on_remove_all(keys)`` is the same for all
-        files that the visitor saw at the press. Only with it there is a button for that. If a file came or went since
-        then, nothing is removed.
+        ``on_remove(key)`` gets only a key that is in ``items`` now. It refuses with a ``ValidationError``. A text
+        that it returns is shown as a notice. ``on_remove_all(keys)`` is the same for all files that the visitor saw at the
+        press. Only with it there is a button for that. If a file came or went since then, nothing is removed.
         """
         quiet = "min-h-11 cursor-pointer rounded-full border-0 bg-transparent px-3 text-sm hover:bg-soft"
+        may = self._may_change()
         files = [
             li(
                 a(name, href=to[0], className="underline underline-offset-4 wrap-anywhere")
@@ -101,7 +102,9 @@ class FileUpload(Component):
                     className="min-h-11 cursor-pointer rounded-full border-0 bg-transparent px-3 text-sm hover:bg-line",
                     aria_label=f"{remove_label} {name}",
                     **bind(self.remove, key=key),
-                ),
+                )
+                if may
+                else "",
                 id=f"{self.id}-item-{key}",
                 className="flex min-h-11 items-center justify-between gap-3 rounded-xl bg-soft px-3 text-sm",
             )
@@ -110,7 +113,7 @@ class FileUpload(Component):
         left = None if max_items is None else max_items - len(files)
         return div(
             p(closed, className="m-0")
-            if not self._may_upload()
+            if not may
             else p(full, id=f"{self.id}-full", tabindex="-1", className="m-0")  # takes the focus from the button that was here
             if left is not None and left < 1
             else self._form(quiet, several=max_files > 1 and left != 1),
@@ -122,7 +125,7 @@ class FileUpload(Component):
                     className=quiet,
                     **bind(self.remove_all, shown=self._shown()),
                 )
-                if files and on_remove_all
+                if files and on_remove_all and may
                 else "",
                 className="flex items-center justify-between gap-3",
             ),
@@ -132,8 +135,8 @@ class FileUpload(Component):
             **(attrs or {}),
         )
 
-    def _may_upload(self) -> bool:
-        return current_user() is not None if self.can_upload is None else self.can_upload() is True
+    def _may_change(self) -> bool:
+        return current_user() is not None if self.can_change is None else self.can_change() is True
 
     def _files(self):
         return self.items() if callable(self.items) else self.items
@@ -191,8 +194,8 @@ class FileUpload(Component):
     )
     def upload(self, files: list[UploadFile]):
         """Each press counts."""
-        if not self._may_upload():
-            raise ValidationError("You cannot add files here.")
+        if not self._may_change():
+            raise ValidationError("You cannot change the files here.")
         if not files:
             raise ValidationError("Not sent", fields={"files": "Choose a file."})
         if self.on_upload is None:
@@ -208,6 +211,8 @@ class FileUpload(Component):
     @action
     def remove(self, key: str = ""):
         """The app keeps it."""
+        if not self._may_change():
+            raise ValidationError("You cannot change the files here.")
         keys = [known for known, *_ in self._files()]
         if key not in keys:
             return update_with(self)
@@ -222,6 +227,8 @@ class FileUpload(Component):
     @action
     def remove_all(self, shown: str = ""):
         """The app keeps it."""
+        if not self._may_change():
+            raise ValidationError("You cannot change the files here.")
         keys = tuple(key for key, *_ in self._files())
         if self.on_remove_all is None or not keys:
             return update_with(self)

@@ -31,7 +31,7 @@ def _component(name: str) -> Component:
 
 
 NAMES = sorted(path.stem for path in Path(ux_components.__file__).parent.glob("*.py") if path.stem not in NO_COMPONENT | OLD)
-SHOWN = {name: _component(name) for name in NAMES} | {"fileupload": FileUpload(can_upload=lambda: True)}  # nobody signs in here
+SHOWN = {name: _component(name) for name in NAMES} | {"fileupload": FileUpload(can_change=lambda: True)}  # nobody signs in here
 
 theme = ThemeSwitch(id="theme")
 find = Command(
