@@ -110,11 +110,10 @@ PATTERNS: list[dict[str, Any]] = [
         "Foundation",
         "Morph vs Ref",
         "What dirties a unit",
-        "RefState memory is silent. Without mark_dirty the view will not change.",
+        "A RefState changes silently. What the page shows belongs in a MorphState.",
         ("Ops-as-data",),
-        "Three verbs: change shown (MorphState), bump silent without mark_dirty, bump "
-        "silent and mark_dirty. This is the most common authoring bug — lists and "
-        "counters must mark_dirty when their payload lives in RefState.",
+        "One button changes a MorphState, and the view follows. The other changes a RefState, and "
+        "nothing on the page changes until something else paints the component.",
         Planes,
         file="examples/foundation.py",
     ),
