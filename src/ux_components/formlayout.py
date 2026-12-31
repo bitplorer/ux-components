@@ -41,10 +41,10 @@ class Field(NamedTuple):
 
     ``hint``: a text below the field, which a screen reader reads with it.
 
-    ``required``: a star at the label, and the browser does not send the form without a value.
-    ``disabled``: the visitor cannot change it, and the browser does not send it.
-    A request can leave out the first and have the second. FormLayout sees neither: your form class says
-    ``StringValidator(required=True)``, and your action uses no value for a field that it shows as disabled.
+    ``required``: a star at the label, and a screen reader says it. Your form class refuses an empty value, with
+    ``StringValidator(required=True)``: with the script the form is sent without one.
+    ``disabled``: the visitor cannot change it, and the browser does not send it. A request can still have it, so your
+    action uses no value for a field that it shows as disabled.
     """
 
     name: str
