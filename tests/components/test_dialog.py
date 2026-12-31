@@ -62,6 +62,6 @@ def test_it_moves_when_it_opens_and_closes_and_not_when_it_is_open_already():
     app.add(Dialog(on_confirm=lambda id: None))
     assert "dialog-open" in str(app.dispatch("dialog.ask", id="7")[1:])
     assert app.dispatch("dialog.ask", id="8")[1:] == []
-    assert "dialog-close" in str(app.dispatch("dialog.cancel")[1:])
+    assert "dialog-panel-close" in str(app.dispatch("dialog.cancel")[1:])
     app.dispatch("dialog.ask", id="7")
-    assert "dialog-close" in str(app.dispatch("dialog.confirm", id="7")[1:])
+    assert "dialog-panel-close" in str(app.dispatch("dialog.confirm", id="7")[1:])
