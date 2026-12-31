@@ -23,17 +23,17 @@ from ux_compose.wire.caps import register_live_channel
 
 _EMAIL = "you@atelier.test"
 _PASSWORD = "password12"
+_SEEN: list[str] = []
 
 
 class Gate(Login):
     id = "login"
 
     def __init__(self):
-        self.seen = []
         super().__init__(on_login=self._check, on_signup=lambda name, email, password: None)
 
     def _check(self, email, password):
-        self.seen.append(password)
+        _SEEN.append(password)
         return email
 
 
@@ -85,7 +85,7 @@ def login_origin(request):
     else:
         raise RuntimeError("login server did not start")
     try:
-        yield {"origin": f"http://127.0.0.1:{port}/", "seen": inst.seen}
+        yield {"origin": f"http://127.0.0.1:{port}/", "seen": _SEEN}
     finally:
         server.should_exit = True
         thread.join(timeout=5)
