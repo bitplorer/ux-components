@@ -56,7 +56,7 @@ def month_table(
 ):
     """``first``: the first day of the month. ``show_month(month="2026-08")`` and ``choose(day="2026-08-26")`` are actions.
 
-    ``available(day)``: whether the button of this day can be pressed. ``choose`` has to ask it again.
+    ``available(day)``: ``True`` if the button of this day can be pressed. ``choose`` has to ask it again.
     """
 
     def arrow(sign: str, name: str, label: str, months_away: int):
@@ -75,7 +75,7 @@ def month_table(
         if not number:
             return td()
         day = first.replace(day=number)
-        can = available is None or available(day)
+        can = available is None or available(day) is True
         return td(
             button(
                 str(number),
