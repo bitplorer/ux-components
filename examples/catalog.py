@@ -685,12 +685,12 @@ PATTERNS: list[dict[str, Any]] = [
     _p(
         "motion-box",
         "Motion",
-        "Morph-then-Play",
-        "XOR-safe hop",
-        "Plan has no html=. Patch is live render().",
-        ("XOR", "Morph-then-Play"),
-        "update_with(self, scene(...).enter(#id, rise.enter())). Morph lands at L1; "
-        "attach Motion for the Plan. Zero rewrite at L3.",
+        "MotionBox",
+        "One content of several",
+        "Any button of the page changes what the box shows.",
+        ("Morph-then-Play",),
+        "The new content is painted first and moves then: update_with(self, scene(...).enter(...)). "
+        "Without Motion it is painted all the same.",
         MotionBox,
         file="examples/motion_xor.py",
     ),

@@ -18,6 +18,8 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Any, Optional
 
+from ux_compose import fade, rise, scene, slide
+
 
 KIND_EDGE = {
     "modal": "center",
@@ -59,9 +61,7 @@ def _edge_for(kind: str, root_id: str) -> str:
 class OverlayEdge:
     """Stable overlay ids + dismiss grammar. Not a widget.
 
-    ``open_plan()`` is selectors-only (no ``html=``). Close stays morph-only:
-    after apply the panel is gone, so an exit recipe in the same Result has
-    nothing to play.
+    ``open_plan()`` and ``close_plan()`` are selectors-only (no ``html=``).
     """
 
     root_id: str
@@ -88,32 +88,15 @@ class OverlayEdge:
         """Handle grammar. Bottom sheets add vertical so row clicks survive."""
         return HANDLE_SWIPE.get(self.edge, self.swipe_on_dismiss())
 
-    def open_plan(self, *, enter_ms: int = 180) -> Any:
-        """Motion enter plan, or None when ux-motion is absent."""
-        try:
-            from ux_motion import scene, rise, slide  # type: ignore
-        except Exception:
-            return None
-        if scene is None:
-            return None
-        try:
-            plan = scene(f"{self.root_id}-open")
-            if self.edge == "center" and rise is not None:
-                return plan.enter(f"#{self.panel_id}", rise.enter(ms=enter_ms))
-            if slide is not None:
-                delta = EDGE_SLIDE.get(self.edge) or {}
-                x = float(delta.get("x", 0.0))
-                y = float(delta.get("y", 0.0))
-                if y:
-                    return plan.enter(
-                        f"#{self.panel_id}", slide.enter(x=x, y=y, ms=enter_ms)
-                    )
-                return plan.enter(f"#{self.panel_id}", slide.enter(x=x, ms=enter_ms))
-            if rise is not None:
-                return plan.enter(f"#{self.panel_id}", rise.enter(ms=enter_ms))
-            return plan
-        except Exception:
-            return None
+    def open_plan(self) -> Any:
+        """The panel comes from its edge, or rises in the middle."""
+        way = EDGE_SLIDE.get(self.edge)
+        recipe = slide.enter(**way, ms=240) if way else rise.enter(ms=240)
+        return scene(f"{self.root_id}-open").reduced("skip").enter(f"#{self.panel_id}", recipe)
+
+    def close_plan(self) -> Any:
+        """The paint takes the panel away, and a copy of it fades out."""
+        return scene(f"{self.root_id}-close").reduced("skip").leave(f"#{self.panel_id}", fade.exit(ms=120))
 
     def modal_attrs(self, *, backdrop_closes: bool = True) -> dict[str, Any]:
         """Attrs of the ``<dialog>``. A question that must be answered keeps the backdrop shut."""

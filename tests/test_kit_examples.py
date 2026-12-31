@@ -54,7 +54,7 @@ def test_each_pattern_renders_and_public_dispatch():
         ("shelf.choose", {"key": "t"}),
         ("search.type", {"q": "wool"}),
         ("stepper.goto", {"key": "two"}),
-        ("motionbox.hop", {}),
+        ("motionbox.show", {"key": "two"}),
         ("appshell.go", {"key": "two"}),
         ("choices.set_finish", {"key": "wax"}),
         ("carousel.goto", {"key": "two"}),
@@ -113,5 +113,5 @@ def test_the_motion_example_paints_first_and_plays_then():
 
     app = App.boot("Ex", strict_caps=False).use_behavior().use_motion()
     app.add(MotionBox)
-    names = [op["op"] for op in ops_to_wire(app.dispatch("motionbox.hop"))]
+    names = [op["op"] for op in ops_to_wire(app.dispatch("motionbox.show", key="two"))]
     assert names.index("morph") < names.index("transition.play")
