@@ -264,6 +264,13 @@ def _state(component):
     return {name: getattr(component, name) for name, field in fields if isinstance(field, STATES)}
 
 
+@pytest.mark.parametrize("stem", STEMS)
+def test_no_state_is_one_for_everybody(stem):
+    """What one visitor does would show on the page of each other one. Data for everybody is the app's, an input."""
+    fields = [item for cls in _class(stem).__mro__ for item in vars(cls).items()]
+    assert not [name for name, field in fields if getattr(field, "shared", False) is True]
+
+
 @each
 def test_what_the_app_refuses_is_not_kept(stem):
     """Ask the app first, then remember: a state that is changed before ``on_...`` raises would stay."""

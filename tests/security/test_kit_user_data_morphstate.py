@@ -27,6 +27,7 @@ from ux_components.slider import Slider
 from ux_components.spinbutton import SpinButton
 from ux_components.table import Table
 from ux_components.tagsinput import TagsInput
+from ux_components.togglegroup import ToggleGroup
 from ux_components.typeahead import Typeahead
 
 
@@ -57,6 +58,7 @@ CASES = [
     (TagsInput, [("tagsinput.set_field", {}, {"tag": "zzdraft"})], 'value="zzdraft"'),
     (MultiSelect, [("multiselect.show", {}, {}), ("multiselect.choose", {"key": "one"}, {}),
                    ("multiselect.choose", {"key": "two"}, {})], _on('aria-selected="true"', "key", "two")),
+    (ToggleGroup, [("togglegroup.choose", {}, {"key": "two"})], lambda html: bool(re.search(r"<input(?=[^>]* checked)[^>]*value=\"two\"", html))),
     (Table, [("table.select_row", {"key": "one"}, {}), ("table.select_row", {"key": "two"}, {})], "2 selected"),
     (ColorPicker, [("colorpicker.choose", {}, {"key": "#123abc"})], "#123abc"),
     (LimitedNote, [("limitednote.count", {}, {"text": "zznote"})], "zznote"),
