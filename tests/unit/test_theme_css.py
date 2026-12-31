@@ -33,6 +33,12 @@ def test_a_component_names_its_colors(path):
 
 
 @pytest.mark.parametrize("path", FILES, ids=lambda path: path.stem)
+def test_no_style_attribute(path):
+    """The Content-Security-Policy of an app from create-app drops it."""
+    assert not re.search(r"\bstyle=", path.read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize("path", FILES, ids=lambda path: path.stem)
 def test_text_on_a_color_has_its_partner(path):
     source = path.read_text(encoding="utf-8")
     for name in ("accent", "danger"):

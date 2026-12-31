@@ -29,7 +29,7 @@ class Skeleton(Component):
             shown = (
                 div(
                     *(
-                        div(className=f"{'h-3 rounded-full bg-soft'} {width}")
+                        div(className=f"{'h-3 rounded-full bg-line'} {width}")
                         for width in ("w-2/3", "w-full", "w-5/6")
                     ),
                     aria_hidden="true",

@@ -20,7 +20,8 @@ from ux_compose import (
     label as label_,
     notify,
     post_form,
-    span,
+    rect,
+    svg,
     update_with,
 )
 from ux_components.radios import radios
@@ -51,7 +52,11 @@ class ColorPicker(Component):
         choices = [
             (
                 color,
-                span(className="block h-11 w-11 rounded-full border border-edge", style=f"background:{color}"),
+                svg(
+                    rect(width="100%", height="100%", fill=color),
+                    aria_hidden="true",
+                    className="block h-11 w-11 rounded-full border border-edge",
+                ),
                 name,
             )
             for color, name in items
@@ -65,7 +70,7 @@ class ColorPicker(Component):
                     self.value,
                     (
                         "cursor-pointer rounded-full has-checked:ring-2 has-checked:ring-ink "
-                        "has-checked:ring-offset-2 has-focus-visible:outline-2 has-focus-visible:outline-offset-4 "
+                        "has-checked:ring-offset-2 has-checked:ring-offset-surface has-focus-visible:outline-2 has-focus-visible:outline-offset-4 "
                         "has-focus-visible:outline-ink"
                     ),
                     submit_label,
