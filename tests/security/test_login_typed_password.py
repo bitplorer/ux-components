@@ -23,17 +23,17 @@ from ux_compose.wire.caps import register_live_channel
 
 _EMAIL = "you@atelier.test"
 _PASSWORD = "password12"
+_SEEN: list[str] = []
 
 
 class Gate(Login):
     id = "login"
 
     def __init__(self):
-        self.seen = []
         super().__init__(on_login=self._check, on_signup=lambda name, email, password: None)
 
     def _check(self, email, password):
-        self.seen.append(password)
+        _SEEN.append(password)
         return email
 
 
@@ -85,7 +85,7 @@ def login_origin(request):
     else:
         raise RuntimeError("login server did not start")
     try:
-        yield {"origin": f"http://127.0.0.1:{port}/", "seen": inst.seen}
+        yield {"origin": f"http://127.0.0.1:{port}/", "seen": _SEEN}
     finally:
         server.should_exit = True
         thread.join(timeout=5)
@@ -134,7 +134,7 @@ def test_a_refused_sign_in_keeps_the_typed_text_and_the_focus(chrome, login_orig
     chrome.goto(login_origin["origin"])
     chrome.evaluate(
         f"""
-        document.querySelector('#login-field-email').value = "nope";
+        document.querySelector('#login-field-email').value = "nope@nope";
         const pw = document.querySelector('#login-field-password');
         pw.value = {json.dumps(_PASSWORD)};
         document.querySelector('[data-channel-reveal]').click();
@@ -160,7 +160,7 @@ def test_a_refused_sign_in_keeps_the_typed_text_and_the_focus(chrome, login_orig
     assert seen == {
         "error": "Enter an e-mail address like name@example.com.",
         "invalid": "true",
-        "email": "nope",
+        "email": "nope@nope",  # a browser takes it, the server does not
         "password": _PASSWORD,
         "type": "password",
         "shown": "false",

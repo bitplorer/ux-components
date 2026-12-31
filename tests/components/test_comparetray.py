@@ -15,7 +15,7 @@ def test_inputs():
 
 
 def test_a_visitor_chooses_in_the_order_of_the_clicks_and_clears(tmp_path, monkeypatch):
-    monkeypatch.setenv("UXCOMPOSE_STATE_STORE", str(tmp_path / "state.sqlite"))
+    monkeypatch.setenv("UX_CHANNEL_STATE_FILE", str(tmp_path / "state.sqlite"))
     got = []
     _app, asgi, _ = boot(CompareTray(on_change=lambda keys: got.append(keys) or f"{len(keys)} now"))
     ada, page = visit(asgi)

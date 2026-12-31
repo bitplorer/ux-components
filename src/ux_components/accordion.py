@@ -22,7 +22,11 @@ class Accordion(Component):
         class_name: str = "",
         attrs: Mapping[str, object] | None = None,
     ):
-        """``items``: (key, heading, text under it). ``Accordion(open=...)``: the keys that are open at the start."""
+        """``items``: (key, heading, text under it). ``Accordion(open=...)``: the keys that are open at the start.
+
+        A form goes into one panel. If it is around the accordion, give its button ``formnovalidate`` and let the action
+        check: a browser cannot show a wrong field in a closed panel, so the button would do nothing.
+        """
         return div(
             *(self._item(*item) for item in items),
             id=self.id,
