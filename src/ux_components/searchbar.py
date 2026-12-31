@@ -82,8 +82,7 @@ class SearchBar(Component):
                     id=f"{self.id}-clear",
                     aria_disabled=None if self.query else "true",
                     className=(
-                        "min-h-11 cursor-pointer rounded-full border-0 bg-transparent px-3 font-medium text-inherit "
-                        "aria-disabled:cursor-default aria-disabled:opacity-50"
+                        "min-h-11 cursor-pointer rounded-full border-0 bg-transparent px-3 font-medium text-inherit"
                     ),
                     **(bind(self.clear) if self.query else {}),
                 )

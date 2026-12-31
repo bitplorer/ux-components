@@ -66,8 +66,7 @@ class ReorderList(Component):
             aria_disabled="true" if before is None else None,
             className=(
                 "inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center rounded-full border "
-                "border-line bg-surface px-4 text-sm font-medium text-ink hover:bg-soft "
-                "aria-disabled:cursor-default aria-disabled:bg-soft aria-disabled:text-muted"
+                "border-line bg-surface px-4 text-sm font-medium text-ink hover:bg-soft"
             ),
             **({} if before is None else bind(self.move, key=key, before=before)),
         )

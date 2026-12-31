@@ -108,3 +108,4 @@ def test_the_part_that_scrolls_sideways_has_a_name_and_the_focus():
     page = page_of(Table, label="Orders")
     assert re.search(r'<div[^>]*role="region"[^>]*>', page)[0].count('aria-label="Orders"') == 1
     assert re.search(r'<div[^>]*role="region"[^>]*>', page)[0].count('tabindex="0"') == 1
+    assert page.count('id="orders--scroll"') + page.count('id="table--scroll"') == 1

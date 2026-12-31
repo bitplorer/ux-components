@@ -66,8 +66,7 @@ class OptimisticList(Component):
                 f"{add_label} {name}",
                 (
                     "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border "
-                    "border-line bg-surface px-5 text-sm font-medium text-ink hover:bg-soft "
-                    "aria-disabled:cursor-default aria-disabled:bg-soft aria-disabled:text-muted"
+                    "border-line bg-surface px-5 text-sm font-medium text-ink hover:bg-soft"
                 ),
                 None if self._full() else bind(self.add, key=key),
             )
@@ -91,8 +90,7 @@ class OptimisticList(Component):
                     confirm_label,
                     (
                         "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border-0 "
-                        "bg-accent px-5 text-sm font-medium text-on-accent hover:bg-accent/90 "
-                        "aria-disabled:cursor-default aria-disabled:bg-soft aria-disabled:text-muted"
+                        "bg-accent px-5 text-sm font-medium text-on-accent hover:bg-accent/90"
                     ),
                     confirm,
                 ),
@@ -101,8 +99,7 @@ class OptimisticList(Component):
                     rollback_label,
                     (
                         "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border "
-                        "border-line bg-surface px-5 text-sm font-medium text-ink hover:bg-soft "
-                        "aria-disabled:cursor-default aria-disabled:bg-soft aria-disabled:text-muted"
+                        "border-line bg-surface px-5 text-sm font-medium text-ink hover:bg-soft"
                     ),
                     rollback,
                 ),

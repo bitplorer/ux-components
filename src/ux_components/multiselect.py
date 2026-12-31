@@ -108,8 +108,7 @@ class MultiSelect(Component):
             aria_selected="true" if on else "false",
             className=(
                 "flex min-h-11 w-full cursor-pointer items-center justify-between rounded-xl border-0 bg-transparent "
-                "px-3.5 text-left text-sm hover:bg-soft aria-selected:bg-soft aria-selected:font-medium "
-                "aria-disabled:cursor-default aria-disabled:opacity-50"
+                "px-3.5 text-left text-sm hover:bg-soft aria-selected:bg-soft aria-selected:font-medium"
             ),
             aria_disabled="true" if disabled else None,
             **({} if disabled else bind(self.choose, key=key, on=not on)),

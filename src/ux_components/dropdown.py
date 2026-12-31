@@ -42,8 +42,7 @@ class Dropdown(Component):
                 role="option",
                 className=(
                     "flex min-h-11 cursor-pointer items-center justify-between rounded-xl border-0 bg-transparent "
-                    "px-3.5 text-left text-sm text-inherit hover:bg-soft aria-selected:bg-soft "
-                    "aria-disabled:cursor-default aria-disabled:opacity-50"
+                    "px-3.5 text-left text-sm text-inherit hover:bg-soft aria-selected:bg-soft"
                 ),
                 aria_selected="true" if key == self.value else "false",
                 aria_disabled="true" if key in disabled else None,
@@ -63,8 +62,7 @@ class Dropdown(Component):
                 id=trigger_id,
                 className=(
                     "group flex min-h-11 w-full cursor-pointer items-center justify-between gap-4 rounded-2xl "
-                    "border border-edge bg-surface px-4 text-sm text-inherit focus-visible:outline-none "
-                    "focus-visible:ring-2 focus-visible:ring-ink "
+                    "border border-edge bg-surface px-4 text-sm text-inherit "
                     "aria-expanded:border-accent"
                 ),
                 aria_expanded="true" if self.open else "false",

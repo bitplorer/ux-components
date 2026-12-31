@@ -84,7 +84,7 @@ class SpinButton(Component):
             id=f"{self.id}-{name}",
             className=(
                 "inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-full border "
-                "border-line bg-surface text-lg font-medium aria-disabled:cursor-default aria-disabled:opacity-50"
+                "border-line bg-surface text-lg font-medium"
             ),
             aria_label=label,
             **does,

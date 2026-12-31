@@ -18,3 +18,35 @@
   --color-warning: light-dark(#92400e, #fcd34d);
   --color-info: light-dark(#0369a1, #7dd3fc);
 }
+
+/* The states of each button, field and choice, also of those that the app writes itself. CSS of the app that stands in no
+   layer wins, and so does a class with "!", as opacity-100!. */
+@layer states {
+  body { overflow-wrap: anywhere; }                 /* a long word breaks */
+  :is(button, table) { overflow-wrap: break-word; } /* but does not make these narrower */
+
+  :is(button, input, select, textarea):disabled:not(label > *), [aria-disabled="true"], label:has(> :disabled) { opacity: 0.5; cursor: default; }
+  :is(button, a[href], label:has(> [type="radio"], > [type="checkbox"])):not(:disabled, [aria-disabled="true"], :has(> :disabled)):active { opacity: 0.7; }
+  [aria-invalid="true"] { border-color: var(--color-danger); }
+
+  /* ux-busy: Channel waits for the answer. Only what was pressed shows it, not a form or a region that loads. A quick answer shows nothing. */
+  :is(button, a).ux-busy, form.ux-busy [type="submit"], label:has(> :is([type="radio"], [type="checkbox"]).ux-busy) {
+    opacity: 0.6;
+    cursor: progress;
+    transition: opacity 0s 0.2s;
+  }
+
+  /* Safari on a phone zooms in on a field with a smaller text. */
+  @media (pointer: coarse) { :is(input, select, textarea).text-sm { font-size: 1rem; } }
+
+  /* The colors of the visitor take the backgrounds away, and with them what is chosen. */
+  @media (forced-colors: active) {
+    button { border: 1px solid; }
+    :is([aria-pressed="true"], [aria-checked="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"])), label:has(> .sr-only:checked) {
+      forced-color-adjust: none;
+      background: SelectedItem;
+      color: SelectedItemText;
+    }
+    :is([aria-pressed="true"], [aria-checked="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"])) * { color: inherit; }
+  }
+}

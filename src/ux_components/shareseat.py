@@ -54,8 +54,7 @@ class ShareSeat(Component):
                     aria_disabled="true" if at == now else None,
                     className=(
                         "inline-flex min-h-11 cursor-pointer items-center rounded-full border border-line "
-                        "bg-surface px-4 text-sm font-medium text-ink hover:bg-line "
-                        "aria-disabled:cursor-default aria-disabled:bg-soft aria-disabled:text-muted"
+                        "bg-surface px-4 text-sm font-medium text-ink hover:bg-line"
                     ),
                     **({} if at == now else bind(self.move, key=key)),
                 ),

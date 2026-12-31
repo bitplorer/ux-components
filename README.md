@@ -62,6 +62,9 @@ The components name their colors, such as `bg-surface` and `text-ink`. Each name
 }
 ```
 
+The file also shows when a button or field is disabled, pressed, waits for the answer or has a wrong value, also in what your app writes itself.
+CSS of your app that stands in no `@layer` wins over that.
+
 A page is dark where its `color-scheme` says so. Without one it stays light. These lines follow the device, and what the visitor chose with
 `ThemeSwitch` or `set_theme`:
 

@@ -55,8 +55,7 @@ class CompareTray(Component):
                     className=(
                         "inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center rounded-full "
                         "border border-line bg-surface px-4 text-sm font-medium text-ink hover:bg-soft "
-                        "aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-on-accent "
-                        "aria-disabled:cursor-default aria-disabled:bg-soft aria-disabled:text-muted"
+                        "aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-on-accent"
                     ),
                     **(bind(self.clear) if chosen else {}),
                 ),
@@ -90,8 +89,7 @@ class CompareTray(Component):
                 className=(
                     "inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center rounded-full border "
                     "border-line bg-surface px-4 text-sm font-medium text-ink hover:bg-soft "
-                    "aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-on-accent "
-                    "aria-disabled:cursor-default aria-disabled:bg-soft aria-disabled:text-muted"
+                    "aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-on-accent"
                 ),
                 **({} if full and not on else bind(self.choose, key=key, on=not on)),
             ),

@@ -78,8 +78,7 @@ class FormLayout(Component):
                     type="submit",
                     className=(
                         "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border-0 "
-                        "bg-accent px-5 text-sm font-medium text-on-accent disabled:cursor-default "
-                        "disabled:bg-soft disabled:text-muted"
+                        "bg-accent px-5 text-sm font-medium text-on-accent"
                     ),
                     **does,
                 ),

@@ -55,7 +55,7 @@ class ColorPicker(Component):
                 svg(
                     rect(width="100%", height="100%", fill=color),
                     aria_hidden="true",
-                    className="block h-11 w-11 rounded-full border border-edge",
+                    className="block h-11 w-11 rounded-full border border-edge forced-color-adjust-none",
                 ),
                 name,
             )

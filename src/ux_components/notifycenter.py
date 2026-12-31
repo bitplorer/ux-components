@@ -88,8 +88,7 @@ class NotifyCenter(Component):
                 aria_disabled=None if new else "true",  # it stays, so that it keeps the focus after its own press
                 className=(
                     "min-h-11 cursor-pointer rounded-full border border-line bg-surface px-5 text-sm font-medium "
-                    "text-ink hover:bg-soft aria-disabled:cursor-default aria-disabled:bg-soft "
-                    "aria-disabled:text-muted"
+                    "text-ink hover:bg-soft"
                 ),
                 **(bind(self.mark_read, until=items[0][0]) if new else {}),
             )
