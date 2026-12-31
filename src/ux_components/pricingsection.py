@@ -85,7 +85,7 @@ class PricingSection(Component):
                         ),
                     ),
                 ),
-                className="w-full min-w-[28rem] border-collapse text-left text-sm",
+                className="w-full min-w-[28rem] border-collapse text-sm [&_th]:text-start",
                 aria_label=label,
             ),
             id=self.id,

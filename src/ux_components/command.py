@@ -97,7 +97,7 @@ class Command(Component):
             aria_selected="true" if first else "false",
             className=(
                 "flex min-h-11 w-full cursor-pointer items-center justify-between gap-4 rounded-xl border-0 "
-                "bg-transparent px-3 text-left text-sm text-inherit hover:bg-soft aria-selected:bg-soft"
+                "bg-transparent px-3 text-start text-sm text-inherit hover:bg-soft aria-selected:bg-soft"
             ),
             **bind(self.run, key=key),
         )
