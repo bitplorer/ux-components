@@ -235,9 +235,7 @@ def test_table_row_click_is_not_select_all():
 
 
 @pytest.mark.skipif(not HAS_DOM, reason="ux-dom")
-def test_copy_new_kit(tmp_path: Path):
-    (tmp_path / "app.py").write_text("# app\n", encoding="utf-8")
-    (tmp_path / "routes").mkdir()
-    written = copy_component("navbar", root=tmp_path)
+def test_copy_new_kit(app_folder: Path):
+    written = copy_component("navbar", root=app_folder)
     assert written["py"].is_file()
     ast.parse(written["py"].read_text(encoding="utf-8"))

@@ -25,15 +25,15 @@ class FeatureGrid(Component):
         points = [
             li(
                 h3(title, className="m-0 font-serif text-lg font-medium"),
-                div(body, className="text-sm leading-relaxed text-stone-600"),
-                className="flex flex-col gap-2 rounded-2xl border border-stone-200 bg-stone-50 px-4 py-4",
+                div(body, className="text-sm leading-relaxed text-muted"),
+                className="flex flex-col gap-2 rounded-2xl border border-line bg-surface px-4 py-4",
             )
             for title, body in items
         ]
         return ul(
             *points,
             id=self.id,
-            className=class_name or "m-0 grid list-none grid-cols-1 gap-3 p-0 text-stone-900 sm:grid-cols-3",
+            className=class_name or "m-0 grid list-none grid-cols-1 gap-3 p-0 text-ink sm:grid-cols-3",
             aria_label=label,
             **(attrs or {}),
         )

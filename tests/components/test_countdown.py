@@ -9,7 +9,7 @@ def _in(**time):
 
 
 def _numbers(page):
-    return [int(part.split("<")[0]) for part in page.split('tracking-tight text-stone-900">')[1:]]
+    return [int(part.split("<")[0]) for part in page.split('tracking-tight text-ink">')[1:]]
 
 
 def test_inputs():

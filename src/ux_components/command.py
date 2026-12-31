@@ -7,6 +7,7 @@ commands, a listbox, and the arrow keys move between them.
 """
 
 from collections.abc import Callable, Mapping, Sequence
+from typing import Any
 
 from ux_components.overlay import overlay
 from ux_compose import (
@@ -44,7 +45,7 @@ class Command(Component):
         submit_label: Content = "Run the first one",
         close_label: Content = "Close",
         empty: Content = "Nothing found",
-        on_run: Callable[[str], str | None] | None = None,
+        on_run: Callable[[str], Any] | None = None,
         class_name: str = "",
         attrs: Mapping[str, object] | None = None,
     ):
@@ -56,6 +57,11 @@ class Command(Component):
         function, only what it gives this visitor at that moment. It refuses with a ``ValidationError``. A text that
         it returns is shown as a notice. Enter runs the first hit at once, perhaps before the visitor has seen it, so a
         command that deletes or pays opens a ``Dialog`` that asks.
+
+        A command that changes another component returns the update of that one: ``return basket.ask()``, or, if the
+        action there returns nothing, ``counter.add()`` and then ``return update_with(counter)``. Called like this, the
+        action does not check its Cap. So give a command only for what each visitor of ``items`` may do.
+        ``return sign_out()`` works too.
         """
         return div(
             button(
@@ -64,7 +70,7 @@ class Command(Component):
                 id=f"{self.id}-open",
                 className=(
                     "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border-0 "
-                    "bg-stone-800 px-5 text-sm font-medium text-stone-50"
+                    "bg-accent px-5 text-sm font-medium text-on-accent"
                 ),
                 **bind(self.show),
             ),
@@ -85,13 +91,13 @@ class Command(Component):
     def _command(self, first: bool, key: str, text: str, hint: str = ""):
         return button(
             span(text),
-            span(hint, className="text-xs text-stone-500") if hint else "",
+            span(hint, className="text-xs text-muted") if hint else "",
             type="button",
             role="option",
             aria_selected="true" if first else "false",
             className=(
                 "flex min-h-11 w-full cursor-pointer items-center justify-between gap-4 rounded-xl border-0 "
-                "bg-transparent px-3 text-left text-sm text-inherit hover:bg-stone-100 aria-selected:bg-stone-100"
+                "bg-transparent px-3 text-left text-sm text-inherit hover:bg-soft aria-selected:bg-soft"
             ),
             **bind(self.run, key=key),
         )
@@ -116,8 +122,8 @@ class Command(Component):
                     aria_label=self.filter_label,
                     aria_controls=f"{self.id}-list",
                     className=(
-                        "min-h-11 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm "
-                        "aria-[invalid=true]:border-rose-300"
+                        "min-h-11 w-full rounded-2xl border border-edge bg-surface px-4 text-sm "
+                        "aria-[invalid=true]:border-danger"
                     ),
                     data_channel_on="input delay:300",
                     **bind(self.search),
@@ -149,8 +155,8 @@ class Command(Component):
             ),
             className=(
                 "fixed inset-x-0 bottom-auto top-[16%] z-50 mx-auto my-0 w-[min(32rem,calc(100vw-2rem))] flex-col "
-                "gap-3 rounded-3xl border-0 bg-white px-5 py-5 text-stone-900 shadow-xl open:flex "
-                "backdrop:bg-stone-900/40"
+                "gap-3 rounded-3xl border-0 bg-surface px-5 py-5 text-ink shadow-xl open:flex "
+                "backdrop:bg-black/40"
             ),
             aria_labelledby=title_id,
             **edge.modal_attrs(),
@@ -193,4 +199,6 @@ class Command(Component):
             return notify("Not set up yet, so nothing was done.")
         said = self.on_run(key)
         self.open = False
-        return notify(said) if said else None
+        if isinstance(said, str):
+            said = notify(said) if said else None
+        return update_with(self, extra_ops=said if isinstance(said, list) else [said])

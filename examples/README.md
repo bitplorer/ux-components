@@ -13,8 +13,8 @@ demos: they import the classes and show how to boot, add and dispatch them.
 Do not copy a component class into `examples/`; a test fails if you do. To own
 and edit a component, run `uxcompose add <slug>`.
 
-Play them: the Atelier of Patterns host (`apps/atelier_studio`) serves every
-card.
+To see the components, run `apps/gallery`. The older host (`apps/atelier_studio`) still serves every card, but it does
+not know the colors of the components.
 
 ## Encoding rule
 

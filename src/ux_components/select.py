@@ -51,7 +51,7 @@ class Select(Component):
         return div(
             label_(label, html_for=trigger_id, id=label_id, className="text-sm font-medium"),
             button(
-                span(placeholder, className="text-stone-600") if shown is None else span(shown),
+                span(placeholder, className="text-muted") if shown is None else span(shown),
                 span("▾", className="transition-transform group-aria-expanded:rotate-180", aria_hidden="true"),
                 type="button",
                 id=trigger_id,
@@ -61,13 +61,13 @@ class Select(Component):
                 aria_controls=f"{self.id}-list" if self.open else None,
                 className=(
                     "group flex min-h-11 w-full cursor-pointer items-center justify-between gap-4 rounded-2xl border "
-                    "border-stone-400 bg-white px-4 text-left text-sm text-inherit aria-expanded:border-stone-800"
+                    "border-edge bg-surface px-4 text-left text-sm text-inherit aria-expanded:border-accent"
                 ),
                 **bind(self.show, on=not self.open),
             ),
             self._menu() if self.open else "",
             id=self.id,
-            className=class_name or "relative flex max-w-80 flex-col gap-2 text-stone-900",
+            className=class_name or "relative flex max-w-80 flex-col gap-2 text-ink",
             **(attrs or {}),
         )
 
@@ -81,7 +81,7 @@ class Select(Component):
             aria_selected="true" if on else "false",
             className=(
                 "group flex min-h-11 w-full cursor-pointer items-center justify-between rounded-xl border-0 "
-                "bg-transparent px-3.5 text-left text-sm hover:bg-stone-100 aria-selected:bg-stone-100 "
+                "bg-transparent px-3.5 text-left text-sm hover:bg-soft aria-selected:bg-soft "
                 "aria-selected:font-medium"
             ),
             **bind(self.choose, key=key),
@@ -98,7 +98,7 @@ class Select(Component):
                         div(
                             group,
                             id=group_id,
-                            className="px-3 pb-1 pt-2 text-xs font-medium uppercase tracking-widest text-stone-600",
+                            className="px-3 pb-1 pt-2 text-xs font-medium uppercase tracking-widest text-muted",
                         ),
                         *choices,
                         role="group",
@@ -117,7 +117,7 @@ class Select(Component):
             data_channel_popover=f"{self.id}-trigger",
             className=(
                 "absolute left-0 right-0 top-[calc(100%+0.35rem)] z-30 flex max-h-72 flex-col overflow-auto "
-                "rounded-2xl border border-stone-200 bg-white p-1.5 shadow-lg"
+                "rounded-2xl border border-line bg-surface p-1.5 shadow-lg"
             ),
         )
 

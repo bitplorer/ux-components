@@ -34,9 +34,9 @@ class Sidebar(Component):
                 href=href,
                 title=text if self.folded else None,
                 className=(
-                    "flex min-h-11 items-center gap-3 rounded-2xl px-3 text-sm text-stone-600 no-underline "
-                    "hover:bg-white group-data-folded:justify-center aria-[current=page]:bg-white "
-                    "aria-[current=page]:font-medium aria-[current=page]:text-stone-900 aria-[current=page]:shadow-sm"
+                    "flex min-h-11 items-center gap-3 rounded-2xl px-3 text-sm text-muted no-underline "
+                    "hover:bg-surface group-data-folded:justify-center aria-[current=page]:bg-surface "
+                    "aria-[current=page]:font-medium aria-[current=page]:text-ink aria-[current=page]:shadow-sm"
                 ),
                 aria_current="page" if href == value else None,
             )
@@ -46,7 +46,7 @@ class Sidebar(Component):
             span(
                 title,
                 className=(
-                    "px-3 py-2 text-xs font-medium uppercase tracking-widest text-stone-500 group-data-folded:hidden"
+                    "px-3 py-2 text-xs font-medium uppercase tracking-widest text-muted group-data-folded:hidden"
                 ),
             ),
             *links,
@@ -56,15 +56,15 @@ class Sidebar(Component):
                 id=f"{self.id}-fold",
                 className=(
                     "mt-auto flex min-h-11 cursor-pointer items-center gap-3 rounded-2xl border-0 bg-transparent "
-                    "px-3 text-sm text-stone-500 hover:text-stone-900 group-data-folded:justify-center"
+                    "px-3 text-sm text-muted hover:text-ink group-data-folded:justify-center"
                 ),
                 **bind(self.fold, on=not self.folded),
             ),
             id=self.id,
             className=class_name
             or (
-                "group flex min-h-full w-52 shrink-0 flex-col gap-1 border-r border-stone-200 bg-stone-50 p-3 "
-                "text-stone-900 data-folded:w-18"
+                "group flex min-h-full w-52 shrink-0 flex-col gap-1 border-r border-line bg-soft p-3 "
+                "text-ink data-folded:w-18"
             ),
             aria_label=label,
             data_folded="1" if self.folded else None,

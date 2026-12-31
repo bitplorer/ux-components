@@ -13,6 +13,7 @@ def test_inputs():
         full=lambda x: {"max_items": 1, "full": x},
         empty=lambda x: {"items": (), "empty": x},
         multiple=lambda x: {"multiple": False},
+        on_remove_all=lambda keys: None,
     )
 
 
@@ -61,6 +62,30 @@ def test_on_remove_gets_only_a_key_that_is_there_now():
     assert ["Removed" in page for page in said] == [False, True, False]
     assert ["Linen.pdf" in page for page in said] == [True, False, False]
     assert got == ["Linen.pdf"]
+
+
+def test_remove_all_takes_the_files_that_the_visitor_saw():
+    files, got = {"a": "Linen.pdf", "b": "Oak.pdf"}, []
+
+    def on_remove_all(keys):
+        got.append(keys)
+        files.clear()
+        return "All removed"
+
+    app = App.boot("files", strict_caps=False)
+    upload = FileUpload(items=lambda: tuple(files.items()), on_remove_all=on_remove_all)
+    app.add(upload)
+    page = upload.__render__()
+    assert "Files: 2" in page and "Remove all" in page
+    old = upload._shown()
+    files["c"] = "Ash.pdf"
+    assert "look again" in str(app.dispatch("fileupload.remove_all", shown=old)) and got == []
+    said = str(app.dispatch("fileupload.remove_all", shown=upload._shown()))
+    assert got == [("a", "b", "c")] and "All removed" in said and "fileupload-file" in said.split("focus")[-1]
+    assert "Remove all" not in said and "Nothing here yet" in said
+    app.dispatch("fileupload.remove_all", shown=upload._shown())
+    assert len(got) == 1
+    assert "Remove all" not in page_of(FileUpload)
 
 
 def test_without_on_remove_nothing_was_done():

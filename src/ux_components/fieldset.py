@@ -38,15 +38,15 @@ class Fieldset(Component):
                 choices,
                 self.value,
                 (
-                    "flex min-h-11 cursor-pointer items-center rounded-xl px-3 text-sm hover:bg-stone-50 "
-                    "has-checked:bg-stone-100 has-checked:font-medium has-focus-visible:outline-2 "
-                    "has-focus-visible:outline-offset-2 has-focus-visible:outline-stone-900"
+                    "flex min-h-11 cursor-pointer items-center rounded-xl px-3 text-sm hover:bg-soft "
+                    "has-checked:bg-soft has-checked:font-medium has-focus-visible:outline-2 "
+                    "has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"
                 ),
                 submit_label,
             ),
             id=self.id,
             className=class_name
-            or "m-0 flex min-w-0 flex-col gap-2 rounded-2xl border border-stone-200 p-4 text-stone-900",
+            or "m-0 flex min-w-0 flex-col gap-2 rounded-2xl border border-line p-4 text-ink",
             role="radiogroup",
             aria_labelledby=label_id,
             **(attrs or {}),

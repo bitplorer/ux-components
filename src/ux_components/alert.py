@@ -33,7 +33,7 @@ class Alert(Component):
                 type="button",
                 className=(
                     "min-h-11 shrink-0 cursor-pointer rounded-full border-0 bg-transparent px-3 text-sm font-medium "
-                    "text-inherit hover:bg-amber-100"
+                    "text-inherit hover:bg-warning/20"
                 ),
                 **bind(self.dismiss),
             )
@@ -47,8 +47,8 @@ class Alert(Component):
             className=(
                 class_name
                 or (
-                    "flex w-full flex-col items-start gap-3 rounded-3xl border border-amber-200 bg-amber-50 p-6 "
-                    "text-amber-950"
+                    "flex w-full flex-col items-start gap-3 rounded-3xl border border-warning/30 bg-warning/10 p-6 "
+                    "text-ink"
                 )
             )
             if self.open

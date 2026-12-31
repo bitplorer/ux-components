@@ -52,15 +52,15 @@ class Countdown(Component):
                 type="button",
                 id=f"{self.id}-refresh",
                 className=(
-                    "min-h-11 cursor-pointer rounded-full border border-stone-200 bg-white px-5 text-sm font-medium "
-                    "text-stone-900 hover:bg-stone-100"
+                    "min-h-11 cursor-pointer rounded-full border border-line bg-surface px-5 text-sm font-medium "
+                    "text-ink hover:bg-soft"
                 ),
                 **bind(self.refresh),
             )
             if left
             else "",
             id=self.id,
-            className=class_name or "flex w-full max-w-80 flex-col items-start gap-3 text-stone-900",
+            className=class_name or "flex w-full max-w-80 flex-col items-start gap-3 text-ink",
             **(attrs or {}),
         )
 
@@ -73,10 +73,10 @@ class Countdown(Component):
 
     def _part(self, number: int, unit: Content):
         return div(
-            span(str(number), className="font-serif text-4xl font-semibold tabular-nums tracking-tight text-stone-900"),
+            span(str(number), className="font-serif text-4xl font-semibold tabular-nums tracking-tight text-ink"),
             " ",
             span(unit),
-            className="flex flex-col text-sm text-stone-600",
+            className="flex flex-col text-sm text-muted",
         )
 
     @action

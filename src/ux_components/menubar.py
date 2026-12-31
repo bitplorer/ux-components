@@ -32,7 +32,7 @@ class Menubar(Component):
         return div(
             *[self._menu(*menu) for menu in items],
             id=self.id,
-            className=class_name or "relative z-20 flex flex-wrap gap-1 rounded-2xl bg-stone-100 p-1 text-stone-900",
+            className=class_name or "relative z-20 flex flex-wrap gap-1 rounded-2xl bg-soft p-1 text-ink",
             role="menubar",
             data_channel_keys=True,
             aria_label=label,
@@ -48,7 +48,7 @@ class Menubar(Component):
                 role="menuitem",
                 className=(
                     "flex min-h-11 cursor-pointer items-center rounded-xl border-0 "
-                    "bg-transparent px-3.5 text-left text-sm hover:bg-stone-100"
+                    "bg-transparent px-3.5 text-left text-sm hover:bg-soft"
                 ),
                 **bind(self.run, menu=key, item=item),
             )
@@ -62,8 +62,8 @@ class Menubar(Component):
                 role="menuitem",
                 className=(
                     "inline-flex min-h-11 cursor-pointer items-center rounded-xl border-0 "
-                    "bg-transparent px-3 text-sm font-medium text-stone-700 hover:bg-white "
-                    "aria-expanded:bg-white aria-expanded:text-stone-900 aria-expanded:shadow-sm"
+                    "bg-transparent px-3 text-sm font-medium text-muted hover:bg-surface "
+                    "aria-expanded:bg-surface aria-expanded:text-ink aria-expanded:shadow-sm"
                 ),
                 aria_haspopup="menu",
                 aria_expanded="true" if is_open else "false",
@@ -75,7 +75,7 @@ class Menubar(Component):
                 id=menu_id,
                 className=(
                     "absolute left-0 top-[calc(100%+0.35rem)] z-30 flex min-w-44 flex-col "
-                    "rounded-2xl border border-stone-200 bg-white p-1.5 shadow-lg"
+                    "rounded-2xl border border-line bg-surface p-1.5 shadow-lg"
                 ),
                 role="menu",
                 data_channel_keys=True,

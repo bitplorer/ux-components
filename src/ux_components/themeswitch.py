@@ -37,7 +37,7 @@ class ThemeSwitch(Component):
                 key,
                 span(
                     span(title, className="text-sm font-medium"),
-                    span(hint, className="text-xs text-stone-600"),
+                    span(hint, className="text-xs text-muted"),
                     className="grid gap-1",
                 ),
                 None,
@@ -52,9 +52,9 @@ class ThemeSwitch(Component):
                 current_theme(),
                 (
                     "flex min-h-20 cursor-pointer flex-col items-start justify-center rounded-2xl border "
-                    "border-stone-200 bg-stone-50 px-4 text-left text-stone-900 "
-                    "has-checked:border-stone-800 has-checked:bg-white has-checked:shadow-sm "
-                    "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-stone-900"
+                    "border-line bg-surface px-4 text-left text-ink "
+                    "has-checked:border-accent has-checked:shadow-sm "
+                    "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"
                 ),
                 submit_label,
             ),

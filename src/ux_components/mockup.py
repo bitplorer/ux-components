@@ -43,9 +43,9 @@ class Mockup(Component):
                     choices,
                     self.value,
                     (
-                        "flex min-h-11 cursor-pointer items-center rounded-full bg-stone-100 px-4 text-sm font-medium "
-                        "has-checked:bg-stone-800 has-checked:text-stone-50 has-focus-visible:outline-2 "
-                        "has-focus-visible:outline-offset-2 has-focus-visible:outline-stone-900"
+                        "flex min-h-11 cursor-pointer items-center rounded-full bg-soft px-4 text-sm font-medium "
+                        "has-checked:bg-accent has-checked:text-on-accent has-focus-visible:outline-2 "
+                        "has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"
                     ),
                     submit_label,
                 ),
@@ -58,12 +58,12 @@ class Mockup(Component):
                 role="group",
                 aria_label=name,
                 className=(
-                    "mx-auto max-w-full overflow-auto rounded-3xl border-8 border-stone-900 bg-white p-4 text-sm "
+                    "mx-auto max-w-full overflow-auto rounded-3xl border-8 border-accent bg-surface p-4 text-sm "
                     f"{width}"
                 ),
             ),
             id=self.id,
-            className=class_name or "flex w-full flex-col gap-4 text-stone-900",
+            className=class_name or "flex w-full flex-col gap-4 text-ink",
             **(attrs or {}),
         )
 

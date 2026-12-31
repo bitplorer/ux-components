@@ -44,7 +44,7 @@ class Shelf(Component):
                 span(name),
                 span(price),
                 id=f"{self.id}-item-{key}",
-                className="flex min-w-0 justify-between gap-3 rounded-2xl bg-stone-50 px-4 py-3 text-sm tabular-nums",
+                className="flex min-w-0 justify-between gap-3 rounded-2xl bg-soft px-4 py-3 text-sm tabular-nums",
             )
             for key, name, _, price in self._visible()
         ]
@@ -54,9 +54,9 @@ class Shelf(Component):
             self._group("sort", sort_label, orders, self.sort, self.sort_by),
             ul(*rows, role="list", aria_label=label, className="m-0 flex list-none flex-col gap-2 p-0")
             if rows
-            else div(empty, role="status", className="text-sm text-stone-600"),
+            else div(empty, role="status", className="text-sm text-muted"),
             id=self.id,
-            className=class_name or "flex w-full max-w-xl flex-col gap-4 text-stone-900",
+            className=class_name or "flex w-full max-w-xl flex-col gap-4 text-ink",
             **(attrs or {}),
         )
 
@@ -75,9 +75,9 @@ class Shelf(Component):
                     id=f"{self.id}-{name}-{at}",
                     aria_pressed="true" if key == now else "false",
                     className=(
-                        "inline-flex min-h-11 cursor-pointer items-center rounded-full border border-stone-200 "
-                        "bg-white px-4 text-sm font-medium text-stone-900 hover:bg-stone-100 "
-                        "aria-pressed:border-stone-800 aria-pressed:bg-stone-800 aria-pressed:text-stone-50"
+                        "inline-flex min-h-11 cursor-pointer items-center rounded-full border border-line "
+                        "bg-surface px-4 text-sm font-medium text-ink hover:bg-soft "
+                        "aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-on-accent"
                     ),
                     **bind(run, key=key),
                 )

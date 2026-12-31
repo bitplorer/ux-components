@@ -26,18 +26,18 @@ class Stats(Component):
         return dl(
             *(
                 div(
-                    dt(name, className="text-sm text-stone-600"),
+                    dt(name, className="text-sm text-muted"),
                     dd(
                         number,
                         className="m-0 font-serif text-3xl font-semibold tabular-nums tracking-tight",
                     ),
-                    *(dd(line, className="m-0 text-sm text-stone-600") for line in hint),
-                    className="flex flex-col gap-1 rounded-2xl bg-stone-50 p-4",
+                    *(dd(line, className="m-0 text-sm text-muted") for line in hint),
+                    className="flex flex-col gap-1 rounded-2xl bg-soft p-4",
                 )
                 for name, number, *hint in items
             ),
             id=self.id,
             className=class_name
-            or "m-0 grid w-full grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-3 text-stone-900",
+            or "m-0 grid w-full grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-3 text-ink",
             **(attrs or {}),
         )

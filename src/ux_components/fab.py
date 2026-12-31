@@ -35,7 +35,7 @@ class Fab(Component):
                 role="menuitem",
                 className=(
                     "flex min-h-11 cursor-pointer items-center rounded-xl border-0 bg-transparent "
-                    "px-3.5 text-left text-sm hover:bg-stone-100"
+                    "px-3.5 text-left text-sm hover:bg-soft"
                 ),
                 **bind(self.run, key=key),
             )
@@ -48,7 +48,7 @@ class Fab(Component):
                 id=trigger_id,
                 className=(
                     "inline-flex h-14 w-14 cursor-pointer items-center justify-center rounded-full border-0 "
-                    "bg-stone-900 text-lg text-stone-50 shadow-lg aria-expanded:rotate-45"
+                    "bg-accent text-lg text-on-accent shadow-lg aria-expanded:rotate-45"
                 ),
                 aria_label=label,
                 aria_haspopup="menu",
@@ -61,7 +61,7 @@ class Fab(Component):
                 id=menu_id,
                 className=(
                     "absolute bottom-[calc(100%+0.5rem)] right-0 z-30 flex w-max flex-col gap-1 rounded-2xl border "
-                    "border-stone-200 bg-white p-1.5 shadow-lg"
+                    "border-line bg-surface p-1.5 shadow-lg"
                 ),
                 role="menu",
                 data_channel_keys=True,
@@ -71,7 +71,7 @@ class Fab(Component):
             if self.open
             else "",
             id=self.id,
-            className=class_name or "fixed bottom-5 right-5 z-40 text-stone-900",
+            className=class_name or "fixed bottom-5 right-5 z-40 text-ink",
             **(attrs or {}),
         )
 

@@ -52,11 +52,11 @@ class Questionnaire(Component):
         the answers stay.
         A text that it returns is shown as a notice.
         """
-        end = [div(sent, role="status", className="rounded-2xl bg-stone-50 px-5 py-4 text-sm")]
+        end = [div(sent, role="status", className="rounded-2xl bg-soft px-5 py-4 text-sm")]
         return div(
             *(end if self.done else self._form()),
             id=self.id,
-            className=class_name or "flex w-full max-w-xl flex-col gap-4 text-stone-900",
+            className=class_name or "flex w-full max-w-xl flex-col gap-4 text-ink",
             **(attrs or {}),
         )
 
@@ -69,14 +69,14 @@ class Questionnaire(Component):
                 [(choice, shown, None) for choice, shown in choices],
                 answer,
                 (
-                    "flex min-h-11 cursor-pointer items-center rounded-xl px-3 text-sm hover:bg-stone-50 "
-                    "has-checked:bg-stone-100 has-checked:font-medium "
-                    "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-stone-900"
+                    "flex min-h-11 cursor-pointer items-center rounded-xl px-3 text-sm hover:bg-soft "
+                    "has-checked:bg-soft has-checked:font-medium "
+                    "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"
                 ),
                 self.choose_label,
                 question=key,
             ),
-            className="m-0 flex min-w-0 flex-col gap-1 rounded-2xl border border-stone-200 p-4",
+            className="m-0 flex min-w-0 flex-col gap-1 rounded-2xl border border-line p-4",
         )
 
     def _form(self):
@@ -87,8 +87,8 @@ class Questionnaire(Component):
             type="button",
             id=f"{self.id}-send",
             className=(
-                "min-h-11 cursor-pointer rounded-full border-0 bg-stone-800 px-5 text-sm font-medium text-stone-50 "
-                "hover:bg-stone-700"
+                "min-h-11 cursor-pointer rounded-full border-0 bg-accent px-5 text-sm font-medium text-on-accent "
+                "hover:bg-accent/90"
             ),
             **bind(self.submit),
         )

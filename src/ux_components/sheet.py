@@ -52,7 +52,7 @@ class Sheet(Component):
                 id=f"{self.id}-open",
                 className=(
                     "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
-                    "border border-stone-200 bg-white px-5 text-sm font-medium text-stone-900 hover:bg-stone-100"
+                    "border border-line bg-surface px-5 text-sm font-medium text-ink hover:bg-soft"
                 ),
                 **bind(self.open_sheet),
             )
@@ -87,7 +87,7 @@ class Sheet(Component):
                     id=edge.dismiss_id,
                     className=(
                         "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
-                        "border border-stone-200 bg-white px-5 text-sm font-medium text-stone-900 hover:bg-stone-100"
+                        "border border-line bg-surface px-5 text-sm font-medium text-ink hover:bg-soft"
                     ),
                     autofocus=True,
                     data_channel_on=edge.swipe_on_dismiss(),
@@ -95,11 +95,11 @@ class Sheet(Component):
                 ),
                 className="flex items-start justify-between gap-4",
             ),
-            div(self._shown(self.body), className="text-sm leading-relaxed text-stone-600"),
+            div(self._shown(self.body), className="text-sm leading-relaxed text-muted"),
             className=(
                 "fixed inset-y-0 left-auto right-0 z-50 m-0 h-dvh max-h-none w-[min(22rem,calc(100vw-1.25rem))] "
-                "touch-pan-y flex-col gap-3 overflow-y-auto border-0 border-l border-stone-200 bg-white px-6 py-7 "
-                "text-stone-900 shadow-xl open:flex backdrop:bg-stone-900/40"
+                "touch-pan-y flex-col gap-3 overflow-y-auto border-0 border-l border-line bg-surface px-6 py-7 "
+                "text-ink shadow-xl open:flex backdrop:bg-black/40"
             ),
             aria_labelledby=title_id,
             **edge.modal_attrs(),

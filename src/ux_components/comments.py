@@ -80,8 +80,8 @@ class Comments(Component):
                     maxlength=maximum,
                     data_ux_keep_value="1",  # a text that was not sent yet, when another button is pressed
                     className=(
-                        "min-h-24 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 text-sm "
-                        "aria-[invalid=true]:border-rose-300"
+                        "min-h-24 w-full rounded-2xl border border-edge bg-surface px-4 py-3 text-sm "
+                        "aria-[invalid=true]:border-danger"
                     ),
                 ),
                 button(
@@ -89,13 +89,13 @@ class Comments(Component):
                     type="submit",
                     className=(
                         "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
-                        "border-0 bg-stone-800 px-5 text-sm font-medium text-stone-50"
+                        "border-0 bg-accent px-5 text-sm font-medium text-on-accent"
                     ),
                     **bind(self.send, to="" if answered is None else self.to),
                 ),
                 id=f"{self.id}-form-{self.turn}",  # Channel keeps a text only in the same form
                 className=(
-                    "flex flex-col gap-2 [&_[role=alert]]:m-0 [&_[role=alert]]:text-xs [&_[role=alert]]:text-rose-700"
+                    "flex flex-col gap-2 [&_[role=alert]]:m-0 [&_[role=alert]]:text-xs [&_[role=alert]]:text-danger"
                 ),
             ),
             ""
@@ -107,7 +107,7 @@ class Comments(Component):
                 **bind(self.cancel),
             ),
             id=self.id,
-            className=class_name or "flex w-full max-w-xl flex-col gap-4 text-stone-900",
+            className=class_name or "flex w-full max-w-xl flex-col gap-4 text-ink",
             **(attrs or {}),
         )
 
@@ -129,7 +129,7 @@ class Comments(Component):
             div(text, className="basis-full"),
             self._button(self.reply_label, who, self.reply, key),
             self._button(self.remove_label, who, self.remove, key) if removable is True else "",
-            className="flex flex-wrap items-center gap-x-3 rounded-2xl bg-stone-50 px-4 py-3 text-sm",
+            className="flex flex-wrap items-center gap-x-3 rounded-2xl bg-soft px-4 py-3 text-sm",
         )
 
     @action

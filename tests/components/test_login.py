@@ -15,10 +15,18 @@ def _new_account(app, component):
     component.joining = True
 
 
+def _asked(app, component):
+    app.dispatch("login.ask", email="ada@example.com")
+
+
 def test_inputs():
     signed_in = dict.fromkeys(("signed_in", "sign_out_label", "after"))
-    check_inputs(Login, signup_title=None, name_label=None, signup_label=None, **signed_in)
-    check_inputs(Login, _new_account, on_signup=lambda name, email, password: None, submit_label=None, **signed_in)
+    check_inputs(Login, signup_title=None, name_label=None, signup_label=None, sent=None, **signed_in)
+    check_inputs(
+        Login, _new_account, on_signup=lambda name, email, password: None, submit_label=None, sent=None, **signed_in
+    )
+    form = dict.fromkeys(("name_label", "email_label", "password_label", "reveal_label", "submit_label", "signup_label"))
+    check_inputs(Login, _asked, on_signup_email=lambda email: None, **form, **signed_in)
 
 
 def _app(**inputs):
@@ -52,6 +60,48 @@ def test_only_a_checked_form_gets_as_far_as_the_app():
     assert "analytical 1" not in repr(vars(login))
 
 
+def test_an_address_alone_signs_nobody_in_and_the_page_says_the_same_for_each():
+    got = []
+
+    def on_signup_email(email):
+        got.append(email)
+        return 7 if email.startswith("ada") else None  # as if it were the id of a user
+
+    _app, asgi, _ = boot(Login(on_signup_email=on_signup_email))
+    pages = []
+    for email in ("Ada@example.com", "ben@example.com"):
+        visitor, _ = visit(asgi)
+        browser_post(asgi, visitor, "login.show")
+        page = visit(asgi, visitor)[1]
+        assert 'name="email"' in page and 'name="name"' not in page and 'type="password"' not in page
+        assert browser_post(asgi, visitor, "login.ask", typed={"email": "bad"}).json()["ok"] is False
+        answer = browser_post(asgi, visitor, "login.ask", typed={"email": email})
+        assert "set-cookie" not in answer.headers and "login-sent" in answer.text and email not in answer.text
+        pages.append(visit(asgi, visitor)[1])
+        assert "Look in your mail" in pages[-1] and "Sign out" not in pages[-1] and "<input" not in pages[-1]
+    assert got == ["ada@example.com", "ben@example.com"]
+
+
+def test_an_address_that_the_app_refuses_can_be_typed_again():
+    def refuse(email):
+        raise ValidationError("Too many today", fields={"email": "Too many today"})
+
+    app, login = _app(joining=True, on_signup_email=refuse)
+    assert "Too many today" in str(_refused(app, "ask", email="ada@example.com"))
+    assert not login.asked and 'name="email"' in login.__render__()
+
+
+def test_a_link_is_sent_once_until_the_visitor_goes_back_to_the_form():
+    got = []
+    app, login = _app(on_signup_email=got.append)
+    app.dispatch("login.ask", email="ada@example.com")
+    app.dispatch("login.ask", email="ada@example.com")
+    assert len(got) == 1
+    app.dispatch("login.show", signup=True)
+    assert 'name="email"' in login.__render__()
+    assert "not set up yet" in str(_refused(_app()[0], "ask", email="ada@example.com"))
+
+
 def _password_characters():
     """Every character ``str.strip`` treats as space, and two that only look like it."""
     return [chr(i) for i in range(0x110000) if chr(i).isspace()] + ["\u200b", "\ufeff"]
@@ -77,8 +127,8 @@ def test_nobody_signs_in_until_the_app_checks_the_password():
 def test_the_actions_need_their_caps():
     got = []
     app = App.boot("login", strict_caps=True)
-    app.add(Login(on_login=lambda *given: got.append(given), on_signup=lambda *given: got.append(given)))
-    for action, typed in (("login", ADA), ("signup", {"name": "Ada", **ADA}), ("logout", {})):
+    app.add(Login(on_login=lambda *given: got.append(given), on_signup_email=got.append))
+    for action, typed in (("login", ADA), ("signup", {"name": "Ada", **ADA}), ("ask", {"email": "ada@example.com"}), ("logout", {})):
         with pytest.raises(AuthorityError):
             app.dispatch(f"login.{action}", **typed)
     assert got == []

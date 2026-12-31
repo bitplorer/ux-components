@@ -46,18 +46,18 @@ class Calendar(Component):
                 "min-w-0 flex-1 text-center font-serif text-xl font-semibold tracking-tight",
                 (
                     "inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border "
-                    "border-stone-200 bg-white text-inherit hover:bg-stone-100 disabled:cursor-default "
+                    "border-line bg-surface text-inherit hover:bg-soft disabled:cursor-default "
                     "disabled:opacity-40"
                 ),
-                "py-2 text-center text-xs font-medium text-stone-500",
+                "py-2 text-center text-xs font-medium text-muted",
                 (
                     "min-h-11 w-full cursor-pointer rounded-xl border-0 bg-transparent text-sm text-inherit "
-                    "hover:bg-stone-100 aria-pressed:bg-stone-800 aria-pressed:font-medium aria-pressed:text-stone-50"
+                    "hover:bg-soft aria-pressed:bg-accent aria-pressed:font-medium aria-pressed:text-on-accent"
                 ),
             ),
             id=self.id,
             className=class_name
-            or "flex w-full max-w-96 flex-col gap-2 rounded-3xl border border-stone-200 bg-white p-4 text-stone-900",
+            or "flex w-full max-w-96 flex-col gap-2 rounded-3xl border border-line bg-surface p-4 text-ink",
             **(attrs or {}),
         )
 

@@ -84,9 +84,7 @@ def test_market_c_caps_empty():
 
 
 @pytest.mark.skipif(not HAS_DOM, reason="ux-dom")
-def test_copy_market_c(tmp_path: Path):
-    (tmp_path / "app.py").write_text("# app\n", encoding="utf-8")
-    (tmp_path / "routes").mkdir()
+def test_copy_market_c(app_folder: Path):
     for stem in MARKET_C:
-        written = copy_component(stem, root=tmp_path)
+        written = copy_component(stem, root=app_folder)
         ast.parse(written["py"].read_text(encoding="utf-8"))
