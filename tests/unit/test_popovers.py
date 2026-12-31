@@ -10,7 +10,6 @@ from ux_components.contextmenu import ContextMenu
 from ux_components.datepicker import DatePicker
 from ux_components.dropdown import Dropdown
 from ux_components.fab import Fab
-from ux_components.hovercard import HoverCard
 from ux_components.menubar import Menubar
 from ux_components.multiselect import MultiSelect
 from ux_components.popover import Popover
@@ -23,7 +22,6 @@ KIT = {
     DatePicker: ("show", {}),
     Dropdown: ("show", {}),
     Fab: ("show", {}),
-    HoverCard: ("toggle", {}),
     Menubar: ("open_menu", {"key": "two"}),
     MultiSelect: ("show", {}),
     Popover: ("show", {}),

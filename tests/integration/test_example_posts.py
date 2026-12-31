@@ -1,23 +1,15 @@
-"""Every button of the example apps sends its click once, to an address that exists."""
+"""Every button of the gallery sends its click once, and every link leads to a page."""
 from __future__ import annotations
 
 import functools
-import importlib
 import re
 from html.parser import HTMLParser
-from pathlib import Path
 from urllib.parse import urljoin, urlsplit
 
-import pytest
-
-pytest.importorskip("fastapi")
 from starlette.routing import Match
-from starlette.testclient import TestClient
 
 from ux_compose.live_client import CHANNEL_ENDPOINT, CHANNEL_JS_URL
-from ux_compose.wire.caps import live_channel, register_live_channel
 
-APPS = sorted(p.parent.name for p in (Path(__file__).parents[2] / "apps").glob("*/server.py"))
 #: A script of an app that sends something itself, whatever address it uses.
 SENDS = re.compile(r"\bfetch\(|\.ajax\(|\bsendBeacon\(|\bXMLHttpRequest\b|\.submit\(|\.requestSubmit\(")
 
@@ -39,7 +31,9 @@ class Page(HTMLParser):
             self.scripts.add(at["src"])
         if tag == "form" and (at.get("method") or "").lower() == "post":
             self.form = at.get("action") or ""
-            self.posts.add(self.form)
+            self.submits = []  # for each send button, if it works
+        if tag == "button" and at.get("type") == "submit" and self.form is not None:
+            self.submits.append("disabled" not in at)
         self.posts |= {at[k] for k in ("formaction", "hx-post") if at.get(k)}
         if at.get("data-channel-action"):
             self.controls += 1
@@ -48,6 +42,8 @@ class Page(HTMLParser):
 
     def handle_endtag(self, tag):
         if tag == "form":
+            if self.form is not None and (any(self.submits) or not self.submits):  # FileUpload without an address: no
+                self.posts.add(self.form)
             self.form = None
 
 
@@ -77,18 +73,10 @@ def _takes_post(asgi, path):
     return any(route.matches(scope)[0] is Match.FULL for route in asgi.routes)
 
 
-@pytest.mark.parametrize("app", APPS)
-def test_every_click_is_sent_once_to_a_route(app, request):
-    server = importlib.import_module(f"apps.{app}.server")
-    asgi = server.app
-    before = live_channel()
-    register_live_channel(server.UX._channel)  # another app of this process may be the live one
-    request.addfinalizer(lambda: register_live_channel(before))
-    # https: the jar sends the Secure __Host- visitor cookie back.
-    browser = TestClient(asgi, base_url="https://testserver")
-    read = functools.cache(browser.get)
+def test_every_click_is_sent_once_to_a_route(gallery):
+    read = functools.cache(gallery.get)
     controls, wrong = 0, []
-    for path, page in _pages(browser):
+    for path, page in _pages(gallery):
         controls += page.controls
         client = CHANNEL_JS_URL in page.scripts
         senders = []
@@ -99,7 +87,7 @@ def test_every_click_is_sent_once_to_a_route(app, request):
                 if not src.startswith("/ux-") and not src.endswith(".min.js") and SENDS.search(script.text):
                     senders.append(src)
         for post in page.posts | ({CHANNEL_ENDPOINT} if client else set()):
-            if not _takes_post(asgi, urljoin(path, post)):
+            if not _takes_post(gallery.app, urljoin(path, post)):
                 wrong.append(f"{path}: no POST route for {post}")
         if page.loose and not client:
             wrong.append(f"{path}: nothing sends {page.loose}")

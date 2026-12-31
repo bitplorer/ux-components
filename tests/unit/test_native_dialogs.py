@@ -7,22 +7,16 @@ import pytest
 
 from ux_compose import App
 from ux_components.actionsheet import ActionSheet
-from ux_components.alertdialog import AlertDialog
 from ux_components.command import Command
-from ux_components.confirm import Confirm
-from ux_components.confirmmodal import ConfirmModal
 from ux_components.dialog import Dialog
 from ux_components.sheet import Sheet
 
-# widget: (opens it, runs when the visitor closes it, the backdrop closes it)
+# widget: (opens it, runs when the visitor closes it)
 KIT = {
-    Dialog: ("ask", "cancel", True),
-    Sheet: ("open_sheet", "close", True),
-    ActionSheet: ("open_sheet", "close", True),
-    Command: ("show", "close", True),
-    AlertDialog: ("ask", "cancel", False),
-    Confirm: ("ask", "cancel", False),
-    ConfirmModal: ("open_modal", "close", False),
+    Dialog: ("ask", "cancel"),
+    Sheet: ("open_sheet", "close"),
+    ActionSheet: ("open_sheet", "close"),
+    Command: ("show", "close"),
 }
 
 
@@ -34,7 +28,7 @@ def _tag(html: str, pattern: str) -> str:
 
 @pytest.mark.parametrize("widget", KIT, ids=lambda widget: widget.__name__)
 def test_the_open_dialog(widget):
-    opens, closes, backdrop = KIT[widget]
+    opens, closes = KIT[widget]
     app = App.boot("Shop", strict_caps=False)
     app.add(widget)
     unit = app.behavior.get(widget.id)
@@ -47,7 +41,7 @@ def test_the_open_dialog(widget):
     assert opener in html  # the focus goes back to it
     tag = re.search(r"<dialog [^>]*>", html)[0]
     assert ' open="open"' in tag
-    assert ('closedby="any"' in tag) is backdrop
+    assert 'closedby="any"' in tag  # Dialog(alert=True) has none: test_dialog.py
     assert "keydown.escape" not in html and "-scrim" not in html
     _tag(html, f'id="{re.search('aria-labelledby="([^"]+)"', tag)[1]}"')
     dismiss = _tag(html, f'id="{re.search('data-channel-modal="([^"]+)"', tag)[1]}"')

@@ -89,11 +89,12 @@ def test_typed_secret_is_discarded(component, action, sealed, typed, secret, tmp
 
 
 @pytest.mark.parametrize("component,action", [(Slider, "slider.set_value"), (SpinButton, "spinbutton.set_value")])
-def test_set_value_refuses_an_unknown_posted_key(component, action):
+def test_set_value_refuses_an_unknown_posted_key(component, action, caplog):
     """``value`` is named, so an extra key (here ``is_admin``) is refused, not dropped."""
     app, asgi, inst = visitor_flow.boot(component, "SetValue")
     cookie, html = visitor_flow.visit(asgi)
     intent = visitor_flow.browser_intent(html, action, typed={"value": "3"})
     intent["form"]["is_admin"] = "1"
     response = visitor_flow.post(asgi, cookie, intent)
-    assert "is_admin" in _refused(response)
+    assert _refused(response) == "This did not work. Load the page again."
+    assert "is_admin" in caplog.text  # the reason is for the author
