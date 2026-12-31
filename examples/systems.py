@@ -1,4 +1,4 @@
-"""Systems — chat, notification center, tree, skeleton, consent, theme, stepper, rating, tags, inline edit.
+"""Systems — chat, notification center, tree, skeleton, consent, theme, language, stepper, rating, tags, inline edit.
 
 These are the remaining 99% cases: each is still Morph/Ref + @action + update_with.
 No new framework verbs.
@@ -19,15 +19,22 @@ from ux_components.notifycenter import NotifyCenter
 from ux_components.rating import Rating
 from ux_components.skeleton import Skeleton
 from ux_components.stepper import Stepper
+from ux_components.tabs import Tabs
 from ux_components.tagsinput import TagsInput
 from ux_components.themeswitch import ThemeSwitch
 from ux_components.tree import Tree
+
+language = Tabs(
+    id="language", label="Language",
+    items=(("en", "English", "The kitchen closes at nine."), ("hi", "हिंदी", "रसोई नौ बजे बंद होती है।")),
+)
 
 
 def demo() -> None:
     app = App.boot("Systems")
     app.add(
-        Chat(on_send=lambda text: None), NotifyCenter, Tree, Skeleton, Consent, ThemeSwitch, Stepper, Rating, TagsInput, InlineEdit
+        Chat(on_send=lambda text: None), NotifyCenter, Tree, Skeleton, Consent, ThemeSwitch, Stepper, Rating, TagsInput,
+        InlineEdit, language,
     )
     with app.trust():
         print("chat", app.dispatch("chat.send", text="held"))

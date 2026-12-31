@@ -46,16 +46,16 @@ class StockBadge(Component):
                 span(str(left)),
                 role="status",
                 className=(
-                    "inline-flex items-center gap-2 rounded-full bg-emerald-50 px-4 py-2 font-medium "
-                    "text-emerald-900 tabular-nums group-data-[band=low]:bg-amber-50 "
-                    "group-data-[band=low]:text-amber-900 group-data-[band=out]:bg-stone-200 "
-                    "group-data-[band=out]:text-stone-700"
+                    "inline-flex items-center gap-2 rounded-full bg-success/10 px-4 py-2 font-medium "
+                    "text-success tabular-nums group-data-[band=low]:bg-warning/10 "
+                    "group-data-[band=low]:text-warning group-data-[band=out]:bg-soft "
+                    "group-data-[band=out]:text-muted"
                 ),
             ),
             self._button("sell", sell_label, bind(self.sell) if left > 0 else None),
             self._button("restock", restock_label, bind(self.restock)),
             id=self.id,
-            className=class_name or "group flex flex-wrap items-center gap-3 text-sm text-stone-900",
+            className=class_name or "group flex flex-wrap items-center gap-3 text-sm text-ink",
             data_band=band,
             **(attrs or {}),
         )
@@ -73,9 +73,8 @@ class StockBadge(Component):
             id=f"{self.id}-{name}",
             aria_disabled=None if wiring else "true",
             className=(
-                "inline-flex min-h-11 cursor-pointer items-center rounded-full border border-stone-200 bg-white px-4 "
-                "text-sm font-medium text-stone-900 hover:bg-stone-100 "
-                "aria-disabled:cursor-default aria-disabled:bg-stone-100 aria-disabled:text-stone-500"
+                "inline-flex min-h-11 cursor-pointer items-center rounded-full border border-line bg-surface px-4 "
+                "text-sm font-medium text-ink hover:bg-soft"
             ),
             **(wiring or {}),
         )

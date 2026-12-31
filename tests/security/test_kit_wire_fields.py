@@ -73,6 +73,7 @@ _KITS = (
 # Form fields an action writes into public state. Anything else is not stored.
 _KEEPS = {
     ("combobox", "search"): frozenset({"q"}),
+    ("combobox", "take"): frozenset({"q"}),
     ("command", "search"): frozenset({"q"}),
     ("command", "take"): frozenset({"q"}),
     ("tagsinput", "add"): frozenset({"tag"}),
@@ -82,6 +83,7 @@ _KEEPS = {
     ("colorpicker", "choose"): frozenset({"key"}),
     ("spinbutton", "set_value"): frozenset({"value"}),
     ("typeahead", "search"): frozenset({"q"}),
+    ("typeahead", "take"): frozenset({"q"}),
 }
 _NEVER_KEPT = frozenset({"password", "code"})
 

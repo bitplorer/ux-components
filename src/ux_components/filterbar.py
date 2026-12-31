@@ -67,14 +67,14 @@ class FilterBar(Component):
                     placeholder=placeholder,
                     maxlength=200,
                     data_ux_keep_value="1",  # a text that was not sent yet, when a filter is chosen
-                    className="min-h-11 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm",
+                    className="min-h-11 w-full rounded-2xl border border-edge bg-surface px-4 text-sm",
                 ),
                 button(
                     submit_label,
                     type="submit",
                     className=(
                         "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
-                        "border-0 bg-stone-800 px-5 text-sm font-medium text-stone-50"
+                        "border-0 bg-accent px-5 text-sm font-medium text-on-accent hover:bg-accent/90"
                     ),
                     **bind(self.search),
                 ),
@@ -89,10 +89,10 @@ class FilterBar(Component):
                     [(key, shown, None) for key, shown in filters],
                     self.value,
                     (
-                        "inline-flex min-h-9 cursor-pointer items-center rounded-full border border-stone-200 "
-                        "bg-stone-50 px-3 text-xs font-medium has-checked:bg-stone-900 has-checked:text-stone-50 "
+                        "inline-flex min-h-9 cursor-pointer items-center rounded-full border border-line "
+                        "bg-surface px-3 text-xs font-medium has-checked:bg-accent has-checked:text-on-accent "
                         "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 "
-                        "has-focus-visible:outline-stone-900"
+                        "has-focus-visible:outline-ink"
                     ),
                     filters_label,
                 ),
@@ -100,15 +100,15 @@ class FilterBar(Component):
                 role="radiogroup",
                 aria_label=filters_label,
             ),
-            p(f"{results_label}: {len(found)}", className="m-0 text-sm text-stone-500", role="status"),
+            p(f"{results_label}: {len(found)}", className="m-0 text-sm text-muted", role="status"),
             ul(
-                *(li(name, className="rounded-xl bg-stone-50 px-3 py-2 text-sm") for name in found),
+                *(li(name, className="rounded-xl bg-soft px-3 py-2 text-sm") for name in found),
                 className="m-0 flex list-none flex-col gap-1 p-0",
             )
             if found
             else p(empty),
             id=self.id,
-            className=class_name or "flex w-full max-w-xl flex-col gap-4 text-stone-900",
+            className=class_name or "flex w-full max-w-xl flex-col gap-4 text-ink",
             **(attrs or {}),
         )
 

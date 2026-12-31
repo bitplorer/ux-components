@@ -29,7 +29,7 @@ class NavMenu(Component):
                     href=href,
                     className=(
                         "flex min-h-11 items-center rounded-xl px-3.5 text-sm text-inherit no-underline "
-                        "hover:bg-stone-100 aria-[current=page]:font-semibold"
+                        "hover:bg-soft aria-[current=page]:font-semibold"
                     ),
                     aria_current="page" if href == value else None,
                 )
@@ -43,7 +43,7 @@ class NavMenu(Component):
                 type="button",
                 className=(
                     "flex min-h-11 w-full cursor-pointer items-center justify-between gap-4 "
-                    "rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm"
+                    "rounded-2xl border border-line bg-surface px-4 text-sm"
                 ),
                 popovertarget=menu_id,
             ),
@@ -53,13 +53,13 @@ class NavMenu(Component):
                 className=(
                     "m-auto w-[anchor-size(width)] list-none flex-col [position-anchor:auto] "
                     "[position-area:bottom_center] supports-[position-area:bottom]:m-0 "
-                    "supports-[position-area:bottom]:mt-1.5 rounded-2xl border border-stone-200 bg-white p-1.5 "
-                    "text-stone-900 shadow-lg open:flex"
+                    "supports-[position-area:bottom]:mt-1.5 rounded-2xl border border-line bg-surface p-1.5 "
+                    "text-ink shadow-lg open:flex"
                 ),
                 popover="auto",
             ),
             id=self.id,
-            className=class_name or "w-full max-w-72 text-stone-900",
+            className=class_name or "w-full max-w-72 text-ink",
             aria_label=label,
             **(attrs or {}),
         )

@@ -39,9 +39,9 @@ class Presence(Component):
         names = dict(items)
         rows = [
             li(
-                span(name),
-                span(names.get(status, ""), className="text-stone-600"),
-                className="flex justify-between gap-4 rounded-xl bg-stone-50 px-4 py-2",
+                span(name, className="wrap-anywhere"),
+                span(names.get(status, ""), className="text-muted"),
+                className="flex justify-between gap-4 rounded-xl bg-soft px-4 py-2",
             )
             for name, status in people
         ]
@@ -54,9 +54,9 @@ class Presence(Component):
                     choices,
                     self.value,
                     (
-                        "flex min-h-11 cursor-pointer items-center rounded-full bg-stone-100 px-4 text-sm font-medium "
-                        "has-checked:bg-stone-800 has-checked:text-stone-50 has-focus-visible:outline-2 "
-                        "has-focus-visible:outline-offset-2 has-focus-visible:outline-stone-900"
+                        "flex min-h-11 cursor-pointer items-center rounded-full bg-soft px-4 text-sm font-medium "
+                        "has-checked:bg-accent has-checked:text-on-accent has-focus-visible:outline-2 "
+                        "has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"
                     ),
                     submit_label,
                 ),
@@ -68,7 +68,7 @@ class Presence(Component):
             if rows
             else div(empty),
             id=self.id,
-            className=class_name or "flex w-full max-w-md flex-col gap-4 text-sm text-stone-900",
+            className=class_name or "flex w-full max-w-md flex-col gap-4 text-sm text-ink",
             **(attrs or {}),
         )
 

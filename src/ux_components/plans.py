@@ -40,7 +40,7 @@ class Plans(Component):
                 (
                     span(name, className="font-serif text-xl font-medium tracking-tight"),
                     span(price, className="font-serif text-3xl font-semibold tracking-tight"),
-                    *(span(line, className="text-sm text-stone-600") for line in lines),
+                    *(span(line, className="text-sm text-muted") for line in lines),
                 ),
                 None,
             )
@@ -53,15 +53,15 @@ class Plans(Component):
                 plans,
                 self.value,
                 (
-                    "flex min-h-44 cursor-pointer flex-col gap-2 rounded-2xl border border-stone-200 bg-stone-50 "
-                    "px-5 py-5 has-checked:border-stone-800 has-checked:bg-white has-checked:shadow-sm "
+                    "flex min-h-44 cursor-pointer flex-col gap-2 rounded-2xl border border-line bg-surface "
+                    "px-5 py-5 has-checked:border-accent has-checked:shadow-sm "
                     "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 "
-                    "has-focus-visible:outline-stone-900"
+                    "has-focus-visible:outline-ink"
                 ),
                 submit_label,
             ),
             id=self.id,
-            className=class_name or "grid w-full min-w-0 grid-cols-1 gap-3 text-stone-900 sm:grid-cols-3",
+            className=class_name or "grid w-full min-w-0 grid-cols-1 gap-3 text-ink sm:grid-cols-3",
             role="radiogroup",
             aria_label=label,
             **(attrs or {}),

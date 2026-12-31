@@ -33,16 +33,6 @@ KIT_NAMES = {n for n in kit.__all__ if isinstance(getattr(kit, n), type)}
 PORTS = [n for n in EXAMPLE_CLASSES if n not in KIT_NAMES]
 
 
-def _fake_app(tmp_path: Path) -> Path:
-    (tmp_path / "app.py").write_text("# app\n", encoding="utf-8")
-    (tmp_path / "routes").mkdir()
-    (tmp_path / "routes" / "__init__.py").write_text("", encoding="utf-8")
-    css = tmp_path / "assets" / "css"
-    css.mkdir(parents=True)
-    (css / "input.css").write_text('@import "tailwindcss";\n', encoding="utf-8")
-    return tmp_path
-
-
 def test_every_port_is_in_an_example():  # GUARD
     assert {row["name"] for row in PORT_ROWS.values()} == set(PORTS)
     assert not [c for c in all_components() if c.__module__.startswith("examples.")]
@@ -67,11 +57,10 @@ def test_example_is_in_kit_catalog(name):
 
 
 @pytest.mark.parametrize("name", PORTS)
-def test_add_copies_runnable_port(name, tmp_path, monkeypatch):
+def test_add_copies_runnable_port(name, app_folder, monkeypatch):
     slug = name.lower()
     assert slug in PORT_ROWS, f"{name} has no component home"
-    root = _fake_app(tmp_path)
-    written = copy_component(slug, root=root)
+    written = copy_component(slug, root=app_folder)
     text = written["py"].read_text(encoding="utf-8")
     ast.parse(text)
     assert "examples" not in text

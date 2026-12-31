@@ -52,10 +52,10 @@ class ShopView(Component):
         title, *shown = self._detail(names[self.value]) if self.value in names else self._list(names)
         title_id = f"{self.id}-title"
         return section(
-            h2(title, id=title_id, className="m-0 font-serif text-2xl font-semibold tracking-tight"),
+            h2(title, id=title_id, className="m-0 wrap-anywhere font-serif text-2xl font-semibold tracking-tight"),
             *shown,
             id=self.id,
-            className=class_name or "flex w-full min-w-0 flex-col items-start gap-4 text-stone-900",
+            className=class_name or "flex w-full min-w-0 flex-col items-start gap-4 text-ink",
             aria_labelledby=title_id,
             **(attrs or {}),
         )
@@ -73,8 +73,8 @@ class ShopView(Component):
                     f"item-{key}",
                     name,
                     (
-                        "flex min-h-11 w-full cursor-pointer items-center rounded-2xl border-0 bg-stone-50 px-4 "
-                        "text-left text-sm font-medium text-stone-900 hover:bg-stone-100"
+                        "flex min-h-11 w-full cursor-pointer items-center rounded-2xl border-0 bg-soft px-4 "
+                        "text-left text-sm font-medium text-ink hover:bg-line"
                     ),
                     key,
                 )
@@ -94,8 +94,8 @@ class ShopView(Component):
                 "back",
                 self.back_label,
                 (
-                    "inline-flex min-h-11 cursor-pointer items-center rounded-full border border-stone-200 bg-white "
-                    "px-5 text-sm font-medium text-stone-900 hover:bg-stone-100"
+                    "inline-flex min-h-11 cursor-pointer items-center rounded-full border border-line bg-surface "
+                    "px-5 text-sm font-medium text-ink hover:bg-soft"
                 ),
                 "",
             ),

@@ -172,8 +172,15 @@ TYPED = {
     "slider": {"value": 7},
 }
 
+# It takes the place of another ``on_...``. The test of the component has these cases for it.
+INSTEAD = {"login": "on_signup_email"}
+
 # sign_in() and sign_out() need the request of a visitor, and run after ``on_...``.
 REFUSED = (ValidationError, RuntimeError)
+
+
+def _heard_names(stem):
+    return {name for name in inspect.signature(_class(stem)).parameters if name.startswith("on_")} - {INSTEAD.get(stem)}
 
 
 def _heard(stem, no=()):
@@ -182,6 +189,7 @@ def _heard(stem, no=()):
     With something in *no* they refuse it.
     """
     cls, got = _class(stem), []
+    names = _heard_names(stem)
 
     def on(name):
         def heard(*given):
@@ -191,7 +199,7 @@ def _heard(stem, no=()):
 
         return heard
 
-    component = cls(**{name: on(name) for name in inspect.signature(cls).parameters if name.startswith("on_")})
+    component = cls(**{name: on(name) for name in names})
     app = App.boot("actions", strict_caps=False)
     app.add(component)
     actions = [(name, list(action_signature(getattr(cls, name)).parameters))
@@ -243,8 +251,8 @@ def test_a_button_pressed_twice_does_what_it_says_once(stem):
             again = _press(app, *button)
             assert component.__render__() == page, button
             method = inspect.getattr_static(type(component), button[0].removeprefix(f"{component.id}."))
-            # Here ``on_...`` changes nothing, so an app that keeps it cannot see that it is done.
-            assert got == heard or "The app keeps it." in (method.__doc__ or ""), button
+            # Here ``on_...`` changes nothing, so an app that keeps it cannot see that it is done. Nor is there a browser.
+            assert got == heard or re.search("The (app|browser) keeps it.", method.__doc__ or ""), button
             assert again is None or f"#{component.id}" in again, f"{button}: an old page stays old"
 
 
@@ -285,7 +293,7 @@ def test_what_the_app_refuses_is_not_kept(stem):
             if len(got) > calls:
                 asked.add(got[-1][0])
                 assert _state(component) == before, (action, given)
-    assert asked == {name for name in inspect.signature(_class(stem)).parameters if name.startswith("on_")}
+    assert asked == _heard_names(stem)
 
 
 @each

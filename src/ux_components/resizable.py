@@ -19,9 +19,9 @@ class Resizable(Component):
         start: Content = "The first part",
         end: Content = "The second part",
         items: Sequence[tuple[str, Content, str]] = (
-            ("even", "Even", "1fr 1fr"),
-            ("start", "Wide start", "2fr 1fr"),
-            ("end", "Wide end", "1fr 2fr"),
+            ("even", "Even", "grid-cols-[1fr_1fr]"),
+            ("start", "Wide start", "grid-cols-[2fr_1fr]"),
+            ("end", "Wide end", "grid-cols-[1fr_2fr]"),
         ),
         label: str = "Widths",
         submit_label: Content = "Choose",
@@ -29,7 +29,7 @@ class Resizable(Component):
         class_name: str = "",
         attrs: Mapping[str, object] | None = None,
     ):
-        """``items``: (key, what is shown, the two widths as CSS columns).
+        """``items``: (key, what is shown, the two widths as a class of Tailwind).
 
         ``Resizable(value=...)``: the key each visitor starts with, ``""`` for the first.
         ``submit_label``: the button that a browser without the script shows.
@@ -47,9 +47,9 @@ class Resizable(Component):
                     choices,
                     chosen,
                     (
-                        "inline-flex min-h-11 cursor-pointer items-center rounded-full bg-stone-100 px-4 text-sm "
-                        "has-checked:bg-stone-900 has-checked:text-stone-50 has-focus-visible:outline-2 "
-                        "has-focus-visible:outline-offset-2 has-focus-visible:outline-stone-900"
+                        "inline-flex min-h-11 cursor-pointer items-center rounded-full bg-soft px-4 text-sm "
+                        "has-checked:bg-accent has-checked:text-on-accent has-focus-visible:outline-2 "
+                        "has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"
                     ),
                     submit_label,
                 ),
@@ -58,13 +58,15 @@ class Resizable(Component):
                 aria_label=label,
             ),
             div(
-                div(start, className="min-w-0 bg-stone-50 p-4 text-sm"),
-                div(end, className="min-w-0 border-0 border-l border-solid border-stone-200 bg-white p-4 text-sm"),
-                className="grid min-h-36 overflow-hidden rounded-2xl border border-stone-200",
-                style=f"grid-template-columns: {widths.get(chosen, '1fr 1fr')}",
+                div(start, className="min-w-0 bg-soft p-4 text-sm"),
+                div(end, className="min-w-0 border-0 border-l border-solid border-line bg-surface p-4 text-sm"),
+                className=(
+                    "grid min-h-36 overflow-hidden rounded-2xl border border-line "
+                    f"{widths.get(chosen, 'grid-cols-[1fr_1fr]')}"
+                ),
             ),
             id=self.id,
-            className=class_name or "flex w-full min-w-0 flex-col gap-4 text-stone-900",
+            className=class_name or "flex w-full min-w-0 flex-col gap-4 text-ink",
             **(attrs or {}),
         )
 

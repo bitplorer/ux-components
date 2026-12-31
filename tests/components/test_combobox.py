@@ -16,10 +16,10 @@ def _nothing(app, component):
 
 def test_inputs():
     panel = dict.fromkeys(("filter_label", "submit_label"))
-    items = {"items": lambda x: {"items": (("one", x),)}, "value": lambda x: {"value": "one"}}
+    items = {"items": lambda x: {"items": (("one", x),)}, "value": lambda x: {"value": "one"}, "disabled": None}
     check_inputs(Combobox, **{**items, "items": lambda x: {"items": (("one", x),), "value": "one"}}, empty=None, **panel)
     check_inputs(Combobox, _open, **items, empty=None)
-    check_inputs(Combobox, _nothing, items=None, value=None)
+    check_inputs(Combobox, _nothing, items=None, value=None, disabled=None)
 
 
 def _app(**inputs):
@@ -53,3 +53,29 @@ def test_the_panel_names_the_button_that_closes_it():
     button = re.search(r'<button[^>]*id="combobox-trigger"[^>]*>', page)[0]
     assert 'aria-expanded="true"' in button and 'aria-controls="combobox-panel"' in button
     assert 'data-channel-popover="combobox-trigger"' in page
+
+
+def test_enter_takes_the_first_choice_for_the_text_that_was_sent():
+    got = []
+    app, box = _app(items=(("all", "Everyone"), ("one", "One"), ("two", "Two")), on_change=got.append)
+    app.dispatch("combobox.take", q="tw")  # closed
+    app.dispatch("combobox.show")
+    assert "ring-1" not in box.__render__()
+    app.dispatch("combobox.take", q=" ")
+    app.dispatch("combobox.take", q="zzz")
+    assert got == [] and box.open
+    app.dispatch("combobox.search", q="tw")
+    assert box.__render__().count("ring-1") == 1
+    app.dispatch("combobox.take", q="ONE")  # the page shows "Two", and "Everyone" comes before "One" in the items
+    assert got == ["one"] and not box.open
+
+
+def test_enter_passes_over_a_choice_that_is_disabled():
+    got = []
+    app, box = _app(items=(("one", "One"), ("two", "One more")), disabled=("one",), on_change=got.append)
+    app.dispatch("combobox.show")
+    app.dispatch("combobox.search", q="one")
+    [line] = re.findall(r"<button[^>]*ring-1[^>]*>", box.__render__())
+    assert "aria-disabled" not in line
+    app.dispatch("combobox.take", q="one")
+    assert got == ["two"]

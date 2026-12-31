@@ -54,7 +54,7 @@ class PricingSection(Component):
         A text that it returns is shown as a notice.
         It gets a key and no price: look the price up where you charge it.
         """
-        cell_class = "border-t border-stone-200 px-3 py-3 text-stone-600"
+        cell_class = "border-t border-line px-3 py-3 text-muted"
         return div(
             table(
                 thead(
@@ -89,7 +89,7 @@ class PricingSection(Component):
                 aria_label=label,
             ),
             id=self.id,
-            className=class_name or "w-full min-w-0 overflow-x-auto text-stone-900",
+            className=class_name or "w-full min-w-0 overflow-x-auto text-ink",
             **(attrs or {}),
         )
 
@@ -100,9 +100,9 @@ class PricingSection(Component):
             aria_label=f"{self.choose_label} {name}",
             aria_pressed="true" if key == self.value else "false",
             className=(
-                "inline-flex min-h-11 cursor-pointer items-center rounded-full border border-stone-200 bg-white px-4 "
-                "text-sm text-stone-900 aria-pressed:border-stone-900 aria-pressed:bg-stone-900 "
-                "aria-pressed:text-stone-50"
+                "inline-flex min-h-11 cursor-pointer items-center rounded-full border border-line bg-surface px-4 "
+                "text-sm text-ink aria-pressed:border-accent aria-pressed:bg-accent "
+                "aria-pressed:text-on-accent"
             ),
             **bind(self.choose, key=key),
         )

@@ -40,8 +40,8 @@ class Carousel(Component):
                 span(
                     "",
                     className=(
-                        "block h-2 w-2 rounded-full bg-stone-400 group-aria-[current=true]:w-5 "
-                        "group-aria-[current=true]:bg-stone-800"
+                        "block h-2 w-2 rounded-full bg-edge group-aria-[current=true]:w-5 "
+                        "group-aria-[current=true]:bg-accent"
                     ),
                 ),
                 type="button",
@@ -62,7 +62,7 @@ class Carousel(Component):
                     previous_label,
                     (
                         "absolute left-3 top-1/2 inline-flex size-11 -translate-y-1/2 cursor-pointer items-center "
-                        "justify-center rounded-full border-0 bg-white text-xl text-stone-900 shadow-sm hover:shadow"
+                        "justify-center rounded-full border-0 bg-surface text-xl text-ink shadow-sm hover:shadow"
                     ),
                     "swipe.right",
                     keys[at - 1],
@@ -73,7 +73,7 @@ class Carousel(Component):
                     next_label,
                     (
                         "absolute right-3 top-1/2 inline-flex size-11 -translate-y-1/2 cursor-pointer items-center "
-                        "justify-center rounded-full border-0 bg-white text-xl text-stone-900 shadow-sm hover:shadow"
+                        "justify-center rounded-full border-0 bg-surface text-xl text-ink shadow-sm hover:shadow"
                     ),
                     "swipe.left",
                     keys[(at + 1) % len(keys)],
@@ -93,8 +93,8 @@ class Carousel(Component):
             id=self.id,
             className=class_name
             or (
-                "relative h-72 w-full min-w-0 touch-pan-y select-none overflow-hidden rounded-2xl bg-stone-50 "
-                "text-stone-900"
+                "relative h-72 w-full min-w-0 touch-pan-y select-none overflow-hidden rounded-2xl bg-soft "
+                "text-ink"
             ),
             role="region",
             aria_roledescription="carousel",

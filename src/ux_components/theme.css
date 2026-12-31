@@ -1,0 +1,53 @@
+/* The colors of the components, by what they are for. The app's own @theme wins over each of them:
+
+     @theme { --color-accent: light-dark(#1d4ed8, #93c5fd); --color-on-accent: light-dark(#fff, #0b1220); }
+
+   light-dark(light, dark): a page is dark where its color-scheme says so. Without one in the app all stays light. */
+@theme default {
+  --color-surface: light-dark(#ffffff, #1c1917);   /* a panel, a card, a field */
+  --color-soft: light-dark(#f5f5f4, #292524);      /* on a surface: a row, a track, what the pointer is on */
+  --color-ink: light-dark(#1c1917, #f5f5f4);       /* text, and the ring of the focus */
+  --color-muted: light-dark(#57534e, #b4aca6);     /* text that says less */
+  --color-line: light-dark(#e7e5e4, #3b3532);      /* parts two things, nobody has to see it */
+  --color-edge: light-dark(#79716b, #8c847e);      /* the border of a field: 3:1, as it shows where to type */
+  --color-accent: light-dark(#292524, #e7e5e4);    /* the main button, what is chosen */
+  --color-on-accent: light-dark(#fafaf9, #1c1917);
+  --color-danger: light-dark(#be123c, #fb7185);    /* deletes, or went wrong. Also as text */
+  --color-on-danger: light-dark(#fff1f2, #4c0519);
+  --color-success: light-dark(#047857, #6ee7b7);
+  --color-warning: light-dark(#92400e, #fcd34d);
+  --color-info: light-dark(#0369a1, #7dd3fc);
+}
+
+/* The states of each button, field and choice, also of those that the app writes itself. CSS of the app that stands in no
+   layer wins, and so does a class with "!", as opacity-100!. */
+@layer states {
+  body { overflow-wrap: break-word; } /* Not "anywhere": then a short text beside a long one breaks too. */
+
+  :is(button, input, select, textarea):disabled:not(:where(label > *)), [aria-disabled="true"], label:has(> :disabled) { opacity: 0.5; cursor: default; }
+  :is(button, a[href], label:has(> [type="radio"], > [type="checkbox"])):not(:disabled, [aria-disabled="true"], :has(> :disabled)):active { opacity: 0.7; }
+  [aria-invalid="true"] { border-color: var(--color-danger); }
+
+  /* ux-busy: Channel waits for the answer. Only what was pressed shows it, not a form or a region that loads. A quick answer shows nothing. */
+  :is(button, a).ux-busy, form.ux-busy :is([type="submit"], button:not([type])), label:has(> :is([type="radio"], [type="checkbox"]).ux-busy) {
+    opacity: 0.6;
+    cursor: progress;
+    transition: opacity 0s 0.2s;
+  }
+
+  /* Safari on a phone zooms in on a field with a smaller text. */
+  @media (pointer: coarse) { :is(input, select, textarea).text-sm { font-size: 1rem; } }
+
+  /* The colors of the visitor take the backgrounds away, and with them what is chosen. */
+  @media (forced-colors: active) {
+    button { border: 1px solid; }
+    :is(button, input, select, textarea):disabled, [aria-disabled="true"], label:has(> :disabled) { opacity: 1; border-color: GrayText; color: GrayText; }
+    :is([aria-pressed="true"], [aria-checked="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"])), label:has(> .sr-only:checked) {
+      forced-color-adjust: none;
+      background: SelectedItem;
+      color: SelectedItemText;
+      &:is(:disabled, [aria-disabled="true"], :has(> :disabled)) { opacity: 0.5; }
+    }
+    :is([aria-pressed="true"], [aria-checked="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"])) * { color: inherit; }
+  }
+}

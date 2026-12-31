@@ -9,7 +9,7 @@ from typing import Any
 
 from examples.foundation import Counter, Switch, Planes
 from examples.presence import Tabs, Accordion, Dropdown, Sheet
-from examples.shell import AppShell, BottomNav, Breadcrumb, Fab, Popover
+from examples.shell import AppShell, BottomNav, Breadcrumb, ContextMenu, Popover
 from examples.overlays import Banner, Command, Lightbox, Toast
 from examples.forms import Login, Typeahead
 from examples.fields import (
@@ -127,7 +127,8 @@ PATTERNS: list[dict[str, Any]] = [
         "Tabs morph one region. They do not remount the page.",
         ("Morph-then-Play",),
         "tab is a name, not an index. Panels keep stable ids (#tab-cut) so a "
-        "later stagger Plan can address survivors. Opening a tab is public.",
+        "later stagger Plan can address survivors. Opening a tab is public. With label=\"Language\" they show one "
+        "text in two languages: see examples/systems.py.",
         Tabs,
         file="examples/presence.py",
     ),
@@ -226,14 +227,15 @@ PATTERNS: list[dict[str, Any]] = [
         file="examples/shell.py",
     ),
     _p(
-        "fab",
+        "overflow",
         "Chrome",
-        "Floating button",
-        "A menu of deeds",
+        "Actions of a row",
+        "A small menu behind three dots",
         "The button opens the menu, and an item does the work.",
         ("Ops-as-data", "Cap Law"),
-        "on_run gets the key of the item. It needs no Cap, so a deed that does opens a Dialog that asks.",
-        Fab,
+        "ContextMenu(small=True, trigger=\"⋯\", label=\"Actions\"). on_run gets the key of the item. It needs no "
+        "Cap, so a deed that does opens a Dialog that asks.",
+        ContextMenu,
         file="examples/shell.py",
     ),
     _p(
@@ -429,7 +431,7 @@ PATTERNS: list[dict[str, Any]] = [
         file="examples/lists.py",
     ),
     _p(
-        "pages",
+        "pagination",
         "Collections",
         "Pagination",
         "One page at a time",
@@ -534,11 +536,11 @@ PATTERNS: list[dict[str, Any]] = [
         file="examples/feeds.py",
     ),
     _p(
-        "activity",
+        "pages",
         "Collections",
         "Feed",
-        "Some at a time",
-        "What has happened, with a button for more.",
+        "Load more",
+        "Some at a time, with a button for more.",
         ("Ops-as-data",),
         "How many are shown is kept for each visitor. The items are data of the app.",
         Feed,

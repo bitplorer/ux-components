@@ -1,4 +1,4 @@
-"""Atelier of Patterns host.
+"""Atelier of Patterns host. The current app that shows the components, with their colors, is ``apps/gallery``.
 
 Isolation Law: never imports ux_channel or CEK.
 Channel attaches only through App.use_channel(asgi_app=...).
@@ -29,6 +29,7 @@ from apps.atelier_studio.surround import (
     toast_host,
 )
 from examples.catalog import PATTERNS, all_components, by_slug
+from ux_components.breadcrumb import Breadcrumb
 from ux_compose.htmx import Htmx
 from ux_compose.live_client import CHANNEL_JS_URL
 from ux_dom import Document, XElement
@@ -81,7 +82,8 @@ DOCUMENT = _document()
 UX = App.boot("AtelierStudio", strict_caps=True)
 UX.use_dom(DOCUMENT)
 UX.use_behavior()
-UX.add(*all_components())
+UX.add(*(one for one in all_components() if one is not Breadcrumb))
+UX.add(Breadcrumb(items=(("/", "All patterns"), ("/p/crumbs", "Breadcrumb"))))  # its links lead to real pages
 
 
 def _inst(cid: str):

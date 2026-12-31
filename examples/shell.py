@@ -1,4 +1,4 @@
-"""The frame — app frame, breadcrumb, bottom nav, popover, floating button.
+"""The frame — app frame, breadcrumb, bottom nav, popover, the menu of a row.
 
 BottomNav and Breadcrumb are links to pages, without a state. AppShell shows one of its regions and keeps which one.
 
@@ -18,7 +18,7 @@ from ux_compose import (
 from ux_components.appshell import AppShell
 from ux_components.bottomnav import BottomNav
 from ux_components.breadcrumb import Breadcrumb
-from ux_components.fab import Fab
+from ux_components.contextmenu import ContextMenu
 from ux_components.popover import Popover
 
 
@@ -32,10 +32,10 @@ ROUTES = (
 
 def demo() -> None:
     app = App.boot("Shell")
-    app.add(AppShell, Breadcrumb, BottomNav, Popover, Fab)
+    app.add(AppShell, Breadcrumb, BottomNav, Popover, ContextMenu(small=True, trigger="⋯"))
     print("go", app.dispatch("appshell.go", key="two"))
     print("pop", app.dispatch("popover.show"))
-    print("fab", app.dispatch("fab.show"))
+    print("menu", app.dispatch("contextmenu.run", key="one"))
 
 
 if __name__ == "__main__":

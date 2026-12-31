@@ -43,14 +43,14 @@ class Progress(Component):
                 id=bar_id,
                 # accent-* has no effect: the reset of Tailwind gives a border, and that ends the look of the browser.
                 className=(
-                    "h-3 w-full appearance-none overflow-hidden rounded-full bg-stone-300 "
-                    "[&::-webkit-progress-bar]:bg-stone-300 [&::-webkit-progress-value]:bg-stone-800 "
-                    "[&::-moz-progress-bar]:bg-stone-800 indeterminate:animate-pulse "
-                    "indeterminate:[&::-webkit-progress-bar]:bg-stone-500 "
-                    "indeterminate:[&::-moz-progress-bar]:bg-stone-500 motion-reduce:animate-none"
+                    "h-3 w-full appearance-none overflow-hidden rounded-full bg-line forced-color-adjust-none forced-colors:border "
+                    "[&::-webkit-progress-bar]:bg-line [&::-webkit-progress-value]:bg-accent "
+                    "[&::-moz-progress-bar]:bg-accent indeterminate:animate-pulse "
+                    "indeterminate:[&::-webkit-progress-bar]:bg-edge "
+                    "indeterminate:[&::-moz-progress-bar]:bg-edge motion-reduce:animate-none"
                 ),
             ),
             id=self.id,
-            className=class_name or "flex w-full max-w-xl flex-col gap-2 text-stone-900",
+            className=class_name or "flex w-full max-w-xl flex-col gap-2 text-ink",
             **(attrs or {}),
         )

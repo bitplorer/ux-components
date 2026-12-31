@@ -57,7 +57,7 @@ class UndoSnack(Component):
             else empty,
             div(self._snack() if self.gone else "", role="status"),
             id=self.id,
-            className=class_name or "flex w-full max-w-xl flex-col gap-3 text-stone-900",
+            className=class_name or "flex w-full max-w-xl flex-col gap-3 text-ink",
             **(attrs or {}),
         )
 
@@ -67,37 +67,37 @@ class UndoSnack(Component):
     def _row(self, key: str, name: str):
         item_id, button_id = f"{self.id}-item-{key}", f"{self.id}-remove-{key}"
         return li(
-            span(name, id=item_id),
+            span(name, id=item_id, className="min-w-0 flex-1 basis-16"),
             button(
                 self.remove_label,
                 type="button",
                 id=button_id,
                 aria_labelledby=f"{button_id} {item_id}",
                 className=(
-                    "inline-flex min-h-11 shrink-0 cursor-pointer items-center rounded-full border border-stone-200 "
-                    "bg-white px-4 text-sm font-medium text-stone-900 hover:bg-stone-100"
+                    "inline-flex min-h-11 max-w-full shrink-0 cursor-pointer items-center rounded-full border border-line "
+                    "bg-surface px-4 text-sm font-medium text-ink hover:bg-soft"
                 ),
                 **bind(self.remove, key=key),
             ),
-            className="flex min-w-0 items-center justify-between gap-3 rounded-2xl bg-stone-50 px-4 py-2 text-sm",
+            className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-2xl bg-soft px-4 py-2 text-sm",
         )
 
     def _snack(self):
         return div(
-            span(f"{self.removed_label} {self.gone_name}"),
+            span(f"{self.removed_label} {self.gone_name}", className="min-w-0 flex-1 basis-16"),
             button(
                 self.undo_label,
                 type="button",
                 id=f"{self.id}-undo",
                 className=(
-                    "inline-flex min-h-11 shrink-0 cursor-pointer items-center rounded-full border-0 bg-stone-50 px-4 "
-                    "text-sm font-medium text-stone-900 hover:bg-stone-200"
+                    "inline-flex min-h-11 max-w-full shrink-0 cursor-pointer items-center rounded-full border-0 bg-soft px-4 "
+                    "text-sm font-medium text-ink hover:bg-line"
                 ),
                 **bind(self.undo, key=self.gone),
             ),
             className=(
-                "flex min-w-0 items-center justify-between gap-3 rounded-2xl bg-stone-800 px-4 py-2 text-sm "
-                "text-stone-50"
+                "flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-2xl bg-accent px-4 py-2 text-sm "
+                "text-on-accent"
             ),
         )
 

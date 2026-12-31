@@ -87,9 +87,7 @@ def test_a11y_and_caps_p2_d():
 
 
 @pytest.mark.skipif(not HAS_DOM, reason="ux-dom")
-def test_copy_p2_d(tmp_path: Path):
-    (tmp_path / "app.py").write_text("# app\n", encoding="utf-8")
-    (tmp_path / "routes").mkdir()
+def test_copy_p2_d(app_folder: Path):
     for stem in P2_D:
-        written = copy_component(stem, root=tmp_path)
+        written = copy_component(stem, root=app_folder)
         ast.parse(written["py"].read_text(encoding="utf-8"))

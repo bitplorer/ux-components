@@ -23,8 +23,8 @@ class Planes(Component):
     ):
         """A change of a MorphState paints the component. A change of a RefState waits for the next paint."""
         press = (
-            "min-h-11 cursor-pointer rounded-full border border-stone-200 bg-white px-5 text-sm font-medium "
-            "text-stone-900 hover:bg-stone-100"
+            "min-h-11 cursor-pointer rounded-full border border-line bg-surface px-5 text-sm font-medium "
+            "text-ink hover:bg-soft"
         )
         return div(
             p(f"MorphState: {self.shown}. RefState: {self.kept}.", className="tabular-nums", role="status"),
@@ -34,7 +34,7 @@ class Planes(Component):
                 className="flex flex-wrap gap-3",
             ),
             id=self.id,
-            className=class_name or "flex flex-col gap-4 text-stone-900",
+            className=class_name or "flex flex-col gap-4 text-ink",
             role="group",
             aria_label=label,
             **(attrs or {}),

@@ -17,6 +17,7 @@ htmlcov/
 
 # Tailwind build output
 assets/css/output.css
+apps/gallery/assets/static/
 
 # serve dev: pid, restart request and result, shared state
 .uxcompose-serve-dev.*

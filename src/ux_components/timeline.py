@@ -36,9 +36,9 @@ class Timeline(Component):
         choices = [("", all_label, None), *((key, name, None) for key, name in groups)]
         rows = [
             li(
-                div(names.get(group, ""), className="text-xs font-medium text-stone-600"),
+                div(names.get(group, ""), className="text-xs font-medium text-muted"),
                 div(title, className="text-sm font-semibold"),
-                div(body, className="text-sm leading-relaxed text-stone-600"),
+                div(body, className="text-sm leading-relaxed text-muted"),
             )
             for group, title, body in items
             if self.value in ("", group)
@@ -51,9 +51,9 @@ class Timeline(Component):
                     choices,
                     self.value,
                     (
-                        "flex min-h-11 cursor-pointer items-center rounded-full bg-stone-100 px-4 text-sm font-medium "
-                        "has-checked:bg-stone-800 has-checked:text-stone-50 has-focus-visible:outline-2 "
-                        "has-focus-visible:outline-offset-2 has-focus-visible:outline-stone-900"
+                        "flex min-h-11 cursor-pointer items-center rounded-full bg-soft px-4 text-sm font-medium "
+                        "has-checked:bg-accent has-checked:text-on-accent has-focus-visible:outline-2 "
+                        "has-focus-visible:outline-offset-2 has-focus-visible:outline-ink"
                     ),
                     submit_label,
                 ),
@@ -65,13 +65,13 @@ class Timeline(Component):
                 *rows,
                 role="list",
                 className=(
-                    "m-0 flex list-none flex-col gap-4 border-0 border-l border-solid border-stone-200 p-0 pl-4"
+                    "m-0 flex list-none flex-col gap-4 border-0 border-l border-solid border-line p-0 pl-4"
                 ),
             )
             if rows
             else div(empty),
             id=self.id,
-            className=class_name or "flex w-full max-w-xl flex-col gap-4 text-stone-900",
+            className=class_name or "flex w-full max-w-xl flex-col gap-4 text-ink",
             **(attrs or {}),
         )
 

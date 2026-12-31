@@ -61,8 +61,7 @@ class LimitedNote(Component):
                     name="text",
                     id=field,
                     className=(
-                        "min-h-24 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 py-3 text-sm "
-                        "aria-[invalid=true]:border-rose-300"
+                        "min-h-24 w-full rounded-2xl border border-edge bg-surface px-4 py-3 text-sm"
                     ),
                     data_channel_on="input delay:300",
                     **bind(self.count),
@@ -72,24 +71,24 @@ class LimitedNote(Component):
                     id=count,
                     role="status",
                     data_over="1" if left < 0 else None,
-                    className="m-0 text-xs text-stone-500 data-[over]:text-rose-700",
+                    className="m-0 text-xs text-muted data-[over]:text-danger",
                 ),
                 button(
                     submit_label,
                     type="submit",
                     className=(
                         "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
-                        "border-0 bg-stone-800 px-5 text-sm font-medium text-stone-50"
+                        "border-0 bg-accent px-5 text-sm font-medium text-on-accent hover:bg-accent/90"
                     ),
                     **bind(self.save),
                 ),
                 className=(
-                    "flex flex-col gap-2 [&_[role=alert]]:m-0 [&_[role=alert]]:text-xs [&_[role=alert]]:text-rose-700"
+                    "flex flex-col gap-2 [&_[role=alert]]:m-0 [&_[role=alert]]:text-xs [&_[role=alert]]:text-danger"
                 ),
             ),
             p(saved_label, role="status") if self.saved else "",
             id=self.id,
-            className=class_name or "w-full max-w-xl text-stone-900",
+            className=class_name or "w-full max-w-xl text-ink",
             **(attrs or {}),
         )
 

@@ -97,7 +97,7 @@ class CheckoutFlow(Component):
                         type="button",
                         className=(
                             "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
-                            "border-0 bg-stone-800 px-5 text-sm font-medium text-stone-50"
+                            "border-0 bg-accent px-5 text-sm font-medium text-on-accent hover:bg-accent/90"
                         ),
                         **bind(self.again),
                     )
@@ -107,7 +107,7 @@ class CheckoutFlow(Component):
         return div(
             *inside,
             id=self.id,
-            className=class_name or "flex w-full max-w-xl flex-col gap-4 text-stone-900",
+            className=class_name or "flex w-full max-w-xl flex-col gap-4 text-ink",
             **(attrs or {}),
         )
 
@@ -130,8 +130,7 @@ class CheckoutFlow(Component):
                 value=value,
                 autocomplete=known_as,
                 className=(
-                    "min-h-11 w-full rounded-2xl border border-stone-200 bg-stone-50 px-4 text-sm "
-                    "aria-[invalid=true]:border-rose-300"
+                    "min-h-11 w-full rounded-2xl border border-edge bg-surface px-4 text-sm"
                 ),
             ),
             className="flex flex-col gap-1.5",
@@ -148,12 +147,12 @@ class CheckoutFlow(Component):
                     type="submit",
                     className=(
                         "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
-                        "border-0 bg-stone-800 px-5 text-sm font-medium text-stone-50"
+                        "border-0 bg-accent px-5 text-sm font-medium text-on-accent hover:bg-accent/90"
                     ),
                     **bind(self.save),
                 ),
                 className=(
-                    "flex flex-col gap-4 [&_[role=alert]]:m-0 [&_[role=alert]]:text-xs [&_[role=alert]]:text-rose-700"
+                    "flex flex-col gap-4 [&_[role=alert]]:m-0 [&_[role=alert]]:text-xs [&_[role=alert]]:text-danger"
                 ),
             ),
         )
@@ -163,7 +162,7 @@ class CheckoutFlow(Component):
         return (
             h2(self.review_title, className="m-0 font-serif text-2xl font-semibold tracking-tight"),
             div(self.summary() if isroutine(self.summary) else self.summary),
-            div(*map(p, self.address), className="rounded-2xl bg-stone-50 px-5 py-4 text-sm leading-relaxed [&>p]:m-0"),
+            div(*map(p, self.address), className="rounded-2xl bg-soft px-5 py-4 text-sm leading-relaxed [&>p]:m-0"),
             button(
                 self.change_label,
                 type="button",
@@ -177,10 +176,10 @@ class CheckoutFlow(Component):
                     [(key, shown, None) for key, shown in self.items],
                     way,
                     (
-                        "inline-flex min-h-11 cursor-pointer items-center rounded-full border border-stone-200 "
-                        "bg-stone-50 px-4 text-sm font-medium has-checked:bg-stone-900 has-checked:text-stone-50 "
+                        "inline-flex min-h-11 cursor-pointer items-center rounded-full border border-line "
+                        "bg-surface px-4 text-sm font-medium has-checked:bg-accent has-checked:text-on-accent "
                         "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 "
-                        "has-focus-visible:outline-stone-900"
+                        "has-focus-visible:outline-ink"
                     ),
                     self.items_label,
                 ),
@@ -193,7 +192,7 @@ class CheckoutFlow(Component):
                 type="button",
                 className=(
                     "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full "
-                    "border-0 bg-stone-800 px-5 text-sm font-medium text-stone-50"
+                    "border-0 bg-accent px-5 text-sm font-medium text-on-accent hover:bg-accent/90"
                 ),
                 **bind(self.place, key=way, address=self._shown()),
             ),

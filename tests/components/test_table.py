@@ -1,5 +1,8 @@
+import re
 from datetime import date
 from decimal import Decimal
+
+import pytest
 
 from tests.component_inputs import check_inputs, page_of
 from tests.visitor_flow import browser_intent
@@ -86,3 +89,23 @@ def test_numbers_are_in_order_also_very_long_ones():
     long = "9" * 5000
     table = Table(columns=[("n", "N")], rows=[(cell[:9], (cell,)) for cell in (long, "10", "009", "2 b", "2 A")], sort="n")
     assert [cells[0] for _, cells in table._rows()] == ["2 A", "2 b", "009", "10", long]
+
+
+@pytest.mark.parametrize("way", [False, True])
+def test_an_empty_cell_shows_nothing_and_comes_after_the_others(way):
+    columns = (("name", "Name"), ("price", "Price", lambda price: f"{price:.2f}"))
+    page = page_of(Table, columns=columns, rows=[("a", (None, None)), ("b", ("B", 2))], sort="price", descending=way)
+    assert "None" not in page and "2.00" in page and page.index('id="table-b"') < page.index('id="table-a"')
+    assert 'aria-label="Select a"' in page  # without a name, its key
+
+
+def test_a_row_with_too_few_cells_is_named():
+    with pytest.raises(ValueError, match="table: the row 'b' has 1 cells for 2 columns"):
+        page_of(Table, rows=[("a", ("A", 1)), ("b", ("B",))], sort="amount")
+
+
+def test_the_part_that_scrolls_sideways_has_a_name_and_the_focus():
+    page = page_of(Table, label="Orders")
+    assert re.search(r'<div[^>]*role="region"[^>]*>', page)[0].count('aria-label="Orders"') == 1
+    assert re.search(r'<div[^>]*role="region"[^>]*>', page)[0].count('tabindex="0"') == 1
+    assert page.count('id="orders--scroll"') + page.count('id="table--scroll"') == 1

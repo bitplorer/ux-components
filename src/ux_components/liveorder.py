@@ -56,7 +56,7 @@ class LiveOrder(Component):
         return div(
             *(self._end() if self.status == "placed" else self._open()),
             id=self.id,
-            className=class_name or "flex w-full max-w-md flex-col gap-4 text-stone-900",
+            className=class_name or "flex w-full max-w-md flex-col gap-4 text-ink",
             data_status=self.status,
             **(attrs or {}),
         )
@@ -69,14 +69,14 @@ class LiveOrder(Component):
         return button(shown, type="button", id=f"{self.id}-{name}", className=look, **wiring)
 
     def _end(self):
-        yield div(self.placed, role="status", className="rounded-2xl bg-stone-50 px-5 py-4 text-sm")
+        yield div(self.placed, role="status", className="rounded-2xl bg-soft px-5 py-4 text-sm")
         if self.again_label:
             yield self._button(
                 "again",
                 self.again_label,
                 (
                     "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border "
-                    "border-stone-200 bg-white px-5 text-sm font-medium text-stone-900 hover:bg-stone-100"
+                    "border-line bg-surface px-5 text-sm font-medium text-ink hover:bg-soft"
                 ),
                 bind(self.again),
             )
@@ -84,14 +84,14 @@ class LiveOrder(Component):
     def _open(self):
         items, total = self._order()
         rows = [
-            li(span(what), span(amount), className="flex justify-between gap-3 text-sm tabular-nums")
+            li(span(what, className="wrap-anywhere"), span(amount), className="flex justify-between gap-3 text-sm tabular-nums")
             for what, amount in items
         ]
         yield ul(*rows, role="list", className="m-0 flex list-none flex-col gap-2 p-0")
         yield p(
             span(self.total_label),
             span(total),
-            className="m-0 flex justify-between gap-3 border-t border-stone-200 pt-3 font-semibold tabular-nums",
+            className="m-0 flex justify-between gap-3 border-t border-line pt-3 font-semibold tabular-nums",
         )
         if self.status == "ready":
             yield self._button(
@@ -99,7 +99,7 @@ class LiveOrder(Component):
                 self.place_label,
                 (
                     "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border-0 "
-                    "bg-stone-800 px-5 text-sm font-medium text-stone-50 hover:bg-stone-700"
+                    "bg-accent px-5 text-sm font-medium text-on-accent hover:bg-accent/90"
                 ),
                 bind(self.place, shown=str((items, total))),
             )
@@ -109,7 +109,7 @@ class LiveOrder(Component):
                 self.prepare_label,
                 (
                     "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border "
-                    "border-stone-200 bg-white px-5 text-sm font-medium text-stone-900 hover:bg-stone-100"
+                    "border-line bg-surface px-5 text-sm font-medium text-ink hover:bg-soft"
                 ),
                 bind(self.prepare),
             )

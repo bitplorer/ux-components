@@ -29,8 +29,8 @@ class Avatar(Component):
             id=self.id,
             className=class_name
             or (
-                "inline-flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-stone-800 "
-                "text-lg font-semibold text-stone-50"
+                "inline-flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-accent "
+                "text-lg font-semibold text-on-accent"
             ),
             role="img",
             aria_label=name,
