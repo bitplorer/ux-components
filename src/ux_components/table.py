@@ -40,9 +40,7 @@ type Rows = Sequence[tuple[str, Sequence[Cell]]]
 
 
 def _in_order(cell: Cell) -> tuple:
-    """Numbers by value, then dates, then texts, then the empty ones: 9 before 10, and "oak" next to "Oak"."""
-    if cell is None:
-        return 3, 0
+    """Numbers by value, then dates, then texts: 9 before 10, and "oak" next to "Oak"."""
     if isinstance(cell, int | float | Decimal):
         return 0, cell
     if isinstance(cell, date):
@@ -157,7 +155,9 @@ class Table(Component):
                 raise ValueError(f"{self.id}: the row {key!r} has {len(cells)} cells for {len(self.columns)} columns")
         for at, column in enumerate(self.columns):
             if column[0] == self.sort:
-                return sorted(rows, key=lambda row: _in_order(row[1][at]), reverse=self.descending)
+                filled = [row for row in rows if row[1][at] is not None]
+                empty = [row for row in rows if row[1][at] is None]  # at the end, in both directions
+                return sorted(filled, key=lambda row: _in_order(row[1][at]), reverse=self.descending) + empty
         return rows
 
     def _selected(self, rows: Rows) -> tuple[str, ...]:

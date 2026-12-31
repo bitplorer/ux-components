@@ -18,7 +18,8 @@ from ux_compose import App
         (ToggleGroup, None, "choose", "on_change"),
     ],
 )
-def test_a_disabled_choice(component, opens, chooses, tells):
+@pytest.mark.parametrize("two", [["two"], "two"], ids=["list", "text"])  # a text is easily written for ("two",)
+def test_a_disabled_choice(component, opens, chooses, tells, two):
     got, disabled = [], []
     app = App.boot("disabled", strict_caps=False)
     unit = component(disabled=lambda: disabled, **{tells: got.append})
@@ -26,7 +27,7 @@ def test_a_disabled_choice(component, opens, chooses, tells):
     if opens:
         app.dispatch(f"{unit.id}.{opens}")
     before = unit.__render__()
-    disabled.append("two")  # after this page was painted
+    disabled = two  # after this page was painted
     app.dispatch(f"{unit.id}.{chooses}", key="two")
     assert got == []
     page = unit.__render__()
@@ -34,6 +35,6 @@ def test_a_disabled_choice(component, opens, chooses, tells):
     assert page.count('aria-disabled="true"') + page.count('disabled="disabled"') == 1
     actions = "data-channel-action="
     assert page.count(actions) == before.count(actions) - (component is not ToggleGroup)
-    disabled.clear()
+    disabled = []
     app.dispatch(f"{unit.id}.{chooses}", key="two")
     assert len(got) == 1

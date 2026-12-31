@@ -107,9 +107,10 @@ def test_numbers_are_in_order_also_very_long_ones():
     assert [cells[0] for _, cells in table._rows()] == ["2 A", "2 b", "009", "10", long]
 
 
-def test_an_empty_cell_shows_nothing_and_comes_after_the_others():
+@pytest.mark.parametrize("way", [False, True])
+def test_an_empty_cell_shows_nothing_and_comes_after_the_others(way):
     columns = (("name", "Name"), ("price", "Price", lambda price: f"{price:.2f}"))
-    page = page_of(Table, columns=columns, rows=[("a", (None, None)), ("b", ("B", 2))], sort="price")
+    page = page_of(Table, columns=columns, rows=[("a", (None, None)), ("b", ("B", 2))], sort="price", descending=way)
     assert "None" not in page and "2.00" in page and page.index('id="table-b"') < page.index('id="table-a"')
     assert 'aria-label="Select a"' in page  # without a name, its key
 

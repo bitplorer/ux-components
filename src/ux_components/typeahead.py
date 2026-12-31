@@ -130,10 +130,10 @@ class Typeahead(Component):
 
     @action
     def choose(self, key: str = ""):
-        return self._choose(key)
+        return self._choose(key) if key in self._found() else update_with(self)
 
     def _choose(self, key: str):
-        if key == self.value == self.query or key not in self._found():
+        if key == self.value == self.query:
             return update_with(self)
         said = self.on_change(key) if self.on_change else None
         self.value = key

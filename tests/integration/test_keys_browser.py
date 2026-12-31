@@ -1,4 +1,4 @@
-"""In a real browser: the arrow keys in MultiSelect and Combobox, where the focus goes in Consent, and what CopyClip says."""
+"""In a real browser: the keys in Dropdown, ContextMenu, MultiSelect, ToggleGroup and Combobox, where the focus goes in Consent, and what CopyClip says."""
 
 import threading
 import time
@@ -13,7 +13,9 @@ from ux_components.combobox import Combobox
 from ux_components.consent import Consent
 from ux_components.contextmenu import ContextMenu
 from ux_components.copyclip import CopyClip
+from ux_components.dropdown import Dropdown
 from ux_components.multiselect import MultiSelect
+from ux_components.togglegroup import ToggleGroup
 from ux_compose.wire.caps import register_live_channel
 
 FOCUS = "document.activeElement.id"
@@ -147,3 +149,73 @@ def test_copied_is_said_only_when_it_is_true(open_page, setting, says, not_said)
     wait_for(chrome, f"document.body.innerText.includes({says!r})")
     assert not_said not in chrome.evaluate("document.body.innerText")
     assert chrome.evaluate("window.copied") == ("mine" if setting == "granted" else None)
+
+
+ITEMS = (("one", "One"), ("two", "Two"), ("three", "Three"))
+TEXT = "document.activeElement.textContent.replace('✓', '').trim()"
+
+
+@pytest.mark.parametrize(
+    ("component", "tells", "round_"),
+    [(ContextMenu, "on_run", True), (Dropdown, "on_change", False), (MultiSelect, "on_change", False)],
+    ids=["contextmenu", "dropdown", "multiselect"],
+)
+def test_the_keys_stop_at_a_disabled_choice_and_cannot_choose_it(open_page, component, tells, round_):
+    got = []
+    look = {"small": True, "trigger": "⋯", "label": "More"} if component is ContextMenu else {"value": "" if component is Dropdown else ()}
+    chrome = open_page(component(items=ITEMS, disabled=["two"], **look, **{tells: got.append}))
+    trigger, panel = f"{component.id}-trigger", f"!!document.querySelector('#{component.id} [data-channel-popover]')"
+    chrome.evaluate(f"document.querySelector('#{trigger}').focus()")
+    _enter(chrome)
+    wait_for(chrome, f"{TEXT} === 'One'")
+    for name, code, then in [
+        ("ArrowDown", 40, "Two"), ("End", 35, "Three"), ("ArrowDown", 40, "One" if round_ else "Three"),
+        ("Home", 36, "One"), ("t", 84, "Two"), ("t", 84, "Three"), ("ArrowUp", 38, "Two"),
+    ]:
+        _key(chrome, name, code, **({"text": name} if len(name) == 1 else {}))
+        assert chrome.evaluate(TEXT) == then, name
+    _enter(chrome)
+    _key(chrome, " ", 32, text=" ")
+    time.sleep(0.4)  # a choice would arrive by now
+    assert got == [] and chrome.evaluate(panel) and chrome.evaluate(TEXT) == "Two"
+    _key(chrome, "Escape", 27)
+    wait_for(chrome, f"!({panel}) && {FOCUS} === '{trigger}'")
+    time.sleep(0.4)  # so soon after it closed, ux-channel takes the same action for a second press
+    _key(chrome, "ArrowUp", 38)  # opens it at the last one
+    wait_for(chrome, f"{TEXT} === 'Three'")
+    _looked(chrome)
+    _enter(chrome)
+    deadline = time.time() + 8
+    while not got and time.time() < deadline:
+        time.sleep(0.05)
+    assert got == [("three",)] if component is MultiSelect else got == ["three"]
+    if component is not MultiSelect:  # that one stays open for more
+        wait_for(chrome, f"!({panel}) && {FOCUS} === '{trigger}'")
+
+
+def test_the_choices_in_view_are_one_stop_of_the_tab_key(open_page):
+    chrome = open_page(MultiSelect(items=ITEMS, disabled=["two"], inline=True))
+    count = "document.querySelectorAll('#multiselect [aria-selected=true]').length"
+    _key(chrome, "Tab", 9)
+    assert chrome.evaluate(TEXT) == "Select all"
+    _key(chrome, " ", 32, text=" ")
+    wait_for(chrome, f"{count} === 2")
+    assert chrome.evaluate(TEXT) == "Clear all"  # the focus is still on it
+    time.sleep(0.4)  # as above
+    _key(chrome, " ", 32, text=" ")
+    wait_for(chrome, f"{count} === 0")
+    _key(chrome, "Tab", 9)
+    assert chrome.evaluate(TEXT) == "One"
+    _key(chrome, "ArrowDown", 40)
+    _key(chrome, "ArrowDown", 40)
+    _key(chrome, " ", 32, text=" ")
+    wait_for(chrome, f"{count} === 1 && {FOCUS} === 'multiselect-item-three'")
+    _key(chrome, "Tab", 9)
+    assert not chrome.evaluate("document.querySelector('#multiselect').contains(document.activeElement)")
+
+
+def test_the_arrows_pass_over_a_disabled_radio_button(open_page):
+    chrome = open_page(ToggleGroup(items=ITEMS, disabled=["two"]))
+    chrome.evaluate("document.querySelector('#togglegroup input').focus()")
+    _key(chrome, "ArrowRight", 39)
+    assert chrome.evaluate("document.activeElement.value") == "three"

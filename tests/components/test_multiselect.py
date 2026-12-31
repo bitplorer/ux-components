@@ -61,3 +61,16 @@ def test_all_and_none_leave_a_disabled_choice_as_it_is():
     app.dispatch("multiselect.choose_all", on=False)
     app.dispatch("multiselect.choose", key="one", on=False)
     assert box.value == ("one",)
+
+
+def test_a_refused_press_does_not_reach_the_app():
+    got = []
+    app = App.boot("multiselect", strict_caps=False)
+    app.add(MultiSelect(value=["three", "gone", "one"], disabled=["two"], on_change=got.append))
+    app.dispatch("multiselect.choose", key="two")
+    app.dispatch("multiselect.choose", key="unknown")
+    assert got == []
+
+
+def test_without_a_choice_that_can_change_there_is_no_button_for_all():
+    assert "choose_all" not in page_of(MultiSelect, inline=True, disabled=["one", "two", "three"])
