@@ -30,6 +30,9 @@ class Tabs(Component):
 
         ``on_change(key)`` runs before the choice is kept. It needs no Cap, and refuses with a ``ValidationError``.
         A text that it returns is shown as a notice.
+
+        A form goes into one panel. If it is around the tabs, give its button ``formnovalidate`` and let the action
+        check: a browser cannot show a wrong field in a hidden panel, so the button would do nothing.
         """
         keys = [key for key, _, _ in items]
         chosen = self.value if self.value in keys else next(iter(keys), "")
