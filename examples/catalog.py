@@ -1,7 +1,6 @@
 """Pattern catalog — 99% use-case map.
 
-Isolation-safe. Importing this module loads example Components only;
-the studio host attaches Document / Channel and registers every class once.
+Isolation-safe. Importing this module loads example Components only.
 """
 from __future__ import annotations
 
@@ -612,7 +611,7 @@ PATTERNS: list[dict[str, Any]] = [
         "Checking is public. Redeeming changes the payable — authority.",
         ("Cap Law",),
         "code MorphState (string). off RefState. redeem requires coupons.redeem. "
-        "Studio stand-ins: HOUSE10, LINEN. Fail-closed without a mint.",
+        "Stand-ins: HOUSE10, LINEN. Fail-closed without a mint.",
         Coupon,
         file="examples/commerce_more.py",
     ),
@@ -666,12 +665,12 @@ PATTERNS: list[dict[str, Any]] = [
     _p(
         "motion-box",
         "Motion",
-        "Morph-then-Play",
-        "XOR-safe hop",
-        "Plan has no html=. Patch is live render().",
-        ("XOR", "Morph-then-Play"),
-        "update_with(self, scene(...).enter(#id, rise.enter())). Morph lands at L1; "
-        "attach Motion for the Plan. Zero rewrite at L3.",
+        "MotionBox",
+        "One content of several",
+        "Any button of the page changes what the box shows.",
+        ("Morph-then-Play",),
+        "The new content is painted first and moves then: update_with(self, scene(...).enter(...)). "
+        "Without Motion it is painted all the same.",
         MotionBox,
         file="examples/motion_xor.py",
     ),

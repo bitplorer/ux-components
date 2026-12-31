@@ -87,3 +87,14 @@ def test_a_day_that_the_app_refuses_is_not_kept():
     assert len(asked) == 2
     [chosen] = [tag for tag in visit(asgi, ann)[1].split("<button") if 'aria-pressed="true"' in tag]
     assert ">26</button>" in chosen
+
+
+def test_only_true_makes_a_day_available():
+    """Any other answer, such as an error text of the app, counts as no."""
+    app = App.boot("datepicker", strict_caps=False)
+    picker = DatePicker(value=AUGUST.isoformat(), available=lambda day: "not on a Sunday")
+    app.add(picker)
+    _open(app, picker)
+    [friday] = re.findall(r'<button[^>]*id="datepicker-2026-08-28"[^>]*>', picker.__render__())
+    assert " disabled=" in friday and "datepicker.choose" not in friday
+    assert "cannot be chosen" in str(app.dispatch("datepicker.choose", day="2026-08-28"))

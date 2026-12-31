@@ -15,8 +15,7 @@ from ux_components.themeswitch import ThemeSwitch
 from ux_components.toast import Toast
 from ux_compose import Component
 
-# motionbox: still without the colors by name
-NO_COMPONENT = {"__init__", "_ports", "catalog", "overlay", "radios", "months", "motionbox"}
+NO_COMPONENT = {"__init__", "_ports", "catalog", "overlay", "radios", "months"}
 
 
 def _component(name: str) -> Component:

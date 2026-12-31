@@ -1,4 +1,4 @@
-"""The style of CONTRIBUTING.md, for every component but one lesson."""
+"""The style of CONTRIBUTING.md, for every component."""
 from __future__ import annotations
 
 import ast
@@ -23,8 +23,7 @@ from ux_compose import App, Component, Content, MorphState, RefState, Validation
 ROOT = Path(ux_components.__file__).parent
 STEMS = sorted({path.stem for path in ROOT.glob("*.py")} - {"__init__", "_ports", "catalog", "overlay", "radios", "months"})
 OLD = {"control", "act", "ui", "field", "status", "mark_dirty", "optional_plan", "arrange_slots", "wrap_in_card", "build_heading"}
-LESSONS = {"motionbox"}  # still in the old style, and no newer component does what it shows
-each = pytest.mark.parametrize("stem", [stem for stem in STEMS if stem not in LESSONS])
+each = pytest.mark.parametrize("stem", STEMS)
 
 
 def _class(stem):
@@ -55,6 +54,20 @@ class UnescapedRows(Component):
 def test_check_inputs_finds_a_text_that_is_not_escaped(cls, given):
     with pytest.raises(AssertionError, match="a text is not escaped"):
         check_inputs(cls, **given)
+
+
+CALLBACKS = [(stem, name) for stem in STEMS for name in inspect.signature(_class(stem)).parameters if name.startswith("on_")]
+
+
+@pytest.mark.parametrize(("stem", "name"), CALLBACKS)
+def test_an_async_callback_is_refused(stem, name):
+    """No action awaits it. It would not run, and the page would say that all went well."""
+
+    async def later(*args):
+        pass
+
+    with pytest.raises(TypeError, match=rf"\({name}=...\) is async"):
+        _class(stem)(**{name: later})
 
 
 @each
@@ -175,6 +188,9 @@ TYPED = {
 # It takes the place of another ``on_...``. The test of the component has these cases for it.
 INSTEAD = {"login": "on_signup_email"}
 
+# Its buttons are the app's own, anywhere on the page.
+ELSEWHERE = {"motionbox": [("motionbox.show", {"key": "two"})]}
+
 # sign_in() and sign_out() need the request of a visitor, and run after ``on_...``.
 REFUSED = (ValidationError, RuntimeError)
 
@@ -220,6 +236,7 @@ def _buttons(component, all=False):
 
     Four of each action are enough: the 31 days of a month, each pressed after each other one, take minutes.
     """
+    yield from ELSEWHERE.get(component.id, ())
     seen = Counter()
     for control in page_controls(component.__render__()):
         seen[control["action"]] += 1
@@ -264,7 +281,7 @@ def _state(component):
     return {name: getattr(component, name) for name, field in fields if isinstance(field, STATES)}
 
 
-@pytest.mark.parametrize("stem", STEMS)
+@each
 def test_no_state_is_one_for_everybody(stem):
     """What one visitor does would show on the page of each other one. Data for everybody is the app's, an input."""
     fields = [item for cls in _class(stem).__mro__ for item in vars(cls).items()]
