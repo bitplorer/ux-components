@@ -4,7 +4,7 @@ from tests.component_inputs import check_inputs
 from tests.visitor_flow import boot, browser_post, visit
 from ux_components.command import Command
 from ux_components.dialog import Dialog
-from ux_compose import App
+from ux_compose import App, sign_out
 
 
 def _open(app, component):
@@ -57,6 +57,15 @@ def test_a_command_opens_another_component_in_the_same_answer():
     app.dispatch("command.show")
     answer = str(app.dispatch("command.run", key="basket"))
     assert "Your basket" in answer and "command-panel" not in answer and "notify" not in answer
+
+
+def test_a_command_signs_out():
+    _app, asgi, _ = boot(Command(on_run=lambda key: sign_out()))
+    ann, _page = visit(asgi)
+    browser_post(asgi, ann, "command.show")
+    answer = browser_post(asgi, ann, "command.take", typed={"q": "one"})
+    assert answer.status_code == 200 and answer.json()["ok"] is True
+    assert "<dialog" not in visit(asgi, ann)[1]
 
 
 def test_enter_runs_the_first_command_for_the_text_that_was_sent():
