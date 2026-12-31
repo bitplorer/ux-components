@@ -42,7 +42,7 @@ class Field(NamedTuple):
     ``hint``: a text below the field, which a screen reader reads with it.
 
     ``required``: a star at the label, and a screen reader says it. The browser does not send the form without a value.
-    A request can be without one, so your form class refuses it too, with ``StringValidator(min_length=1)``.
+    A request can be without one, so your form class refuses it too, with ``StringValidator(required=True)``.
     ``disabled``: the visitor cannot change it, and the browser does not send it. A request can still have it, so your
     action uses no value for a field that it shows as disabled.
     """
