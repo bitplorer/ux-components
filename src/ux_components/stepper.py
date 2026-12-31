@@ -121,7 +121,7 @@ class Stepper(Component):
                 self.next_label,
                 now + 1,
                 (
-                    "ml-auto inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center rounded-full "
+                    "ms-auto inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center rounded-full "
                     "border-0 bg-accent px-5 text-sm font-medium text-on-accent hover:bg-accent/90"
                 ),
             )
@@ -129,7 +129,7 @@ class Stepper(Component):
             else self._button(
                 self.finish_label,
                 (
-                    "ml-auto inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center rounded-full "
+                    "ms-auto inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center rounded-full "
                     "border-0 bg-accent px-5 text-sm font-medium text-on-accent hover:bg-accent/90"
                 ),
                 bind(self.finish),

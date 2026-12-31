@@ -92,7 +92,7 @@ class Table(Component):
         all_rows = self._check(every, select_all_label, bind(self.select_all, on=not every))
         cell = "px-3 py-2 text-sm font-normal tabular-nums"
         head = (
-            "min-h-11 border-0 bg-transparent p-0 text-left text-xs font-semibold uppercase tracking-widest "
+            "min-h-11 border-0 bg-transparent p-0 text-start text-xs font-semibold uppercase tracking-widest "
             "text-muted enabled:cursor-pointer enabled:hover:text-ink"
         )
         body = [self._row(key, self._shown(cells), key in chosen, cell) for key, cells in rows]
@@ -124,7 +124,7 @@ class Table(Component):
                         )
                     ),
                     tbody(*(body or [nothing])),
-                    className="w-full min-w-[28rem] border-collapse text-left",
+                    className="w-full min-w-[28rem] border-collapse [&_th]:text-start",  # said at the table, a heading is in the middle
                     aria_label=label,
                 ),
                 id=f"{self.id}--scroll",  # Channel keeps where it is scrolled to. Two dashes: no row has this id

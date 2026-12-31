@@ -41,7 +41,7 @@ class ContextMenu(Component):
                 role="menuitem",
                 className=(
                     "flex min-h-11 w-full cursor-pointer items-center rounded-xl border-0 "
-                    "bg-transparent px-3 text-left text-sm text-ink hover:bg-soft"
+                    "bg-transparent px-3 text-start text-sm text-ink hover:bg-soft"
                 ),
                 aria_disabled="true" if key in disabled else None,
                 **({} if key in disabled else bind(self.run, key=key)),
@@ -72,7 +72,7 @@ class ContextMenu(Component):
                 id=menu_id,
                 className=(
                     "absolute z-30 flex w-56 flex-col rounded-2xl border border-line bg-surface p-1.5 shadow-xl "
-                    + ("right-0 top-full mt-1" if small else "left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2")
+                    + ("end-0 top-full mt-1" if small else "left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2")
                 ),
                 role="menu",
                 data_channel_keys=True,

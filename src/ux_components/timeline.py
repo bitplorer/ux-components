@@ -65,7 +65,7 @@ class Timeline(Component):
                 *rows,
                 role="list",
                 className=(
-                    "m-0 flex list-none flex-col gap-4 border-0 border-l border-solid border-line p-0 pl-4"
+                    "m-0 flex list-none flex-col gap-4 border-0 border-s border-solid border-line p-0 ps-4"
                 ),
             )
             if rows

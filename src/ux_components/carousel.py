@@ -61,7 +61,7 @@ class Carousel(Component):
                     "‹",
                     previous_label,
                     (
-                        "absolute left-3 top-1/2 inline-flex size-11 -translate-y-1/2 cursor-pointer items-center "
+                        "absolute start-3 top-1/2 inline-flex size-11 -translate-y-1/2 cursor-pointer items-center "
                         "justify-center rounded-full border-0 bg-surface text-xl text-ink shadow-sm hover:shadow"
                     ),
                     "swipe.right",
@@ -72,7 +72,7 @@ class Carousel(Component):
                     "›",
                     next_label,
                     (
-                        "absolute right-3 top-1/2 inline-flex size-11 -translate-y-1/2 cursor-pointer items-center "
+                        "absolute end-3 top-1/2 inline-flex size-11 -translate-y-1/2 cursor-pointer items-center "
                         "justify-center rounded-full border-0 bg-surface text-xl text-ink shadow-sm hover:shadow"
                     ),
                     "swipe.left",
