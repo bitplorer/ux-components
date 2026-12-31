@@ -1,4 +1,4 @@
-"""What the gallery shows: each component as it is without inputs, and the desk of a small shop."""
+"""What the gallery shows: each component with its defaults, but links that exist here, and the desk of a small shop."""
 import importlib
 from datetime import date
 from decimal import Decimal
