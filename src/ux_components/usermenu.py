@@ -44,7 +44,7 @@ class UserMenu(Component):
                 type="button",
                 className=(
                     "flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-2xl "
-                    "border border-line bg-surface px-3 py-1.5 text-left text-sm"
+                    "border border-line bg-surface px-3 py-1.5 text-start text-sm"
                 ),
                 popovertarget=menu_id,
             ),
@@ -65,7 +65,7 @@ class UserMenu(Component):
                     type="button",
                     className=(
                         "flex min-h-11 cursor-pointer items-center rounded-xl border-0 "
-                        "bg-transparent px-3.5 text-left text-sm text-danger hover:bg-danger/10"
+                        "bg-transparent px-3.5 text-start text-sm text-danger hover:bg-danger/10"
                     ),
                     **bind(self.sign_out),
                 ),

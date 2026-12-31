@@ -57,7 +57,7 @@ class Toast(Component):
             ],
             id=self.id,
             className=class_name
-            or "fixed bottom-6 right-6 z-50 m-0 flex w-[min(22rem,calc(100vw-2rem))] list-none flex-col gap-2 p-0",
+            or "fixed bottom-6 end-6 z-50 m-0 flex w-[min(22rem,calc(100vw-2rem))] list-none flex-col gap-2 p-0",
             aria_label=label,
             aria_live="polite",
             aria_relevant="additions",

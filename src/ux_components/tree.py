@@ -34,7 +34,7 @@ class Tree(Component):
         for key, parent, shown in self._items():
             inside.setdefault(parent, []).append((key, shown))
         return div(
-            self._list(inside, "", aria_label=label, className="m-0 flex list-none flex-col p-0 [&_ul]:pl-6"),
+            self._list(inside, "", aria_label=label, className="m-0 flex list-none flex-col p-0 [&_ul]:ps-6"),
             id=self.id,
             className=class_name or "w-full max-w-xl text-sm text-ink",
             **(attrs or {}),
@@ -49,7 +49,7 @@ class Tree(Component):
     def _item(self, inside: dict[str, list[tuple[str, Content]]], key: str, shown: Content):
         item_id, list_id, is_open = f"{self.id}-item-{key}", f"{self.id}-in-{key}", key in self.open
         toggle = button(
-            span("▸", className="transition-transform group-aria-expanded:rotate-90", aria_hidden="true"),
+            span("▸", className="transition-transform group-aria-expanded:rotate-90 rtl:group-aria-[expanded=false]:rotate-180", aria_hidden="true"),
             type="button",
             id=f"{self.id}-toggle-{key}",
             aria_labelledby=item_id,
@@ -67,7 +67,7 @@ class Tree(Component):
             id=item_id,
             aria_current="true" if key == self.value else None,
             className=(
-                "min-h-11 min-w-0 flex-1 cursor-pointer rounded-xl border-0 bg-transparent px-3 text-left text-sm "
+                "min-h-11 min-w-0 flex-1 cursor-pointer rounded-xl border-0 bg-transparent px-3 text-start text-sm "
                 "text-inherit wrap-anywhere hover:bg-soft aria-[current=true]:bg-soft "
                 "aria-[current=true]:font-medium"
             ),

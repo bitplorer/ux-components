@@ -90,7 +90,7 @@ class Typeahead(Component):
                             type="button",
                             className=(
                                 "flex min-h-11 w-full cursor-pointer items-center rounded-xl border-0 bg-transparent "
-                                "px-3 text-left text-sm text-inherit hover:bg-soft "
+                                "px-3 text-start text-sm text-inherit hover:bg-soft "
                                 f"{'ring-1 ring-inset ring-ink' if item == first else ''}"
                             ),
                             **bind(self.choose, key=item),

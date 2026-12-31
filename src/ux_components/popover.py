@@ -45,7 +45,7 @@ class Popover(Component):
                 "aria_controls": panel_id,
                 **bind(self.show, on=not self.open),
             }
-            place = "absolute left-0 top-[calc(100%+0.5rem)] z-30"
+            place = "absolute start-0 top-[calc(100%+0.5rem)] z-30"
             shown = {"data_channel_popover": trigger_id}
         return div(
             button(

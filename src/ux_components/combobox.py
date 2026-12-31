@@ -68,7 +68,7 @@ class Combobox(Component):
                 aria_controls=f"{self.id}-panel" if self.open else None,
                 className=(
                     "group flex min-h-11 w-full cursor-pointer items-center justify-between gap-4 rounded-2xl border "
-                    "border-edge bg-surface px-4 text-left text-sm text-inherit aria-expanded:border-accent"
+                    "border-edge bg-surface px-4 text-start text-sm text-inherit aria-expanded:border-accent"
                 ),
                 **bind(self.show, on=not self.open),
             ),
@@ -98,7 +98,7 @@ class Combobox(Component):
             aria_selected="true" if key == self.value else "false",
             className=(
                 "flex min-h-11 w-full shrink-0 cursor-pointer items-center rounded-xl border-0 bg-transparent px-3.5 "
-                "text-left text-sm hover:bg-soft aria-selected:bg-soft aria-selected:font-medium "
+                "text-start text-sm hover:bg-soft aria-selected:bg-soft aria-selected:font-medium "
                 f"{'ring-1 ring-inset ring-ink' if first else ''}"
             ),
             aria_disabled="true" if disabled else None,
@@ -146,7 +146,7 @@ class Combobox(Component):
             id=f"{self.id}-panel",
             data_channel_popover=f"{self.id}-trigger",
             className=(
-                "absolute left-0 right-0 top-[calc(100%+0.35rem)] z-30 flex flex-col gap-1.5 "
+                "absolute start-0 end-0 top-[calc(100%+0.35rem)] z-30 flex flex-col gap-1.5 "
                 "rounded-2xl border border-line bg-surface p-1.5 shadow-lg"
             ),
         )

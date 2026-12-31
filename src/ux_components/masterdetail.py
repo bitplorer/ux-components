@@ -44,7 +44,7 @@ class MasterDetail(Component):
                     type="button",
                     className=(
                         "flex min-h-11 w-full cursor-pointer items-center rounded-xl border-0 bg-transparent px-3 "
-                        "text-left text-sm hover:bg-soft aria-[current=true]:bg-soft "
+                        "text-start text-sm hover:bg-soft aria-[current=true]:bg-soft "
                         "aria-[current=true]:font-medium"
                     ),
                     aria_current="true" if key == chosen else None,

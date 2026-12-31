@@ -123,12 +123,12 @@ class Login(Component):
                     aria_controls=id,
                     data_channel_reveal=id,
                     className=(
-                        "absolute top-1.5 right-1 h-9 min-h-0 cursor-pointer rounded-xl border-0 bg-transparent px-3 "
+                        "absolute top-1.5 end-1 h-9 min-h-0 cursor-pointer rounded-xl border-0 bg-transparent px-3 "
                         "text-xs font-medium text-muted hover:text-ink aria-pressed:text-ink "
                         "aria-pressed:underline"
                     ),
                 ),
-                className="relative [&>input]:pr-16",
+                className="relative [&>input]:pe-16",
             )
         return div(
             label_(label, className="text-sm font-medium", html_for=id), field, className="flex flex-col gap-1.5"

@@ -64,7 +64,7 @@ class Select(Component):
                 aria_controls=f"{self.id}-list" if self.open else None,
                 className=(
                     "group flex min-h-11 w-full cursor-pointer items-center justify-between gap-4 rounded-2xl border "
-                    "border-edge bg-surface px-4 text-left text-sm text-inherit aria-expanded:border-accent"
+                    "border-edge bg-surface px-4 text-start text-sm text-inherit aria-expanded:border-accent"
                 ),
                 **bind(self.show, on=not self.open),
             ),
@@ -87,7 +87,7 @@ class Select(Component):
             aria_selected="true" if on else "false",
             className=(
                 "group flex min-h-11 w-full cursor-pointer items-center justify-between rounded-xl border-0 "
-                "bg-transparent px-3.5 text-left text-sm hover:bg-soft aria-selected:bg-soft "
+                "bg-transparent px-3.5 text-start text-sm hover:bg-soft aria-selected:bg-soft "
                 "aria-selected:font-medium"
             ),
             aria_disabled="true" if disabled else None,
@@ -123,7 +123,7 @@ class Select(Component):
             aria_labelledby=f"{self.id}-label",
             data_channel_popover=f"{self.id}-trigger",
             className=(
-                "absolute left-0 right-0 top-[calc(100%+0.35rem)] z-30 flex max-h-72 flex-col overflow-auto "
+                "absolute start-0 end-0 top-[calc(100%+0.35rem)] z-30 flex max-h-72 flex-col overflow-auto "
                 "rounded-2xl border border-line bg-surface p-1.5 shadow-lg"
             ),
         )
