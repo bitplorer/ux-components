@@ -13,6 +13,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Any
 
+from ux_components.overlay import rows_plan
 from ux_compose import (
     Component,
     Content,
@@ -224,7 +225,7 @@ class Table(Component):
         if self._sorts(key):
             self.sort = key
             self.descending = descending
-        return update_with(self)
+        return update_with(self, rows_plan(f"#{self.id}--scroll > table > tbody > tr"))
 
     @action
     def select_row(self, key: str = "", on: bool = True):
@@ -249,4 +250,4 @@ class Table(Component):
             return notify("Not set up yet, so nothing was done.")
         said = self.on_archive(keys)
         self.selected = ()
-        return notify(said) if said else None
+        return update_with(self, rows_plan(f"#{self.id}--scroll > table > tbody > tr"), extra_ops=[notify(said)] if said else [])

@@ -7,8 +7,8 @@ from ux_compose import App, ValidationError
 
 
 def test_inputs():
-    check_inputs(Chat, items=lambda x: {"items": ((x, "Hello"),)}, maximum=lambda x: {"maximum": 7})
-    check_inputs(Chat, items=lambda x: {"items": (("One", x),)}, maximum=None)
+    check_inputs(Chat, items=lambda x: {"items": (("one", x, "Hello"),)}, maximum=lambda x: {"maximum": 7})
+    check_inputs(Chat, items=lambda x: {"items": (("one", "One", x),)}, maximum=None)
 
 
 def _app(component):
@@ -24,13 +24,13 @@ def _refused(app, action, **typed):
 
 
 def test_a_line_goes_to_the_app_and_everybody_sees_it():
-    lines = [("One", "Hello")]
-    _app, asgi, _ = boot(Chat(items=lambda: lines[-100:], on_send=lambda text: lines.append(("Ada", text))))
+    lines = [("one", "One", "Hello")]
+    _app, asgi, _ = boot(Chat(items=lambda: lines[-100:], on_send=lambda text: lines.append(("two", "Ada", text))))
     ada, page = visit(asgi)
     assert 'role="log"' in page
     answer = browser_post(asgi, ada, "chat.send", typed={"text": " zz-hello "})
     assert answer.json()["ok"] and "zz-hello" in answer.text
-    assert lines[-1] == ("Ada", "zz-hello")
+    assert lines[-1] == ("two", "Ada", "zz-hello")
     assert "zz-hello" in visit(asgi)[1]
 
 

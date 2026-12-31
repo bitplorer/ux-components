@@ -6,6 +6,7 @@ A11y: the lines are a ``log``, so a screen reader says a new one. The field has 
 
 from collections.abc import Callable, Mapping, Sequence
 
+from ux_components.overlay import rows_plan
 from ux_compose import (
     Component,
     Content,
@@ -24,13 +25,13 @@ from ux_compose import (
     update_with,
 )
 
-type Lines = Sequence[tuple[Content, Content]]
+type Lines = Sequence[tuple[str, Content, Content]]
 
 
 class Chat(Component):
     def render(
         self,
-        items: Lines | Callable[[], Lines] = (("One", "Hello"), ("Two", "Hello to you")),
+        items: Lines | Callable[[], Lines] = (("one", "One", "Hello"), ("two", "Two", "Hello to you")),
         title: str = "Chat",
         label: Content = "Message",
         placeholder: str = "",
@@ -40,7 +41,7 @@ class Chat(Component):
         class_name: str = "",
         attrs: Mapping[str, object] | None = None,
     ):
-        """``items``: (who, text), the oldest first, or a function that gives them at each paint. Give only the last
+        """``items``: (key, who, text), the oldest first, or a function that gives them at each paint. Give only the last
         ones. ``title``: the name of the lines, for a screen reader.
 
         ``on_send(text)`` gets a text of 1 to ``maximum`` characters and adds it to the lines, with the name of
@@ -48,17 +49,18 @@ class Chat(Component):
         ``ValidationError("...", fields={"text": "..."})``. A text that it returns is shown as a notice.
         """
         field = f"{self.id}-text"
-        lines = items() if callable(items) else items
         return div(
             ul(
                 *(
                     li(
                         span(who, className="me-2 font-medium"),
                         span(text),
+                        id=f"{self.id}-item-{key}",
                         className="rounded-xl bg-soft px-3 py-2 text-sm",
                     )
-                    for who, text in lines
+                    for key, who, text in self._lines()
                 ),
+                id=f"{self.id}-lines",
                 role="log",
                 aria_label=title,
                 tabindex="0",  # the arrow keys scroll it
@@ -95,6 +97,9 @@ class Chat(Component):
             **(attrs or {}),
         )
 
+    def _lines(self) -> Lines:
+        return self.items() if callable(self.items) else self.items
+
     @action(caps=("chat.send",))
     def send(self, text: str = ""):
         """Each press counts."""
@@ -103,5 +108,7 @@ class Chat(Component):
             raise ValidationError("Not sent", fields={"text": f"Write 1 to {self.maximum} characters."})
         if self.on_send is None:
             raise ValidationError("Not set up yet, so nothing was sent.")
+        before = {key for key, _, _ in self._lines()}
         said = self.on_send(text)
-        return update_with(self, extra_ops=[notify(said)] if said else [])
+        new = next((f"{self.id}-item-{key}" for key, _, _ in reversed(self._lines()) if key not in before), "")
+        return update_with(self, rows_plan(f"#{self.id}-lines > li", new), extra_ops=[notify(said)] if said else [])

@@ -7,6 +7,7 @@ stays and is marked as disabled, so the focus is not lost.
 
 from collections.abc import Callable, Mapping, Sequence
 
+from ux_components.overlay import rows_plan
 from ux_compose import Component, Content, MorphState, action, bind, button, div, li, notify, ul, update_with
 
 type Items = Sequence[tuple[str, Content]]
@@ -40,12 +41,13 @@ class ReorderList(Component):
                 div(shown, id=f"{self.id}-item-{key}", className="min-w-0 flex-1 basis-16"),
                 self._button("up", up_label, key, keys[at - 1] if at else None),
                 self._button("down", down_label, key, keys[at + 2] if at + 2 < len(keys) else None),
+                id=f"{self.id}-row-{key}",
                 className="flex min-w-0 flex-wrap items-center gap-2 rounded-2xl bg-soft px-4 py-2 text-sm",
             )
             for at, (key, shown) in enumerate(items.items())
         ]
         return div(
-            ul(*rows, role="list", aria_label=label, className="m-0 flex list-none flex-col gap-2 p-0"),
+            ul(*rows, id=f"{self.id}-list", role="list", aria_label=label, className="m-0 flex list-none flex-col gap-2 p-0"),
             id=self.id,
             className=class_name or "w-full max-w-xl text-ink",
             **(attrs or {}),
@@ -82,4 +84,4 @@ class ReorderList(Component):
             return update_with(self)
         said = self.on_change(tuple(moved)) if self.on_change else None
         self.order = tuple(moved)
-        return notify(said) if said else None
+        return update_with(self, rows_plan(f"#{self.id}-list > li"), extra_ops=[notify(said)] if said else [])

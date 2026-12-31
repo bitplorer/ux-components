@@ -8,6 +8,7 @@ not lost.
 
 from collections.abc import Callable, Mapping, Sequence
 
+from ux_components.overlay import rows_plan
 from ux_compose import Component, Content, MorphState, action, bind, button, div, li, notify, p, span, ul, update_with
 
 type Items = Sequence[tuple[str, str, Content]]
@@ -46,7 +47,7 @@ class CompareTray(Component):
         return div(
             ul(*rows, role="list", aria_label=label, className="m-0 flex list-none flex-col gap-2 p-0"),
             div(
-                p(f"{len(chosen)} / {max}", role="status", className="m-0 text-sm"),
+                p(f"{len(chosen)} / {max}", id=f"{self.id}-count", role="status", className="m-0 text-sm"),
                 button(
                     clear_label,
                     type="button",
@@ -105,6 +106,7 @@ class CompareTray(Component):
                 li(
                     span(name, className="font-medium"),
                     div(details),
+                    id=f"{self.id}-card-{key}",
                     className=(
                         "flex min-w-0 flex-col gap-1 rounded-2xl border border-line p-4 text-sm leading-relaxed"
                     ),
@@ -112,14 +114,15 @@ class CompareTray(Component):
             )
         return ul(
             *cards,
+            id=f"{self.id}-tray",
             role="list",
             className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-3 p-0",
         )
 
-    def _set(self, keys: tuple[str, ...]):
+    def _set(self, keys: tuple[str, ...], new: str = ""):
         said = self.on_change(keys) if self.on_change else None
         self.value = keys
-        return notify(said) if said else None
+        return update_with(self, rows_plan(f"#{self.id}-tray > li", new), extra_ops=[notify(said)] if said else [])
 
     @action
     def choose(self, key: str = "", on: bool = True):
@@ -127,7 +130,9 @@ class CompareTray(Component):
         chosen = self._chosen(items)
         if key not in {known for known, _, _ in items} or on == (key in chosen) or (on and len(chosen) >= self.max):
             return update_with(self)
-        return self._set((*chosen, key) if on else tuple(k for k in chosen if k != key))
+        if on:
+            return self._set((*chosen, key), f"{self.id}-card-{key}")
+        return self._set(tuple(k for k in chosen if k != key))
 
     @action
     def clear(self):
