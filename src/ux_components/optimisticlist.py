@@ -7,6 +7,7 @@ A button that has nothing to do stays and is marked as disabled, so the focus is
 
 from collections.abc import Callable, Mapping, Sequence
 
+from ux_components.overlay import rows_plan
 from ux_compose import (
     Component,
     Content,
@@ -50,15 +51,20 @@ class OptimisticList(Component):
         A text that it returns is shown as a notice.
         """
         names = dict(items)
-        lines = [li(names.get(key, key), className="rounded-2xl bg-soft px-4 py-3 text-sm") for key in self.saved]
+        # A line is only added at the end and taken away from there, so its place is its id.
+        lines = [
+            li(names.get(key, key), id=f"{self.id}-line-{at}", className="rounded-2xl bg-soft px-4 py-3 text-sm")
+            for at, key in enumerate(self.saved)
+        ]
         lines += [
             li(
                 f"{names.get(key, key)} ({pending_label})",
+                id=f"{self.id}-line-{at}",
                 className=(
                     "rounded-2xl border border-dashed border-edge bg-surface px-4 py-3 text-sm text-muted"
                 ),
             )
-            for key in self.pending
+            for at, key in enumerate(self.pending, len(self.saved))
         ]
         choices = [
             self._button(
@@ -77,6 +83,7 @@ class OptimisticList(Component):
         return div(
             ul(
                 *lines,
+                id=f"{self.id}-list",
                 role="list",
                 aria_label=label,
                 aria_live="polite",
@@ -127,9 +134,11 @@ class OptimisticList(Component):
     @action
     def add(self, key: str = ""):
         """Each press counts."""
-        if key in dict(self.items) and not self._full():
-            self.pending = (*self.pending, key)
-        return update_with(self)
+        if key not in dict(self.items) or self._full():
+            return update_with(self)
+        self.pending = (*self.pending, key)
+        new = f"{self.id}-line-{len(self.saved) + len(self.pending) - 1}"
+        return update_with(self, rows_plan(f"#{self.id}-list > li", new))
 
     @action
     def confirm(self):
@@ -153,4 +162,4 @@ class OptimisticList(Component):
         if shown != str(list(self.pending)):  # the page of this button showed other lines
             return update_with(self, extra_ops=[notify("This has changed, look again.")])
         self.pending = ()
-        return None
+        return update_with(self, rows_plan(f"#{self.id}-list > li"))

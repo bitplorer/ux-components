@@ -7,6 +7,7 @@ column where the card is stays and is marked as disabled, so the focus is not lo
 
 from collections.abc import Callable, Mapping, Sequence
 
+from ux_components.overlay import rows_plan
 from ux_compose import Component, Content, action, bind, button, div, h3, li, notify, p, section, ul, update_with
 
 type Items = Sequence[tuple[str, str, Content]]
@@ -64,6 +65,7 @@ class Kanban(Component):
                 *(self._button(key, to, title, to == column) for to, title in self.columns),
                 className="flex flex-wrap gap-1",
             ),
+            id=f"{self.id}-card-{key}",
             className="flex min-w-0 flex-col gap-2 rounded-xl bg-surface p-3 text-sm shadow-sm",
         )
 
@@ -88,4 +90,4 @@ class Kanban(Component):
         if self.on_move is None:
             return notify("Not set up yet, so nothing was done.")
         said = self.on_move(key, to)
-        return update_with(self, extra_ops=[notify(said)] if said else None)
+        return update_with(self, rows_plan(f"#{self.id} > section > ul > li"), extra_ops=[notify(said)] if said else [])

@@ -2,10 +2,12 @@
 
 State, for each visitor: ``gone``, the key of the one removed last, and ``gone_name``. Caps: none.
 A11y: a list named ``label``. Each button is named by its text and its item. A screen reader says what was removed.
+After a remove the focus is on "Undo", and after that on the item that came back.
 """
 
 from collections.abc import Callable, Mapping, Sequence
 
+from ux_components.overlay import rows_plan
 from ux_compose import (
     Component,
     Content,
@@ -14,6 +16,7 @@ from ux_compose import (
     bind,
     button,
     div,
+    focus,
     li,
     notify,
     span,
@@ -52,10 +55,10 @@ class UndoSnack(Component):
         """
         rows = [self._row(key, name) for key, name in self._items().items()]
         return div(
-            ul(*rows, role="list", aria_label=label, className="m-0 flex list-none flex-col gap-2 p-0")
+            ul(*rows, id=f"{self.id}-list", role="list", aria_label=label, className="m-0 flex list-none flex-col gap-2 p-0")
             if rows
             else empty,
-            div(self._snack() if self.gone else "", role="status"),
+            div(self._snack() if self.gone else "", id=f"{self.id}-status", role="status"),
             id=self.id,
             className=class_name or "flex w-full max-w-xl flex-col gap-3 text-ink",
             **(attrs or {}),
@@ -79,6 +82,7 @@ class UndoSnack(Component):
                 ),
                 **bind(self.remove, key=key),
             ),
+            id=f"{self.id}-row-{key}",
             className="flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-2xl bg-soft px-4 py-2 text-sm",
         )
 
@@ -108,7 +112,10 @@ class UndoSnack(Component):
         said = work(key)
         self.gone = gone
         self.gone_name = name
-        return update_with(self, extra_ops=[notify(said)] if said else None)
+        # The button is gone. The next one is "Undo", or the "Remove" of what came back.
+        to, new = (f"{self.id}-undo", "") if gone else (f"{self.id}-remove-{key}", f"{self.id}-row-{key}")
+        plan = rows_plan(f"#{self.id}-list > li", new)
+        return update_with(self, plan, extra_ops=[focus(to), notify(said)] if said else [focus(to)])
 
     @action
     def remove(self, key: str = ""):

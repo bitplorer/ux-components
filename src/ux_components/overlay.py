@@ -52,6 +52,17 @@ EDGE_SLIDE = {
 }
 
 
+def rows_plan(each: str, new: str = "") -> Any:
+    """For the rows of a list: one that goes fades out, the others glide to their new place, and ``new`` comes in.
+
+    ``each``: the selector of all rows, and each has the ``id`` of its record. ``new``: the id of the one that the
+    visitor has just added.
+    """
+    plan = scene(f"{each} rows").reduced("skip").leave(each, fade.exit(ms=120)).move(each)
+    quoted = new.replace("\\", "\\\\").replace('"', '\\"')  # a key can have any character
+    return plan.enter(f'[id="{quoted}"]', rise.enter(ms=180)) if new else plan
+
+
 def _edge_for(kind: str, root_id: str) -> str:
     key = (kind or root_id or "modal").lower().strip()
     return KIND_EDGE.get(key, "center")
@@ -137,4 +148,4 @@ def overlay(root_id: str, *, kind: Optional[str] = None, edge: Optional[str] = N
     return OverlayEdge(root_id=root_id, kind=resolved_kind, edge=resolved_edge)
 
 
-__all__ = ["OverlayEdge", "list_plan", "overlay", "slide_plan"]
+__all__ = ["OverlayEdge", "list_plan", "overlay", "rows_plan", "slide_plan"]

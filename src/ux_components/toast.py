@@ -10,7 +10,8 @@ the button of the next message, or on the list if none is left.
 from collections.abc import Mapping, Sequence
 from typing import Literal
 
-from ux_compose import Component, MorphState, action, bind, button, fade, focus, li, rise, scene, span, ul, update_with
+from ux_components.overlay import rows_plan
+from ux_compose import Component, MorphState, action, bind, button, focus, li, span, ul, update_with
 
 
 class Toast(Component):
@@ -79,10 +80,10 @@ class Toast(Component):
         if not message:
             return update_with(self)
         items = [*self._rows(), [str(self.count), message[:200], kind]]
-        new = f"#{self.id}-{self.count}"
+        new = f"{self.id}-{self.count}"
         self.items = items[max(0, len(items) - self.max_items) :]
         self.count += 1
-        return update_with(self, self._moved().enter(new, rise.enter(ms=180)) if self.items else None)
+        return update_with(self, rows_plan(f"#{self.id} > li", new) if self.items else None)
 
     @action
     def dismiss(self, id: str = ""):
@@ -93,14 +94,9 @@ class Toast(Component):
         self.items = [row for row in rows if row[0] != id]
         near = self.items[at : at + 1] or self.items[-1:]
         to = f"{self.id}-{near[0][0]}-close" if near else self.id
-        return update_with(self, self._moved(), extra_ops=[focus(to)])
+        return update_with(self, rows_plan(f"#{self.id} > li"), extra_ops=[focus(to)])
 
     @action
     def clear(self):
         self.items = []
-        return update_with(self, self._moved())
-
-    def _moved(self):
-        """One that goes fades out, and the others glide to their new place."""
-        each = f"#{self.id} > li"
-        return scene(f"{self.id}-moved").reduced("skip").leave(each, fade.exit(ms=120)).move(each)
+        return update_with(self, rows_plan(f"#{self.id} > li"))

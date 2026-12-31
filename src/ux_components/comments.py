@@ -3,12 +3,14 @@
 State, for each visitor: ``to``, the key of the comment that is answered, and ``turn``, new for each one that is sent.
 The comments are data of the app.
 Caps: ``comments.post`` on ``send``, ``comments.moderate`` on ``remove``.
-A11y: the field has its label, which says who is answered. Each button says whose comment it is about.
+A11y: the field has its label, which says who is answered. Each button says whose comment it is about. After
+sending the focus is in the field, and after a remove on the comment beside it.
 """
 
 from collections.abc import Callable, Mapping, Sequence
 from secrets import token_hex
 
+from ux_components.overlay import rows_plan
 from ux_compose import (
     Component,
     Content,
@@ -18,6 +20,7 @@ from ux_compose import (
     bind,
     button,
     div,
+    focus,
     label as label_,
     li,
     notify,
@@ -65,7 +68,7 @@ class Comments(Component):
         rows, field = self._rows(), f"{self.id}-text"
         answered = next((row[1] for row in rows if row[0] == self.to), None)
         return div(
-            ul(*(self._comment(*row) for row in rows), className="m-0 flex list-none flex-col gap-2 p-0")
+            ul(*(self._comment(*row) for row in rows), id=f"{self.id}-list", className="m-0 flex list-none flex-col gap-2 p-0")
             if rows
             else p(empty),
             post_form(
@@ -113,10 +116,11 @@ class Comments(Component):
     def _rows(self) -> Rows:
         return self.items() if callable(self.items) else self.items
 
-    def _button(self, label: str, who: str, does: Callable, key: str):
+    def _button(self, name: str, label: str, who: str, does: Callable, key: str):
         return button(
             label,
             type="button",
+            id=f"{self.id}-{name}-{key}",
             aria_label=f"{label}: {who}",
             className="min-h-11 cursor-pointer border-0 bg-transparent p-0 text-xs font-medium underline",
             **bind(does, key=key),
@@ -126,8 +130,9 @@ class Comments(Component):
         return li(
             span(who, className="font-medium"),
             div(text, className="basis-full"),
-            self._button(self.reply_label, who, self.reply, key),
-            self._button(self.remove_label, who, self.remove, key) if removable is True else "",
+            self._button("reply", self.reply_label, who, self.reply, key),
+            self._button("remove", self.remove_label, who, self.remove, key) if removable is True else "",
+            id=f"{self.id}-item-{key}",
             className="flex flex-wrap items-center gap-x-3 rounded-2xl bg-soft px-4 py-3 text-sm",
         )
 
@@ -140,7 +145,7 @@ class Comments(Component):
     @action
     def cancel(self):
         self.to = ""
-        return update_with(self)
+        return update_with(self, extra_ops=[focus(f"{self.id}-text")])  # the button is gone
 
     @action(caps=("comments.post",))
     def send(self, text: str = "", to: str = ""):
@@ -152,17 +157,25 @@ class Comments(Component):
             raise ValidationError("Not sent", fields={"text": f"Write 1 to {self.maximum} characters."})
         if self.on_send is None:
             raise ValidationError("Not set up yet, so nothing was sent.")
+        before = {row[0] for row in self._rows()}
         said = self.on_send(text, to)
+        new = next((f"{self.id}-item-{row[0]}" for row in reversed(self._rows()) if row[0] not in before), "")
         self.to = ""
         self.turn = token_hex(4)
-        return update_with(self, extra_ops=[notify(said)] if said else [])
+        ops = [focus(f"{self.id}-text")]  # the form is a new one
+        return update_with(self, rows_plan(f"#{self.id}-list > li", new), extra_ops=[*ops, notify(said)] if said else ops)
 
     @action(caps=("comments.moderate",))
     def remove(self, key: str = ""):
         """The app keeps it."""
-        if key not in {row[0] for row in self._rows() if row[-1] is True}:
+        rows = self._rows()
+        at = next((at for at, row in enumerate(rows) if row[0] == key and row[-1] is True), None)
+        if at is None:
             return update_with(self, extra_ops=[notify("This has changed, look again.")])
         if self.on_remove is None:
             return notify("Not set up yet, so nothing was done.")
         said = self.on_remove(key)
-        return update_with(self, extra_ops=[notify(said)] if said else [])
+        rows = self._rows()
+        near = rows[at : at + 1] or rows[-1:]  # the button is gone, so the focus goes to the comment beside it
+        ops = [focus(f"{self.id}-reply-{near[0][0]}" if near else f"{self.id}-text")]
+        return update_with(self, rows_plan(f"#{self.id}-list > li"), extra_ops=[*ops, notify(said)] if said else ops)

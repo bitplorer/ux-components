@@ -13,6 +13,7 @@ from datetime import date
 from decimal import Decimal
 from typing import Any
 
+from ux_components.overlay import rows_plan
 from ux_compose import (
     Component,
     Content,
@@ -89,7 +90,7 @@ class Table(Component):
         rows = self._rows()
         chosen = self._selected(rows)
         every = bool(rows) and len(chosen) == len(rows)
-        all_rows = self._check(every, select_all_label, bind(self.select_all, on=not every))
+        all_rows = self._check(every, select_all_label, bind(self.select_all, on=not every), "all")
         cell = "px-3 py-2 text-sm font-normal tabular-nums"
         head = (
             "min-h-11 border-0 bg-transparent p-0 text-start text-xs font-semibold uppercase tracking-widest "
@@ -103,6 +104,7 @@ class Table(Component):
                 button(
                     archive_label,
                     type="button",
+                    id=f"{self.id}--archive",
                     className=(
                         "inline-flex min-h-11 cursor-pointer items-center justify-center rounded-full border-0 "
                         "bg-danger px-5 text-sm font-medium text-on-danger hover:bg-danger/90"
@@ -162,7 +164,7 @@ class Table(Component):
         selected = set(self.selected)
         return tuple(key for key, _ in rows if key in selected)
 
-    def _check(self, on: bool, label: str, wiring: Mapping[str, object]):
+    def _check(self, on: bool, label: str, wiring: Mapping[str, object], name: str):
         return button(
             span(
                 "✓" if on else "",
@@ -173,6 +175,7 @@ class Table(Component):
                 aria_hidden="true",
             ),
             type="button",
+            id=f"{self.id}--{name}",  # what it sends changes with each press, so Channel finds it by its id
             role="checkbox",
             aria_checked="true" if on else "false",
             aria_label=label,
@@ -192,6 +195,7 @@ class Table(Component):
                 heading,
                 span((" ▾" if self.descending else " ▴") if on else "", aria_hidden="true"),
                 type="button",
+                id=f"{self.id}--sort-{key}",
                 className=look,
                 **bind(self.sort_by, key=key, descending=on and not self.descending),
             ),
@@ -209,7 +213,7 @@ class Table(Component):
 
     def _row(self, key: str, cells: Sequence[Content], on: bool, look: str):
         name = cells[0] if cells and isinstance(cells[0], str) and cells[0] else key
-        check = self._check(on, f"{self.select_label} {name}", bind(self.select_row, key=key, on=not on))
+        check = self._check(on, f"{self.select_label} {name}", bind(self.select_row, key=key, on=not on), f"select-{key}")
         return tr(
             td(check) if self.archive_label else "",
             *(th(cell, scope="row", className=look) for cell in cells[:1]),
@@ -224,7 +228,7 @@ class Table(Component):
         if self._sorts(key):
             self.sort = key
             self.descending = descending
-        return update_with(self)
+        return update_with(self, rows_plan(f"#{self.id}--scroll > table > tbody > tr"))
 
     @action
     def select_row(self, key: str = "", on: bool = True):
@@ -249,4 +253,4 @@ class Table(Component):
             return notify("Not set up yet, so nothing was done.")
         said = self.on_archive(keys)
         self.selected = ()
-        return notify(said) if said else None
+        return update_with(self, rows_plan(f"#{self.id}--scroll > table > tbody > tr"), extra_ops=[notify(said)] if said else [])
