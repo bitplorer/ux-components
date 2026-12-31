@@ -134,7 +134,7 @@ def test_a_refused_sign_in_keeps_the_typed_text_and_the_focus(chrome, login_orig
     chrome.goto(login_origin["origin"])
     chrome.evaluate(
         f"""
-        document.querySelector('#login-field-email').value = "nope";
+        document.querySelector('#login-field-email').value = "nope@nope";
         const pw = document.querySelector('#login-field-password');
         pw.value = {json.dumps(_PASSWORD)};
         document.querySelector('[data-channel-reveal]').click();
@@ -160,7 +160,7 @@ def test_a_refused_sign_in_keeps_the_typed_text_and_the_focus(chrome, login_orig
     assert seen == {
         "error": "Enter an e-mail address like name@example.com.",
         "invalid": "true",
-        "email": "nope",
+        "email": "nope@nope",  # a browser takes it, the server does not
         "password": _PASSWORD,
         "type": "password",
         "shown": "false",
