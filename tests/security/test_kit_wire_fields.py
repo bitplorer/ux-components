@@ -224,7 +224,7 @@ def test_posted_fields_are_stored_only_where_expected():
         missing = set(row["missing"])
         extra = sorted(name for name in fields if name not in kept and name not in missing)
         absent = sorted(name for name in kept if name in fields and name in missing)
-        if row["status"] != 200 or "unexpected keyword" in row["body"] or extra or absent:
+        if row["status"] != 200 or "This did not work" in row["body"] or extra or absent:
             bad.append(
                 f"{_line(row)} extra={extra} absent={absent}"
             )
