@@ -50,10 +50,15 @@ def test_nothing_moves_for_who_wants_less_motion():
     assert "skip" in str(play)
 
 
-def test_it_slides_from_the_side_where_the_content_stands():
+def test_it_slides_from_the_side_where_the_content_stands_on_a_page_of_each_direction():
     app, _ = _box(motion="slide")
-    there, back = str(_show(app, "two")), str(_show(app, "one"))
-    assert "-24" not in there and "24" in there and "-24" in back
+
+    def sides(key):
+        (play,) = [op for op in _show(app, key) if op["op"] == "transition.play"]
+        return {track["target"][-5:]: track["recipe"]["from"]["x"] for track in play["plan"]["root"]["children"]}
+
+    assert sides("two") == {"(ltr)": 24, "(rtl)": -24}
+    assert sides("one") == {"(ltr)": -24, "(rtl)": 24}
 
 
 def test_another_motion_is_refused():

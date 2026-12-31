@@ -48,7 +48,7 @@ class Toast(Component):
                         id=f"{self.id}-{number}-close",
                         aria_describedby=f"{self.id}-{number}-text",  # the focus comes here from another message
                         className=(
-                            "min-h-11 min-w-11 cursor-pointer rounded-full border-0 bg-transparent text-sm "
+                            "min-h-11 min-w-11 shrink-0 cursor-pointer rounded-full border-0 bg-transparent text-sm "
                             "font-medium text-inherit hover:bg-soft"
                         ),
                         **bind(self.dismiss, id=number),
@@ -87,7 +87,9 @@ class Toast(Component):
     @action
     def dismiss(self, id: str = ""):
         rows = self._rows()
-        at = next((place for place, row in enumerate(rows) if row[0] == id), 0)
+        at = next((place for place, row in enumerate(rows) if row[0] == id), None)
+        if at is None:
+            return update_with(self)
         self.items = [row for row in rows if row[0] != id]
         near = self.items[at : at + 1] or self.items[-1:]
         to = f"{self.id}-{near[0][0]}-close" if near else self.id

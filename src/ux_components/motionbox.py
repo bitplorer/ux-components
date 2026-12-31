@@ -27,7 +27,8 @@ class MotionBox(Component):
 
         ``box = MotionBox(items=...)`` is the object that was added to the app. A button in a content, not beside the
         box, goes with it: give the button of the next content the same ``id``, and it gets the focus.
-        ``motion="slide"``: what stands later in ``items`` comes from the right, what stands earlier from the left.
+        ``motion="slide"``: what stands later in ``items`` comes from the end of the line, what stands earlier from its
+        start: from the right and the left, and the other way round on a page from right to left.
         ``on_change(key)`` runs before the change is kept. It needs no Cap, and refuses with a ``ValidationError``.
         A text that it returns is shown as a notice.
         """
@@ -36,7 +37,8 @@ class MotionBox(Component):
         return div(
             div(*[content for key, content in items if key == self._chosen()], id=f"{self.id}-content"),
             id=self.id,
-            className=class_name or "w-full min-w-0 overflow-hidden text-ink",
+            # What slides in is cut at the edge, the ring of the focus is not.
+            className=class_name or "w-full min-w-0 overflow-clip text-ink [overflow-clip-margin:4px]",
             aria_live="polite",
             **(attrs or {}),
         )
@@ -53,10 +55,12 @@ class MotionBox(Component):
             return update_with(self)
         said = self.on_change(key) if self.on_change else None
         self.value = key
-        recipe = {
-            "fade": fade.enter(ms=180),
-            "rise": rise.enter(ms=180),
-            "slide": slide.enter(x=24 if keys.index(key) > keys.index(before) else -24, ms=180),
-        }[self.motion]
-        plan = scene(f"{self.id}-show").reduced("skip").enter(f"#{self.id}-content", recipe)
+        plan, content = scene(f"{self.id}-show").reduced("skip"), f"#{self.id}-content"
+        if self.motion == "slide":
+            x = 24 if keys.index(key) > keys.index(before) else -24
+            # Only the browser knows which way the page runs, so one of the two finds the content.
+            plan = plan.enter(f"{content}:dir(ltr)", slide.enter(x=x, ms=180))
+            plan = plan.enter(f"{content}:dir(rtl)", slide.enter(x=-x, ms=180))
+        else:
+            plan = plan.enter(content, (fade if self.motion == "fade" else rise).enter(ms=180))
         return update_with(self, plan, extra_ops=[notify(said)] if said else [])
